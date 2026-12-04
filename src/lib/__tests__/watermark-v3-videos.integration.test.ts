@@ -138,3 +138,66 @@ describeIfV2Videos("v2 end-to-end on backend test videos", () => {
     expect(bad).toEqual([]);
   }, 300000);
 });
+
+/**
+ * Opt-in check of the v3 window sampling (keyframe-sampling.ts) on real files, including every-frame
+ * watermarked ones (all frames are keyframes):
+ *   SAIVD_V3_SAMPLED_DIR=../saivd-backend/video_examples/every_frame_test npx jest watermark-v3-videos
+ * Verifies exactly the keyframes the queue would check (frame 0 excluded, one random keyframe per 0.5 s window)
+ * and reports checks per second of video, native-ffmpeg check time, and the bytes the verifier would Range-fetch
+ * per minute of playback (sampled keyframe samples only) next to the bytes of all keyframes.
+ */
+const SAMPLED_DIR = process.env.SAIVD_V3_SAMPLED_DIR;
+const sampledVideos =
+  SAMPLED_DIR && existsSync(SAMPLED_DIR) ? readdirSync(SAMPLED_DIR).filter((f) => f.endsWith(".mp4")) : [];
+const describeIfSampled = sampledVideos.length ? describe : describe.skip;
+
+describeIfSampled("v3 window-sampled keyframes on backend test videos", () => {
+  it.each(sampledVideos)("%s: sampled keyframes verify", async (file) => {
+    const {sampleKeyframesPerWindow} = await import("../keyframe-sampling");
+    const pem = readFileSync(join(__dirname, "fixtures", "v3-real", "test_public_key.pem"), "utf-8");
+    const der = Buffer.from(pem.replace(/-----[^-]+-----/g, "").replace(/\s/g, ""), "base64");
+    const key = await crypto.subtle.importKey("spki", der, {name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"}, false, ["verify"]);
+    const bytes = new Uint8Array(readFileSync(join(SAMPLED_DIR!, file)));
+    const {iso, info} = parseMp4(bytes);
+    const track = info.videoTracks[0];
+    const width = track.video?.width ?? track.track_width;
+    const height = track.video?.height ?? track.track_height;
+    const samples = (iso.getTrackById(track.id) as unknown as {samples: Sample[]}).samples;
+    const prefix = getAvcCAnnexBPrefix(iso, track.id)!;
+    const all = samples
+      .map((s, index) => ({index, time: s.cts / s.timescale, size: s.size, sync: s.is_sync}))
+      .filter((k) => k.sync && k.index !== 0);
+    const picked = sampleKeyframesPerWindow(all);
+    const durationS = samples.length ? (samples[samples.length - 1].cts + samples[samples.length - 1].duration) / samples[0].timescale : 0;
+    const times: number[] = [];
+    const bad: number[] = [];
+    for (const k of picked) {
+      const t0 = performance.now();
+      const s = samples[k.index];
+      const annexB = concatUint8(prefix, avccToAnnexB(bytes.subarray(s.offset, s.offset + s.size)));
+      const reading = readFrameV3(extractYuv420pPlanes(decodeSampleToYuv(annexB), width, height));
+      const ok =
+        isV3Reading(reading) &&
+        reading.userIdUv === EXPECTED_USER_ID &&
+        reading.signature !== null &&
+        (await verifyV3Signature(key, reading.signature, samples.length, reading.userIdUv));
+      times.push(performance.now() - t0);
+      if (!ok) bad.push(k.index);
+    }
+    const sorted = [...times].sort((a, b) => a - b);
+    const p95 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(0.95 * sorted.length) - 1)] : 0;
+    const mbPerMin = (n: number) => ((n / 1e6) * 60) / Math.max(durationS, 1e-9);
+    const sampledBytes = picked.reduce((a, k) => a + k.size, 0);
+    const allBytes = all.reduce((a, k) => a + k.size, 0);
+    console.log(
+      `[v3-sampled] ${file} ${width}x${height} ${durationS.toFixed(1)}s frames=${samples.length} ` +
+        `keyframes=${all.length + 1} checked=${picked.length} checks/s=${(picked.length / durationS).toFixed(2)} ` +
+        `nativeCheckMs p50=${sorted[Math.floor(sorted.length / 2)]?.toFixed(0)} p95=${p95.toFixed(0)} ` +
+        `rangeMB/min sampled=${mbPerMin(sampledBytes).toFixed(1)} allKeyframes=${mbPerMin(allBytes).toFixed(1)} ` +
+        `file=${mbPerMin(bytes.length).toFixed(1)} failed=[${bad.join(",")}]`
+    );
+    expect(picked.length).toBeGreaterThan(0);
+    expect(bad).toEqual([]);
+  }, 1800000);
+});

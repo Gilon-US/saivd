@@ -1,4 +1,4 @@
-import {act, renderHook} from "@testing-library/react";
+import {act, renderHook, waitFor} from "@testing-library/react";
 import {useWatermarkVerification} from "../useWatermarkVerification";
 
 jest.mock("../../lib/wasm-watermark-verification-client", () => ({
@@ -26,7 +26,9 @@ jest.mock("../../lib/watermark-v3", () => ({
 
 import {
   ensureWasmVerificationSession,
+  getFrameYFromWasm,
   getFrameYuvFromWasm,
+  getWasmVideoTrackInfo,
   prewarmWasmVerificationSession,
 } from "../../lib/wasm-watermark-verification-client";
 import {
@@ -269,5 +271,84 @@ describe("useWatermarkVerification v3 bootstrap", () => {
 
     expect(result.current.status).toBe("verified");
     expect(result.current.watermarkFormat).toBe("v3");
+  });
+});
+
+describe("useWatermarkVerification keyframe queue sampling", () => {
+  /** Every frame a keyframe (every-frame watermarking, N=1): 60 frames at 30 fps. */
+  const DENSE_KEYFRAMES = Array.from({length: 60}, (_, i) => ({index: i, time: i / 30}));
+
+  function fakeVideoRef() {
+    const video = {
+      paused: false,
+      ended: false,
+      seeking: false,
+      readyState: 4,
+      currentTime: 0,
+      pause: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+      requestVideoFrameCallback: jest.fn(() => 1),
+      cancelVideoFrameCallback: jest.fn(),
+    };
+    return {video, ref: {current: video as unknown as HTMLVideoElement} as React.RefObject<HTMLVideoElement | null>};
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockedPrewarmWasmVerificationSession.mockResolvedValue();
+    const info = {nbSamples: 60, width: 854, height: 480, keyframes: DENSE_KEYFRAMES};
+    mockedEnsureWasmVerificationSession.mockResolvedValue(info);
+    (getWasmVideoTrackInfo as jest.Mock).mockResolvedValue(info);
+    mockFrameCaptureSuccess();
+    mockedFetchPublicKeyPem.mockResolvedValue("-----BEGIN PUBLIC KEY-----\nx\n-----END PUBLIC KEY-----");
+    mockedImportPublicKeyFromPem.mockResolvedValue({} as CryptoKey);
+    mockedVerifyV3Signature.mockResolvedValue(true);
+  });
+
+  it("v3: checks one random keyframe per 0.5 s window when every frame is a keyframe", async () => {
+    mockedReadFrameV3.mockReturnValue({
+      layout: {} as never,
+      userId: 123456789,
+      userIdY: 123456789,
+      userIdUv: 123456789,
+      signature: new Uint8Array(256),
+      codewords: new Uint8Array(288),
+    });
+    const {ref, video} = fakeVideoRef();
+    const {result} = renderHook(() =>
+      useWatermarkVerification(ref, "https://example.com/v3-dense.mp4", {enabled: true})
+    );
+    // bootstrap decodes frame 0; the queue then checks frames 1..59 (t < 2 s) = windows 0..3
+    await waitFor(() => expect(mockedGetFrameYuvFromWasm).toHaveBeenCalledTimes(5));
+    for (let i = 0; i < 5; i++) await flushAsync();
+    const ongoing = mockedGetFrameYuvFromWasm.mock.calls.map(([, i]) => i).slice(1);
+    expect(ongoing).toHaveLength(4);
+    expect(ongoing.map((i) => Math.floor(i / 15))).toEqual([0, 1, 2, 3]);
+    expect(result.current.status).toBe("verified");
+    expect(result.current.watermarkFormat).toBe("v3");
+    expect(video.pause).not.toHaveBeenCalled();
+  });
+
+  it("v2: still checks every keyframe", async () => {
+    mockedReadFrameV3.mockReturnValue(null);
+    mockedDecodeDiagnostics.mockReturnValue({
+      numericUserId: 123456789,
+      bestScore: 0,
+      bestShift: 0,
+      repsUsed: 4,
+      rightSideLength: 60,
+      validDigits: true,
+    });
+    (getFrameYFromWasm as jest.Mock).mockResolvedValue({yPlane: new Uint8Array(16), width: 4, height: 4});
+    const {ref} = fakeVideoRef();
+    const {result} = renderHook(() =>
+      useWatermarkVerification(ref, "https://example.com/v2-dense.mp4", {enabled: true})
+    );
+    await waitFor(() => expect(getFrameYFromWasm).toHaveBeenCalledWith("https://example.com/v2-dense.mp4", 59));
+    await flushAsync();
+    const checked = (getFrameYFromWasm as jest.Mock).mock.calls.map(([, i]) => i);
+    expect(checked).toEqual(Array.from({length: 59}, (_, i) => i + 1));
+    expect(result.current.watermarkFormat).toBe("v2");
   });
 });

@@ -18,6 +18,7 @@ import {
   type WasmKeyframe,
 } from "@/lib/wasm-watermark-verification-client";
 import {isV3Reading, readFrameV3, verifyV3Signature, type V3FrameReading} from "@/lib/watermark-v3";
+import {sampleKeyframesPerWindow} from "@/lib/keyframe-sampling";
 
 export type WatermarkVerificationStatus = "idle" | "verifying" | "verified" | "failed";
 /** Detected per video at bootstrap: a valid U/V user-ID block means v3, otherwise v2. */
@@ -559,6 +560,9 @@ export function useWatermarkVerification(
    * Ongoing verification: a verify-ahead queue over the MP4's keyframes (the watermarked frames).
    * - Keyframe 0 is skipped by policy (playback starts without waiting on its RSA result).
    * - Keyframes are checked in time order, up to KEYFRAME_VERIFY_LOOKAHEAD_S ahead of the playhead.
+   *   v3 checks one random keyframe per ~0.5 s window (keyframe-sampling.ts), so every-frame-watermarked
+   *   videos (all frames are keyframes) stay at ~2 checks/s; the deadline and the seek floor below apply to
+   *   those sampled keyframes only. v2 checks every keyframe.
    * - v3: a failed or uncorrectable (RS) signature, or a user id different from bootstrap, blocks playback.
    * - v2: only the Y-payload user id is checked (the v2 RSA can't pass on real outputs); a different
    *   user id blocks playback.
@@ -758,8 +762,16 @@ export function useWatermarkVerification(
         return;
       }
       frameCount = info.nbSamples;
-      keyframes = info.keyframes.filter((kf) => kf.index !== 0).sort((a, b) => a.time - b.time);
-      debugLog("Keyframe queue started", {format, frameCount, keyframes: keyframes.length});
+      const allKeyframes = info.keyframes.filter((kf) => kf.index !== 0).sort((a, b) => a.time - b.time);
+      // v3: one random keyframe per ~0.5 s window (every-frame watermarking makes every frame a keyframe).
+      // v2: every keyframe, as before.
+      keyframes = format === "v3" ? sampleKeyframesPerWindow(allKeyframes) : allKeyframes;
+      debugLog("Keyframe queue started", {
+        format,
+        frameCount,
+        keyframes: keyframes.length,
+        totalKeyframes: allKeyframes.length,
+      });
       while (!stopped) {
         const kf = seekPending ? null : nextTarget();
         if (!kf) {
