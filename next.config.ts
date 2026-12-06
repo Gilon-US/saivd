@@ -35,6 +35,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: !strictModeDisabledForSession,
   /** Needed for watermark verify worker deps (mp4box, @ffmpeg/ffmpeg) in client bundles */
   transpilePackages: ["@ffmpeg/ffmpeg", "@ffmpeg/util", "mp4box"],
+  serverExternalPackages: ["libsodium-wrappers"],
   experimental: {
     // Add any experimental features here
   },

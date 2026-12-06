@@ -1,12 +1,13 @@
 "use client";
 import {Card, CardContent} from "@/components/ui/card";
 import {Button} from "@/components/ui/button";
-import {UploadIcon, RefreshCwIcon, TrashIcon, Download as _Download, QrCode} from "lucide-react";
+import {UploadIcon, RefreshCwIcon, TrashIcon, Download, QrCode} from "lucide-react";
 import {MediaShareDropdown} from "@/components/media/MediaShareDropdown";
 import Image from "next/image";
 import {useToast} from "@/hooks/useToast";
 import {LoadingSpinner} from "@/components/ui/loading-spinner";
 import {DeleteConfirmDialog} from "./DeleteConfirmDialog";
+import {DownloadChoiceDialog} from "./DownloadChoiceDialog";
 import {DeleteWatermarkedConfirmDialog} from "./DeleteWatermarkedConfirmDialog";
 import {ShareTransferDialog} from "./ShareTransferDialog";
 import {WatermarkStartNotification} from "./WatermarkStartNotification";
@@ -116,6 +117,8 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
   });
 
   const [isOpeningVideo, setIsOpeningVideo] = useState<string | null>(null);
+  const [downloadChoice, setDownloadChoice] = useState<{video: Video; variant: "upload" | "watermarked"} | null>(null);
+  const [downloadChoiceBusy, setDownloadChoiceBusy] = useState(false);
   const handleVerificationComplete = useCallback((status: "verified" | "failed", userId: string | null) => {
     console.log("[VideoGrid] Verification result received from VideoPlayer", {status, userId});
     setVideoPlayer((prev) => ({
@@ -306,7 +309,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
     }
   };
 
-  const _handleDownloadWatermarked = async (video: Video) => {
+  const handleDownloadWatermarked = async (video: Video) => {
     try {
       // Check if watermarked version exists
       if (!video.processed_url || video.status !== "processed") {
@@ -372,7 +375,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
     }
   };
 
-  const _handleDownloadOriginal = async (video: Video) => {
+  const handleDownloadOriginal = async (video: Video) => {
     try {
       if (!video.original_url) {
         toast({
@@ -423,6 +426,62 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
         description: error instanceof Error ? error.message : "Failed to download video. Please try again.",
         variant: "error",
       });
+    }
+  };
+
+  const handleDownloadEnvelope = async (video: Video, variant: "upload" | "watermarked") => {
+    try {
+      toast({
+        title: "Preparing download",
+        description: `Preparing a blurred encrypted copy of "${video.filename}"...`,
+      });
+
+      const response = await fetch(`/api/videos/${video.id}/envelope?variant=${variant}`);
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error?.message || "Failed to prepare the encrypted download");
+      }
+
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      const stem = video.filename.replace(/\.[^/.]+$/, "") || "video";
+      anchor.href = blobUrl;
+      anchor.download = variant === "watermarked" ? `${stem}-watermarked.saivd` : `${stem}.saivd`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(blobUrl);
+
+      toast({
+        title: "Download started",
+        description: anchor.download,
+        variant: "success",
+      });
+    } catch (error) {
+      console.error("Error downloading encrypted video:", error);
+      toast({
+        title: "Download failed",
+        description: error instanceof Error ? error.message : "Failed to download video. Please try again.",
+        variant: "error",
+      });
+    }
+  };
+
+  const runDownloadChoice = async (kind: "standard" | "blurred") => {
+    if (!downloadChoice) return;
+    const {video, variant} = downloadChoice;
+    setDownloadChoiceBusy(true);
+    try {
+      if (kind === "standard") {
+        if (variant === "watermarked") await handleDownloadWatermarked(video);
+        else await handleDownloadOriginal(video);
+      } else {
+        await handleDownloadEnvelope(video, variant);
+      }
+    } finally {
+      setDownloadChoiceBusy(false);
+      setDownloadChoice(null);
     }
   };
 
@@ -832,7 +891,6 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                   <div
                     className="w-60 max-w-[240px] aspect-video relative bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
                     onClick={() => handleVideoClick(video, "original")}>
-                    {/* DOWNLOAD UI HIDDEN — original upload download button
                     {video.original_url && (
                       <Button
                         type="button"
@@ -842,12 +900,11 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                         title="Download original upload"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleDownloadOriginal(video);
+                          setDownloadChoice({video, variant: "upload"});
                         }}>
                         <Download className="h-3 w-3" />
                       </Button>
                     )}
-                    */}
                     {isOpeningVideo === video.id && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/40 z-10">
                         <LoadingSpinner size="sm" />
@@ -902,7 +959,6 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                       <QrCode className="h-3 w-3" />
                     </Button>
 
-                    {/* DOWNLOAD UI HIDDEN — watermarked video download button
                     {video.status === "processed" && video.processed_url && (
                       <Button
                         type="button"
@@ -912,12 +968,11 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                         title="Download watermarked video"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleDownloadWatermarked(video);
+                          setDownloadChoice({video, variant: "watermarked"});
                         }}>
                         <Download className="h-3 w-3" />
                       </Button>
                     )}
-                    */}
 
                     {/* Delete watermarked video button - only shown when watermarked version is available */}
                     {video.status === "processed" && video.processed_url && (
@@ -1012,6 +1067,22 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
           </Card>
         ))}
       </div>
+
+      <DownloadChoiceDialog
+        isOpen={downloadChoice !== null}
+        filename={downloadChoice?.video.filename || ""}
+        versionLabel={downloadChoice?.variant === "watermarked" ? "Watermarked version" : "Original upload"}
+        isPreparing={downloadChoiceBusy}
+        onClose={() => {
+          if (!downloadChoiceBusy) setDownloadChoice(null);
+        }}
+        onStandard={() => {
+          void runDownloadChoice("standard");
+        }}
+        onBlurred={() => {
+          void runDownloadChoice("blurred");
+        }}
+      />
 
       {/* Delete confirmation dialog */}
       <DeleteConfirmDialog

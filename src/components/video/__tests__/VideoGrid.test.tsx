@@ -314,6 +314,13 @@ describe('VideoGrid', () => {
             : input instanceof Request
               ? input.url
               : String(input);
+        if (u.includes('/envelope')) {
+          return Promise.resolve({
+            ok: true,
+            blob: async () => new Blob(['saivd'], {type: 'application/octet-stream'}),
+            json: async () => ({}),
+          } as Response);
+        }
         if (u.includes('/api/videos/watermark/status')) {
           return Promise.resolve({
             ok: true,
@@ -359,12 +366,28 @@ describe('VideoGrid', () => {
       render(<VideoGrid {...mockProps} videos={[mockVideos[0]]} />);
 
       fireEvent.click(screen.getByTitle('Download original upload'));
+      expect(screen.getByRole('button', {name: 'Standard'})).toBeInTheDocument();
+      expect(screen.getByRole('button', {name: 'Blurred encrypted'})).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', {name: 'Standard'}));
 
       await waitFor(() => {
         expect(global.fetch).toHaveBeenCalledWith(
           expect.stringContaining('/api/videos/1/play?variant=upload')
         );
         expect(global.fetch).toHaveBeenCalledWith('https://wasabi.example/presigned');
+      });
+    });
+
+    it('downloads a blurred encrypted file when that option is chosen', async () => {
+      render(<VideoGrid {...mockProps} videos={[mockVideos[0]]} />);
+
+      fireEvent.click(screen.getByTitle('Download original upload'));
+      fireEvent.click(screen.getByRole('button', {name: 'Blurred encrypted'}));
+
+      await waitFor(() => {
+        expect(global.fetch).toHaveBeenCalledWith(
+          expect.stringContaining('/api/videos/1/envelope?variant=upload')
+        );
       });
     });
   });
