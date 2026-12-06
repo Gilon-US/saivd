@@ -362,27 +362,12 @@ describe('VideoGrid', () => {
       }
     });
 
-    it('requests presigned upload variant then fetches the file', async () => {
+    it('downloads a blurred encrypted file for the original upload', async () => {
       render(<VideoGrid {...mockProps} videos={[mockVideos[0]]} />);
 
       fireEvent.click(screen.getByTitle('Download original upload'));
-      expect(screen.getByRole('button', {name: 'Standard'})).toBeInTheDocument();
-      expect(screen.getByRole('button', {name: 'Blurred encrypted'})).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', {name: 'Standard'}));
-
-      await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith(
-          expect.stringContaining('/api/videos/1/play?variant=upload')
-        );
-        expect(global.fetch).toHaveBeenCalledWith('https://wasabi.example/presigned');
-      });
-    });
-
-    it('downloads a blurred encrypted file when that option is chosen', async () => {
-      render(<VideoGrid {...mockProps} videos={[mockVideos[0]]} />);
-
-      fireEvent.click(screen.getByTitle('Download original upload'));
-      fireEvent.click(screen.getByRole('button', {name: 'Blurred encrypted'}));
+      expect(screen.queryByRole('button', {name: 'Standard'})).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', {name: 'Blurred encrypted'})).not.toBeInTheDocument();
 
       await waitFor(() => {
         expect(global.fetch).toHaveBeenCalledWith(

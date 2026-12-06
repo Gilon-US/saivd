@@ -9,7 +9,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {Download as _Download, ImageIcon, QrCode, TrashIcon, UploadIcon} from "lucide-react";
+import {Download, ImageIcon, QrCode, TrashIcon, UploadIcon} from "lucide-react";
 import {MediaShareDropdown} from "@/components/media/MediaShareDropdown";
 import type {ImageRecord} from "@/hooks/useImages";
 import {useImageWatermarkVerification} from "@/hooks/useImageWatermarkVerification";
@@ -17,8 +17,6 @@ import {PresentationQrFlipButton} from "@/components/presentation/PresentationQr
 import {useProfile} from "@/contexts/ProfileContext";
 import {parseQrOverlayPosition} from "@/lib/presentation-qr/position";
 import {
-  imageOriginalDownloadUrl,
-  imageProcessedDownloadUrl,
   imageProcessedVerificationUrl,
   imageStandardizedPreviewUrl,
 } from "@/lib/image-verification-url";
@@ -26,12 +24,6 @@ import {useToast} from "@/hooks/useToast";
 import {ShareTransferDialog} from "@/components/video/ShareTransferDialog";
 import {DeleteWatermarkedConfirmDialog} from "@/components/video/DeleteWatermarkedConfirmDialog";
 import {useImageDisplayPreferences} from "@/hooks/useImageDisplayPreferences";
-
-function watermarkedDownloadFilename(filename: string): string {
-  const dot = filename.lastIndexOf(".");
-  if (dot <= 0) return `${filename}-watermarked.png`;
-  return `${filename.slice(0, dot)}-watermarked${filename.slice(dot)}`;
-}
 
 async function downloadBlob(blob: Blob, filename: string) {
   const blobUrl = URL.createObjectURL(blob);
@@ -213,74 +205,29 @@ function ImagePairCard({
 
   const isProcessing = image.status === "processing" || isWatermarking;
 
-  const _handleDownloadOriginal = async () => {
+  const handleDownloadEnvelope = async (variant: "upload" | "watermarked") => {
     try {
-      if (!image.original_url) {
-        toast({
-          title: "Download unavailable",
-          description: "Original upload is not available for download.",
-          variant: "error",
-        });
-        return;
-      }
-
       toast({
         title: "Preparing download",
-        description: `Downloading "${image.filename}"...`,
+        description: `Preparing a blurred encrypted copy of "${image.filename}"...`,
       });
 
-      const response = await fetch(imageOriginalDownloadUrl(image.id), {credentials: "include"});
+      const response = await fetch(`/api/images/${image.id}/envelope?variant=${variant}`);
       if (!response.ok) {
-        throw new Error("Failed to fetch original image");
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error?.message || "Failed to prepare the encrypted download");
       }
 
-      await downloadBlob(await response.blob(), image.filename);
+      const stem = image.filename.replace(/\.[^/.]+$/, "") || "image";
+      await downloadBlob(await response.blob(), variant === "watermarked" ? `${stem}-watermarked.saivd` : `${stem}.saivd`);
 
       toast({
         title: "Download started",
-        description: `"${image.filename}"`,
+        description: variant === "watermarked" ? `${stem}-watermarked.saivd` : `${stem}.saivd`,
         variant: "success",
       });
     } catch (error) {
-      console.error("Error downloading original image:", error);
-      toast({
-        title: "Download failed",
-        description: error instanceof Error ? error.message : "Failed to download image. Please try again.",
-        variant: "error",
-      });
-    }
-  };
-
-  const _handleDownloadWatermarked = async () => {
-    try {
-      if (!image.processed_url || image.status !== "processed") {
-        toast({
-          title: "Download unavailable",
-          description: "Watermarked version is not available for download.",
-          variant: "error",
-        });
-        return;
-      }
-
-      toast({
-        title: "Preparing download",
-        description: `Downloading watermarked "${image.filename}"...`,
-      });
-
-      const response = await fetch(imageProcessedDownloadUrl(image.id), {credentials: "include"});
-      if (!response.ok) {
-        throw new Error("Failed to fetch watermarked image");
-      }
-
-      await downloadBlob(await response.blob(), watermarkedDownloadFilename(image.filename));
-
-      toast({
-        title: "Download started",
-        description: watermarkedDownloadFilename(image.filename),
-        variant: "success",
-      });
-    } catch (error) {
-      console.error("Error downloading watermarked image:", error);
+      console.error("Error downloading encrypted image:", error);
       toast({
         title: "Download failed",
         description: error instanceof Error ? error.message : "Failed to download image. Please try again.",
@@ -383,7 +330,6 @@ function ImagePairCard({
                 role="button"
                 tabIndex={image.original_url ? 0 : -1}
                 aria-label={`View original ${image.filename}`}>
-                {/* DOWNLOAD UI HIDDEN — original upload download button
                 {image.original_url && (
                   <Button
                     type="button"
@@ -393,12 +339,11 @@ function ImagePairCard({
                     title="Download original upload"
                     onClick={(e) => {
                       e.stopPropagation();
-                      void handleDownloadOriginal();
+                      void handleDownloadEnvelope("upload");
                     }}>
                     <Download className="h-3 w-3" />
                   </Button>
                 )}
-                */}
                 {image.original_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -455,7 +400,6 @@ function ImagePairCard({
 
                 {image.status === "processed" && image.processed_url && !isWatermarking ? (
                   <>
-                    {/* DOWNLOAD UI HIDDEN — watermarked image download button
                     <Button
                       type="button"
                       variant="ghost"
@@ -464,11 +408,10 @@ function ImagePairCard({
                       title="Download watermarked image"
                       onClick={(e) => {
                         e.stopPropagation();
-                        void handleDownloadWatermarked();
+                        void handleDownloadEnvelope("watermarked");
                       }}>
                       <Download className="h-3 w-3" />
                     </Button>
-                    */}
                     <Button
                       type="button"
                       variant="ghost"
@@ -534,6 +477,7 @@ function ImagePairCard({
           conversionRevision={conversionRevision}
         />
       )}
+
     </>
   );
 }
