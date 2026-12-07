@@ -685,24 +685,27 @@ export function useWatermarkVerification(
       }
     };
 
-        if (!wasmFrame) {
-          if (ownerFallbackUserIdRef.current) {
-            verifiedFrameIndicesRef.current.add(checkpoint);
-            return;
-          }
-          if (inconclusiveGraceUsedRef.current) {
-            setStatus("failed");
-            pauseFromVerification("follow-up decode null after grace");
-            if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
-              callbackFiredRef.current = true;
-              onVerificationCompleteRef.current("failed", null);
-            }
-          } else {
-            inconclusiveGraceUsedRef.current = true;
-            verifiedFrameIndicesRef.current.add(checkpoint);
-          }
-          return;
-        }
+    type CheckOutcome = {result: KeyframeCheckResult; reason: string};
+
+    const checkKeyframeV3 = async (index: number): Promise<CheckOutcome> => {
+      const frame = await withDecodeTimeout(getFrameYuvFromWasm(videoUrl, index));
+      if (!frame) return {result: "error", reason: "frame_decode_failed"};
+      const reading = readFrameV3(frame);
+      if (!reading) return {result: "failed", reason: "frame_too_small_for_v3"};
+      if (reading.signature === null) return {result: "failed", reason: "signature_unreadable"};
+      if (reading.userId === null) return {result: "failed", reason: "user_id_unreadable"};
+      if (reading.userId !== expectedUserId) return {result: "failed", reason: "user_id_changed"};
+      const key = await ensureKey();
+      if (!key) return {result: "error", reason: "public_key_unavailable"};
+      if (await verifyV3Signature(key, reading.signature, frameCount, reading.userId)) {
+        return {result: "verified", reason: "ok"};
+      }
+      const fresh = await refreshKey();
+      if (fresh && (await verifyV3Signature(fresh, reading.signature, frameCount, reading.userId))) {
+        return {result: "verified", reason: "ok_after_key_refresh"};
+      }
+      return {result: "failed", reason: "signature_mismatch"};
+    };
 
     /**
      * v2 keyframes: the Y-payload user id must match the bootstrap user id. The legacy v2 RSA
@@ -738,6 +741,17 @@ export function useWatermarkVerification(
         overdueMs.delete(kf.index);
         return;
       }
+      // Owner player: a keyframe that can't be decoded or read doesn't block (same rule as the bootstrap's
+      // owner fallback). A readable keyframe that fails (bad signature, different user id) still blocks.
+      if (outcome.result === "error" && ownerFallbackUserIdRef.current) {
+        done.add(kf.index);
+        overdueMs.delete(kf.index);
+        debugLog("Keyframe check inconclusive; owner fallback, not counted against the allowance", {
+          index: kf.index,
+          reason: outcome.reason,
+        });
+        return;
+      }
       if (outcome.result === "error" && !inconclusiveGraceUsedRef.current) {
         inconclusiveGraceUsedRef.current = true;
         done.add(kf.index);
@@ -748,24 +762,14 @@ export function useWatermarkVerification(
       fail(outcome.reason, {index: kf.index});
     };
 
-        if (frameResult.numericUserId === null) {
-          if (ownerFallbackUserIdRef.current) {
-            verifiedFrameIndicesRef.current.add(checkpoint);
-            return;
-          }
-          if (inconclusiveGraceUsedRef.current) {
-            setStatus("failed");
-            pauseFromVerification("inconclusive after grace");
-            if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
-              callbackFiredRef.current = true;
-              onVerificationCompleteRef.current("failed", null);
-            }
-          } else {
-            inconclusiveGraceUsedRef.current = true;
-            verifiedFrameIndicesRef.current.add(checkpoint);
-          }
-          return;
-        }
+    /** Earliest unverified keyframe in scope and within the look-ahead window. */
+    const nextTarget = (): WasmKeyframe | null => {
+      for (const kf of keyframes) {
+        if (kf.time < floorTime - KEYFRAME_TIME_EPSILON_S || done.has(kf.index)) continue;
+        return kf.time <= mediaTime + KEYFRAME_VERIFY_LOOKAHEAD_S ? kf : null;
+      }
+      return null;
+    };
 
     /** Time of the keyframe at or before media time t (the keyframe whose GOP is on screen). */
     const keyframeFloorFor = (t: number): number => {

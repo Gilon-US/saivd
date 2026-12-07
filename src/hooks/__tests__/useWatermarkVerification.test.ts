@@ -410,4 +410,54 @@ describe("useWatermarkVerification keyframe queue sampling", () => {
     expect(checked).toEqual(Array.from({length: 59}, (_, i) => i + 1));
     expect(result.current.watermarkFormat).toBe("v2");
   });
+
+  const v3DenseReading = {
+    layout: {} as never,
+    userId: 123456789,
+    userIdY: 123456789,
+    userIdUv: 123456789,
+    signature: new Uint8Array(256),
+    codewords: new Uint8Array(288),
+  };
+
+  /** Bootstrap decodes succeed (frames 0-2); every later keyframe decode returns null. */
+  function failKeyframeDecodesAfterBootstrap() {
+    const frame = {yPlane: new Uint8Array(16), uPlane: new Uint8Array(4), vPlane: new Uint8Array(4), width: 4, height: 4};
+    mockedGetFrameYuvFromWasm.mockImplementation(async (_url, index) => (index <= 2 ? frame : null) as never);
+  }
+
+  it("owner player: undecodable keyframes don't block when an owner id is set", async () => {
+    mockedReadFrameV3.mockReturnValue(v3DenseReading);
+    failKeyframeDecodesAfterBootstrap();
+    const {ref, video} = fakeVideoRef();
+    const {result} = renderHook(() =>
+      useWatermarkVerification(ref, "https://example.com/v3-owner.mp4", {enabled: true, ownerFallbackUserId: "123456789"})
+    );
+    await waitFor(() => expect(mockedGetFrameYuvFromWasm.mock.calls.length).toBeGreaterThanOrEqual(5));
+    for (let i = 0; i < 5; i++) await flushAsync();
+    expect(result.current.status).toBe("verified");
+    expect(video.pause).not.toHaveBeenCalled();
+  });
+
+  it("without an owner id, a second undecodable keyframe blocks (one-skip allowance)", async () => {
+    mockedReadFrameV3.mockReturnValue(v3DenseReading);
+    failKeyframeDecodesAfterBootstrap();
+    const {ref, video} = fakeVideoRef();
+    const {result} = renderHook(() =>
+      useWatermarkVerification(ref, "https://example.com/v3-public.mp4", {enabled: true})
+    );
+    await waitFor(() => expect(result.current.status).toBe("failed"));
+    expect(video.pause).toHaveBeenCalled();
+  });
+
+  it("owner player: a bad signature on a keyframe still blocks", async () => {
+    mockedReadFrameV3.mockReturnValue(v3DenseReading);
+    mockedVerifyV3Signature.mockResolvedValue(false);
+    const {ref, video} = fakeVideoRef();
+    const {result} = renderHook(() =>
+      useWatermarkVerification(ref, "https://example.com/v3-tampered.mp4", {enabled: true, ownerFallbackUserId: "123456789"})
+    );
+    await waitFor(() => expect(result.current.status).toBe("failed"));
+    expect(video.pause).toHaveBeenCalled();
+  });
 });
