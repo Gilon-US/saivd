@@ -25,7 +25,10 @@ jest.mock('@/hooks/useWatermarkVerification', () => ({
 
 jest.mock('@/contexts/ProfileContext', () => ({
   useProfile: () => ({
-    profile: {qr_overlay_position: 'top-right'},
+    profile: {qr_overlay_position: 'top-right', numeric_user_id: 6},
+  }),
+  useOptionalProfile: () => ({
+    profile: {qr_overlay_position: 'top-right', numeric_user_id: 6},
   }),
 }));
 
@@ -188,10 +191,26 @@ describe('VideoPlayer', () => {
     expect(screen.getByLabelText('Play')).toBeInTheDocument();
   });
 
-  it('blocks playback controls when verification fails', () => {
+  it('keeps owner playback and shows the profile QR when verification fails', () => {
     render(
       <VideoPlayer
         {...defaultProps}
+        videoId="test-video-id"
+        enableFrameAnalysis={true}
+        verificationStatus="failed"
+      />
+    );
+
+    expect(screen.queryByText(/not authentic|viewing not allowed/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Play')).toBeInTheDocument();
+    expect(screen.getByTestId('presentation-qr')).toBeInTheDocument();
+  });
+
+  it('blocks playback controls when public verification fails', () => {
+    render(
+      <VideoPlayer
+        {...defaultProps}
+        playbackContext="public"
         enableFrameAnalysis={true}
         verificationStatus="failed"
       />

@@ -72,9 +72,10 @@ export function VideoPlayer({
   const [verificationProgress, setVerificationProgress] = useState<VerificationProgress | null>(null);
   const [microcopyIndex, setMicrocopyIndex] = useState(0);
 
-  // Allow playback while verification runs; block only on verification failure.
+  // Allow playback while verification runs. Public watch and embed block after a
+  // failed check. The owner player keeps the video up.
   const isVerificationInProgress = verificationStatus === "verifying";
-  const isPlaybackBlocked = verificationStatus === "failed";
+  const isPlaybackBlocked = isPublicLayout && verificationStatus === "failed";
 
   // Frontend watermark verification: decode frame 0, fetch public key, verify; then verify frames 10, 20, ...
   const verificationEnabled =
@@ -208,17 +209,25 @@ export function VideoPlayer({
     : dashboardQrOverlayPosition;
   const creatorLogoUrl = isPublicLayout ? publicQrOverlay.logoUrl : profile?.logo;
 
+  const ownerQrUserId =
+    !isPublicLayout && verificationStatus === "failed" ? ownerFallbackUserId : null;
   const extractedUserId =
-    verifiedUserId ?? (!isPublicLayout ? extractNumericUserIdFromQrUrl(frameAnalysisQrUrl) : null);
+    verifiedUserId ??
+    ownerQrUserId ??
+    (!isPublicLayout ? extractNumericUserIdFromQrUrl(frameAnalysisQrUrl) : null);
   const creatorProfileUrl = extractedUserId ? `${CREATOR_APP_ORIGIN}/profile/${extractedUserId}` : null;
   const dashboardPresentationNumericId = extractedUserId ? Number(extractedUserId) : null;
   const showPresentationQr = isPublicLayout
     ? Boolean(presentationNumericId && videoId && verifiedUserId && !isPlaybackBlocked)
     : Boolean(
-        dashboardPresentationNumericId && videoId && verifiedUserId && !isPlaybackBlocked,
+        dashboardPresentationNumericId &&
+          videoId &&
+          (verifiedUserId || ownerQrUserId) &&
+          !isPlaybackBlocked,
       );
   const showLegacyQr =
     !isPublicLayout &&
+    !showPresentationQr &&
     Boolean(!verifiedUserId && frameAnalysisQrUrl && !isPlaybackBlocked);
 
   // Diagnostic: src is always set now; verification no longer blocks playback start.
@@ -246,10 +255,10 @@ export function VideoPlayer({
   }, [isOpen]);
 
   useEffect(() => {
-    if (verificationStatus === "failed") {
+    if (isPublicLayout && verificationStatus === "failed") {
       setIsPlaying(false);
     }
-  }, [verificationStatus]);
+  }, [isPublicLayout, verificationStatus]);
 
   const togglePlay = () => {
     if (isPlaybackBlocked) {
