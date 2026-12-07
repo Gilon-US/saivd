@@ -193,4 +193,63 @@ describe("useWatermarkVerification bootstrap 3-frame consensus", () => {
     expect(result.current.verifiedUserId).toBeNull();
     expect(onVerificationComplete).toHaveBeenCalledWith("failed", null);
   });
+
+  it("starts verification again when the playback URL changes", async () => {
+    mockedDecodeDiagnostics.mockReturnValue({
+      numericUserId: 123456789,
+      bestScore: 3,
+      bestShift: 0,
+      repsUsed: 4,
+      rightSideLength: 60,
+      validDigits: true,
+    });
+
+    const phases: string[] = [];
+    const videoRef = {current: null} as React.RefObject<HTMLVideoElement | null>;
+    const {rerender} = renderHook(
+      ({url}: {url: string}) =>
+        useWatermarkVerification(videoRef, url, {
+          enabled: true,
+          onVerificationProgress: (progress) => {
+            phases.push(progress.phase);
+          },
+        }),
+      {initialProps: {url: "https://example.com/a.mp4"}},
+    );
+
+    await flushAsync();
+    rerender({url: "https://example.com/b.mp4"});
+    await flushAsync();
+
+    expect(mockedEnsureWasmVerificationSession).toHaveBeenCalledWith("https://example.com/b.mp4");
+    const secondPrewarm = phases.lastIndexOf("prewarm");
+    expect(phases.slice(secondPrewarm + 1)).toEqual(expect.arrayContaining(["session_init"]));
+  });
+
+  it("uses the owner id when the watermark cannot be read", async () => {
+    mockedDecodeDiagnostics.mockReturnValue({
+      numericUserId: null,
+      bestScore: Number.POSITIVE_INFINITY,
+      bestShift: 0,
+      repsUsed: 0,
+      rightSideLength: 0,
+      validDigits: false,
+    });
+
+    const onVerificationComplete = jest.fn();
+    const videoRef = {current: null} as React.RefObject<HTMLVideoElement | null>;
+    const {result} = renderHook(() =>
+      useWatermarkVerification(videoRef, "https://example.com/video.mp4", {
+        enabled: true,
+        ownerFallbackUserId: "42",
+        onVerificationComplete,
+      })
+    );
+
+    await flushAsync();
+
+    expect(result.current.status).toBe("verified");
+    expect(result.current.verifiedUserId).toBe("42");
+    expect(onVerificationComplete).toHaveBeenCalledWith("verified", "42");
+  });
 });

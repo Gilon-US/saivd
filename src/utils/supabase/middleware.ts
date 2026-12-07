@@ -1,5 +1,7 @@
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse, type NextRequest} from "next/server";
+import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
+import {uiBasePath} from "@/lib/app-role";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -50,7 +52,7 @@ export async function updateSession(request: NextRequest) {
     /^\/embed\/i\/[^/]+$/.test(pathname);
 
   // Protected routes that require authentication
-  const protectedRoutes = ["/dashboard", "/profile", "/videos"];
+  const protectedRoutes = ["/dashboard", "/artists", "/profile", "/videos"];
   let isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route));
 
   // Do NOT protect numeric public profile routes (e.g. /profile/123, /profile/123/qr)
@@ -83,14 +85,47 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  // Redirect to video grid dashboard if accessing auth routes or root route while already authenticated
-  if ((isAuthRoute || isRootRoute) && user) {
-    return NextResponse.redirect(new URL("/dashboard/videos", request.url));
-  }
-
   // Redirect to login if accessing root route without authentication
   if (isRootRoute && !user) {
     return NextResponse.redirect(new URL("/login", request.url));
+  }
+
+  // Role-based UI routing: artists use /artists, everyone else uses /dashboard.
+  // artist_admin has admin powers, and those screens live under /artists/settings.
+  const isDashboardPath = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const isArtistsPath = pathname === "/artists" || pathname.startsWith("/artists/");
+  if (user && (isAuthRoute || isRootRoute || isDashboardPath || isArtistsPath)) {
+    let role = "user";
+    if (!isBootstrapSuperuserEmail(user.email)) {
+      const {data: profile} = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      role = (profile?.role as string | undefined) ?? "user";
+    } else {
+      role = "superuser";
+    }
+    const isArtist = role === "artist" || role === "artist_admin";
+
+    if (isAuthRoute || isRootRoute) {
+      return NextResponse.redirect(new URL(`${uiBasePath(role)}/videos`, request.url));
+    }
+
+    if (isArtist && isDashboardPath) {
+      const rest = pathname.slice("/dashboard".length);
+      if (role === "artist_admin" && (rest === "/settings" || rest.startsWith("/settings/"))) {
+        return NextResponse.redirect(new URL(`/artists${rest}`, request.url));
+      }
+      const allowed = ["", "/videos", "/images", "/upload", "/profile", "/profile/edit"];
+      const target = allowed.includes(rest) ? `/artists${rest}` : "/artists/videos";
+      return NextResponse.redirect(new URL(target, request.url));
+    }
+    if (!isArtist && isArtistsPath) {
+      return NextResponse.redirect(new URL("/dashboard/videos", request.url));
+    }
+    if (isArtistsPath && pathname.startsWith("/artists/users") && role !== "artist_admin") {
+      return NextResponse.redirect(new URL("/artists/videos", request.url));
+    }
+    if (isArtistsPath && (pathname === "/artists/settings" || pathname.startsWith("/artists/settings/")) && role !== "artist_admin") {
+      return NextResponse.redirect(new URL("/artists/videos", request.url));
+    }
   }
 
   // Handle protected API routes

@@ -12,7 +12,7 @@ export interface RequireAdminResult {
 }
 
 /**
- * Staff-only (admin or superuser). Preserves the historical name `requireAdminUser`.
+ * Staff-only (admin, artist_admin, or superuser). Preserves the historical name `requireAdminUser`.
  */
 export async function requireAdminUser(): Promise<RequireAdminResult> {
   const {supabase, error} = await requireStaff();

@@ -3,6 +3,7 @@
 import {useCallback, useState} from "react";
 import Link from "next/link";
 import {createClient} from "@/utils/supabase/client";
+import {uiBasePath} from "@/lib/app-role";
 import {SignupCaptcha} from "@/components/auth/SignupCaptcha";
 import {isSignupCaptchaClientEnabled} from "@/lib/signup-captcha";
 import {getPasswordPolicyError, PASSWORD_RULES} from "@/lib/password-policy";
@@ -206,7 +207,7 @@ export function RegisterForm() {
       }
 
       toast.success("Account created", {description: "Welcome to SAIVD"});
-      window.location.href = "/dashboard/videos";
+      window.location.href = `${uiBasePath("user")}/videos`;
     } catch {
       setFieldError("general", "An unexpected error occurred");
       toast.error("Registration failed", {description: "An unexpected error occurred"});

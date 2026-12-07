@@ -1,17 +1,33 @@
 import {BOOTSTRAP_SUPERUSER_EMAIL} from "@/lib/bootstrap-superuser";
-import {effectiveProfileRole, isStaffProfile, isStaffRole, isSuperuserProfile} from "@/lib/app-role";
+import {effectiveProfileRole, isStaffProfile, isStaffRole, isSuperuserProfile, uiBasePath} from "@/lib/app-role";
 
 describe("isStaffRole", () => {
-  it("returns true for admin and superuser", () => {
+  it("returns true for admin, superuser, and artist_admin", () => {
     expect(isStaffRole("admin")).toBe(true);
     expect(isStaffRole("superuser")).toBe(true);
+    expect(isStaffRole("artist_admin")).toBe(true);
   });
 
-  it("returns false for user and unknown", () => {
+  it("returns false for user, artist, and unknown", () => {
     expect(isStaffRole("user")).toBe(false);
+    expect(isStaffRole("artist")).toBe(false);
     expect(isStaffRole("")).toBe(false);
     expect(isStaffRole(undefined)).toBe(false);
     expect(isStaffRole(null)).toBe(false);
+  });
+});
+
+describe("uiBasePath", () => {
+  it("sends artist roles to the artist UI", () => {
+    expect(uiBasePath("artist")).toBe("/artists");
+    expect(uiBasePath("artist_admin")).toBe("/artists");
+  });
+
+  it("sends everyone else to the creator UI", () => {
+    expect(uiBasePath("user")).toBe("/dashboard");
+    expect(uiBasePath("admin")).toBe("/dashboard");
+    expect(uiBasePath("superuser")).toBe("/dashboard");
+    expect(uiBasePath(null)).toBe("/dashboard");
   });
 });
 

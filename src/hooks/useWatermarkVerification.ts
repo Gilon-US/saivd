@@ -37,6 +37,11 @@ type UseWatermarkVerificationOptions = {
   /** Callback when verification completes (success or failure). */
   onVerificationComplete?: (status: "verified" | "failed", userId: string | null) => void;
   onVerificationProgress?: (progress: VerificationProgress) => void;
+  /**
+   * Owner player only. When the watermark id cannot be read, verify as this id
+   * so playback continues and the QR can show. A failed signature still fails.
+   */
+  ownerFallbackUserId?: string | null;
 };
 
 const SESSION_KEEPALIVE_TTL_MS = 45000;
@@ -57,7 +62,9 @@ export function useWatermarkVerification(
   videoUrl: string | null,
   options: UseWatermarkVerificationOptions
 ) {
-  const {enabled, onVerificationComplete, onVerificationProgress} = options;
+  const {enabled, onVerificationComplete, onVerificationProgress, ownerFallbackUserId} = options;
+  const ownerFallbackUserIdRef = useRef<string | null>(ownerFallbackUserId ?? null);
+  ownerFallbackUserIdRef.current = ownerFallbackUserId ?? null;
   const [status, setStatus] = useState<WatermarkVerificationStatus>("idle");
   const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null);
   const publicKeyRef = useRef<CryptoKey | null>(null);
@@ -67,7 +74,7 @@ export function useWatermarkVerification(
   const verificationSessionKeyRef = useRef<string | null>(null);
   const verificationStartedRef = useRef(false);
   const inconclusiveGraceUsedRef = useRef(false);
-  const prewarmStartedRef = useRef(false);
+  const prewarmUrlRef = useRef<string | null>(null);
   const onVerificationProgressRef = useRef<typeof onVerificationProgress>(onVerificationProgress);
   const lastProgressRef = useRef<{phase: VerificationProgressPhase; detail?: string} | null>(null);
   /** Counts concurrent follow-up (verified) tick decodes — >1 means overlapping async ticks. */
@@ -101,9 +108,11 @@ export function useWatermarkVerification(
 
   useEffect(() => {
     if (!enabled || !videoUrl) return;
-    if (prewarmStartedRef.current && verificationSessionKeyRef.current === videoUrl) return;
-    prewarmStartedRef.current = true;
-    verificationSessionKeyRef.current = videoUrl;
+    // Own URL only. Do not write verificationSessionKeyRef here: that made the
+    // verification effect think this URL was already started and skip the run,
+    // leaving the player on the prewarm overlay with no QR.
+    if (prewarmUrlRef.current === videoUrl) return;
+    prewarmUrlRef.current = videoUrl;
     const t0 = performance.now();
     emitProgress("prewarm", "Warming verification engine");
     void prewarmWasmVerificationSession(videoUrl).finally(() => {
@@ -125,7 +134,7 @@ export function useWatermarkVerification(
       verificationSessionKeyRef.current = null;
       publicKeyRef.current = null;
       inconclusiveGraceUsedRef.current = false;
-      prewarmStartedRef.current = false;
+      prewarmUrlRef.current = null;
       verifiedFrameIndicesRef.current = new Set();
       lastProgressRef.current = null;
       scheduleDisposeWasmVerificationSession(SESSION_KEEPALIVE_TTL_MS);
@@ -158,6 +167,26 @@ export function useWatermarkVerification(
     setStatus("verifying");
     let mounted = true;
 
+    const reportUnreadable = (reason: string) => {
+      const fallback = ownerFallbackUserIdRef.current;
+      debugLog("Watermark id unreadable", {reason, hasOwnerFallback: Boolean(fallback)});
+      if (!mounted) return;
+      if (fallback) {
+        setVerifiedUserId(fallback);
+        setStatus("verified");
+        if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
+          callbackFiredRef.current = true;
+          onVerificationCompleteRef.current("verified", fallback);
+        }
+        return;
+      }
+      setStatus("failed");
+      if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
+        callbackFiredRef.current = true;
+        onVerificationCompleteRef.current("failed", null);
+      }
+    };
+
     const runVerification = async () => {
       const initStart = performance.now();
       emitProgress("session_init", "Preparing secure verification");
@@ -168,21 +197,12 @@ export function useWatermarkVerification(
         sessionMeta = await ensureWasmVerificationSession(videoUrl);
       } catch (e) {
         debugLog("WASM session init failed", e);
-        if (!mounted) return;
-        setStatus("failed");
-        if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
-          callbackFiredRef.current = true;
-          onVerificationCompleteRef.current("failed", null);
-        }
+        reportUnreadable("session init failed");
         return;
       }
       if (!mounted) return;
       if (!sessionMeta) {
-        if (mounted) setStatus("failed");
-        if (mounted && !callbackFiredRef.current && onVerificationCompleteRef.current) {
-          callbackFiredRef.current = true;
-          onVerificationCompleteRef.current("failed", null);
-        }
+        reportUnreadable("session init returned empty");
         return;
       }
 
@@ -341,11 +361,7 @@ export function useWatermarkVerification(
           videoUrl?.slice(-80)
         );
         console.log("[Frame0Decode] Verification finished", { status: "failed", elapsedMs: Math.round(performance.now() - verifyStartTime) });
-        if (mounted) setStatus("failed");
-        if (mounted && !callbackFiredRef.current && onVerificationCompleteRef.current) {
-          callbackFiredRef.current = true;
-          onVerificationCompleteRef.current("failed", null);
-        }
+        reportUnreadable("bootstrap consensus failed");
         return;
       }
 
@@ -392,6 +408,15 @@ export function useWatermarkVerification(
             numericUserId: result.numericUserId,
             frameIndex: selected.frameIndex,
           });
+          if (!result.verified && result.numericUserId !== null) {
+            if (!mounted) return;
+            setStatus("failed");
+            if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
+              callbackFiredRef.current = true;
+              onVerificationCompleteRef.current("failed", null);
+            }
+            return;
+          }
         } catch (e) {
           debugLog("RSA verification threw (non-blocking)", e);
         }
@@ -422,16 +447,14 @@ export function useWatermarkVerification(
       ),
     ]).catch((e) => {
       debugLog("Bootstrap verification aborted by timeout/error", e);
-      if (!mounted) return;
-      setStatus("failed");
-      if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
-        callbackFiredRef.current = true;
-        onVerificationCompleteRef.current("failed", null);
-      }
+      reportUnreadable("bootstrap timeout or error");
     });
 
     return () => {
       mounted = false;
+      // A cancelled run must be allowed to start again. Leaving this true
+      // skipped the next pass and kept the overlay on prewarm.
+      verificationStartedRef.current = false;
     };
   }, [enabled, videoUrl]);
 
@@ -522,6 +545,10 @@ export function useWatermarkVerification(
         }
 
         if (!wasmFrame) {
+          if (ownerFallbackUserIdRef.current) {
+            verifiedFrameIndicesRef.current.add(checkpoint);
+            return;
+          }
           if (inconclusiveGraceUsedRef.current) {
             setStatus("failed");
             pauseFromVerification("follow-up decode null after grace");
@@ -558,6 +585,10 @@ export function useWatermarkVerification(
         }
 
         if (frameResult.numericUserId === null) {
+          if (ownerFallbackUserIdRef.current) {
+            verifiedFrameIndicesRef.current.add(checkpoint);
+            return;
+          }
           if (inconclusiveGraceUsedRef.current) {
             setStatus("failed");
             pauseFromVerification("inconclusive after grace");

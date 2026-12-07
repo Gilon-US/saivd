@@ -70,6 +70,13 @@ export async function requireRole(allowed: Role[]): Promise<RequireRoleResult> {
   };
 }
 
-export const requireStaff = () => requireRole(["admin", "superuser"]);
+/** Admin, superuser, and artist_admin. Artist admin has the same powers as admin. */
+export const requireStaff = () => requireRole(["admin", "superuser", "artist_admin"]);
 
 export const requireSuperuser = () => requireRole(["superuser"]);
+
+/** Artist segment: artist or artist_admin. */
+export const requireArtist = () => requireRole(["artist", "artist_admin"]);
+
+/** Artist admin: manages which users hold the artist role. */
+export const requireArtistAdmin = () => requireRole(["artist_admin"]);
