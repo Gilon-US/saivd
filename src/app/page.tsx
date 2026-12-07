@@ -3,6 +3,9 @@
 import {useEffect} from "react";
 import {useRouter} from "next/navigation";
 import {useAuth} from "@/contexts/AuthContext";
+import {createClient} from "@/utils/supabase/client";
+import {uiBasePath} from "@/lib/app-role";
+import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
 import {Button} from "@/components/ui/button";
 import Link from "next/link";
 
@@ -10,11 +13,23 @@ export default function Home() {
   const router = useRouter();
   const {user, loading} = useAuth();
 
-  // Redirect authenticated users to the video grid dashboard
   useEffect(() => {
-    if (user && !loading) {
-      router.push("/dashboard/videos");
-    }
+    if (!user || loading) return;
+    let cancelled = false;
+    (async () => {
+      let role = "user";
+      if (isBootstrapSuperuserEmail(user.email)) {
+        role = "superuser";
+      } else {
+        const supabase = createClient();
+        const {data: profile} = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+        role = (profile?.role as string | undefined) ?? "user";
+      }
+      if (!cancelled) router.push(`${uiBasePath(role)}/videos`);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [user, loading, router]);
 
   // No file handling needed as we're restricting upload to authenticated users only

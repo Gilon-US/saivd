@@ -4,15 +4,16 @@
 -- Generated: 2026-05-03
 -- ============================================================
 
--- ── 1. profiles: allow superuser role value ──────────────────
+-- ── 1. profiles: allow superuser, artist, and artist_admin role values ──
 ALTER TABLE public.profiles
   DROP CONSTRAINT IF EXISTS profiles_role_check;
 
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_role_check
-  CHECK (role IN ('user', 'admin', 'superuser'));
+  CHECK (role IN ('user', 'admin', 'superuser', 'artist', 'artist_admin'));
 
-COMMENT ON COLUMN public.profiles.role IS 'Application-level role: user, admin, or superuser';
+COMMENT ON COLUMN public.profiles.role IS
+  'Application-level role: user, admin, superuser, artist, or artist_admin';
 
 -- ── 2. profiles: staff RLS policies ──────────────────────────
 DROP POLICY IF EXISTS "Users can view profiles (self or admin)" ON public.profiles;
@@ -25,7 +26,7 @@ CREATE POLICY "Users can view profiles (self or staff)"
     OR EXISTS (
       SELECT 1 FROM public.profiles p_staff
       WHERE p_staff.id = auth.uid()
-        AND p_staff.role IN ('admin', 'superuser')
+        AND p_staff.role IN ('admin', 'superuser', 'artist_admin')
     )
   );
 
@@ -39,7 +40,7 @@ CREATE POLICY "Users can update profiles (self or staff)"
     OR EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.id = auth.uid()
-        AND p.role IN ('admin', 'superuser')
+        AND p.role IN ('admin', 'superuser', 'artist_admin')
     )
   );
 
@@ -99,7 +100,7 @@ CREATE POLICY "Staff can read audit log"
     EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.id = auth.uid()
-        AND p.role IN ('admin', 'superuser')
+        AND p.role IN ('admin', 'superuser', 'artist_admin')
     )
     OR (SELECT lower(trim(email)) FROM public.profiles WHERE id = auth.uid()) = lower(trim('elon@saivd.io'))
   );
@@ -122,6 +123,96 @@ COMMENT ON TABLE public.admin_audit_log IS 'Staff actions: role changes, profile
 DROP FUNCTION IF EXISTS public.append_admin_audit(jsonb);
 DROP FUNCTION IF EXISTS public.append_admin_audit(text, uuid, jsonb, jsonb, text, uuid, text);
 
--- ── 7. Clean up leftover set_user_role RPC overloads (app no longer uses them) ──
+-- ── 7. Clean up leftover set_user_role RPC overloads ──
 DROP FUNCTION IF EXISTS public.set_user_role(uuid, text);
 DROP FUNCTION IF EXISTS public.set_user_role(text, uuid);
+
+-- ── 8. set_user_role: admin and artist_admin share staff rules ─
+-- artist_admin has the same role-change powers as admin.
+-- Mirrors src/lib/server-user-role.ts and migrations/20261207143000_artist_admin_staff.sql.
+CREATE OR REPLACE FUNCTION public.set_user_role(new_role text, target_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  caller_role text;
+  caller_email text;
+  current_target_role text;
+  target_email text;
+  admin_count int;
+  is_privileged boolean;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('saivd_admin_cap'));
+
+  IF new_role NOT IN ('user', 'admin', 'superuser', 'artist', 'artist_admin') THEN
+    RAISE EXCEPTION 'invalid role %', new_role;
+  END IF;
+
+  SELECT p.role, p.email INTO caller_role, caller_email FROM public.profiles p WHERE p.id = auth.uid();
+  is_privileged :=
+    caller_role IS NOT DISTINCT FROM 'superuser'
+    OR (caller_email IS NOT NULL AND lower(trim(caller_email)) = lower(trim('elon@saivd.io')));
+
+  SELECT role, email INTO current_target_role, target_email FROM public.profiles WHERE id = target_id;
+  IF current_target_role IS NULL THEN
+    RAISE EXCEPTION 'target user not found';
+  END IF;
+
+  IF target_email IS NOT NULL AND lower(trim(target_email)) = lower(trim('elon@saivd.io')) THEN
+    RAISE EXCEPTION 'cannot change this account';
+  END IF;
+
+  IF NOT is_privileged THEN
+    IF caller_role IS DISTINCT FROM 'admin' AND caller_role IS DISTINCT FROM 'artist_admin' THEN
+      RAISE EXCEPTION 'only superuser can change roles';
+    END IF;
+    IF target_id = auth.uid() THEN
+      RAISE EXCEPTION 'cannot change own role';
+    END IF;
+    IF current_target_role = 'superuser' THEN
+      RAISE EXCEPTION 'cannot change a superuser';
+    END IF;
+    IF new_role NOT IN ('user', 'artist', 'artist_admin', 'admin') THEN
+      RAISE EXCEPTION 'cannot assign superuser';
+    END IF;
+    IF new_role = 'admin' AND current_target_role IS DISTINCT FROM 'admin' THEN
+      SELECT COUNT(*) INTO admin_count FROM public.profiles WHERE role = 'admin';
+      IF admin_count >= 3 THEN
+        RAISE EXCEPTION 'admin cap reached (3)';
+      END IF;
+    END IF;
+  ELSE
+    IF target_id = auth.uid() AND new_role <> 'superuser' THEN
+      RAISE EXCEPTION 'superuser cannot demote themselves';
+    END IF;
+
+    IF new_role = 'superuser' AND target_id <> auth.uid() THEN
+      RAISE EXCEPTION 'cannot create a second superuser';
+    END IF;
+
+    IF new_role = 'admin' AND current_target_role <> 'admin' THEN
+      SELECT COUNT(*) INTO admin_count FROM public.profiles WHERE role = 'admin';
+      IF admin_count >= 3 THEN
+        RAISE EXCEPTION 'admin cap reached (3)';
+      END IF;
+    END IF;
+  END IF;
+
+  UPDATE public.profiles
+     SET role = new_role, updated_at = NOW()
+   WHERE id = target_id;
+
+  INSERT INTO public.admin_audit_log (actor_id, action, target_id, "before", "after")
+  VALUES (
+    auth.uid(),
+    'set_user_role',
+    target_id,
+    jsonb_build_object('role', current_target_role),
+    jsonb_build_object('role', new_role)
+  );
+END $$;
+
+REVOKE ALL ON FUNCTION public.set_user_role(text, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.set_user_role(text, uuid) TO authenticated;

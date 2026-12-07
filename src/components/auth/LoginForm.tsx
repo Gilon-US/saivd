@@ -3,6 +3,8 @@
 import {useState} from "react";
 import Link from "next/link";
 import {createClient} from "@/utils/supabase/client";
+import {uiBasePath} from "@/lib/app-role";
+import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
@@ -14,12 +16,21 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{email?: string; password?: string; general?: string}>({});
 
-  // Get redirectTo from URL query parameters
-  const getRedirectPath = () => {
-    // Get the redirectTo parameter from the URL if it exists
+  const resolveRedirectPath = async (supabase: ReturnType<typeof createClient>, signedInEmail: string) => {
     const params = new URLSearchParams(window.location.search);
     const redirectTo = params.get("redirectTo");
-    return redirectTo || "/dashboard/videos";
+    if (redirectTo) return redirectTo;
+    if (isBootstrapSuperuserEmail(signedInEmail)) return "/dashboard/videos";
+
+    const {
+      data: {user},
+    } = await supabase.auth.getUser();
+    let role = "user";
+    if (user) {
+      const {data: profile} = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      role = (profile?.role as string | undefined) ?? "user";
+    }
+    return `${uiBasePath(role)}/videos`;
   };
 
   const validateForm = () => {
@@ -78,8 +89,7 @@ export function LoginForm() {
       } else {
         toast.success("Login successful");
 
-        // Get the redirect path
-        const redirectPath = getRedirectPath();
+        const redirectPath = await resolveRedirectPath(supabase, email);
 
         // Log for debugging
         console.log("Authentication successful, redirecting to:", redirectPath);
