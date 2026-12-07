@@ -20,21 +20,10 @@ import {
   imageProcessedVerificationUrl,
   imageStandardizedPreviewUrl,
 } from "@/lib/image-verification-url";
-import {useToast} from "@/hooks/useToast";
+import {useImageCardActions, useImageWatermarkDelete} from "@/hooks/useImageActions";
 import {ShareTransferDialog} from "@/components/video/ShareTransferDialog";
 import {DeleteWatermarkedConfirmDialog} from "@/components/video/DeleteWatermarkedConfirmDialog";
 import {useImageDisplayPreferences} from "@/hooks/useImageDisplayPreferences";
-
-async function downloadBlob(blob: Blob, filename: string) {
-  const blobUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = blobUrl;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  URL.revokeObjectURL(blobUrl);
-}
 
 type ImageGridProps = {
   images: ImageRecord[];
@@ -163,90 +152,16 @@ function ImagePairCard({
   displayFilter?: string;
   conversionRevision?: string;
 }) {
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<LightboxVariant | null>(null);
-  const [isWatermarking, setIsWatermarking] = useState(false);
-  const {toast} = useToast();
-
-  const handleCreateWatermark = async () => {
-    toast({
-      title: "Creating watermarked version",
-      description: `Starting watermark process for "${image.filename}"`,
-    });
-
-    setIsWatermarking(true);
-    try {
-      const response = await fetch(`/api/images/${image.id}/watermark`, {method: "POST"});
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.error?.message || "Failed to create watermarked image");
-      }
-
-      toast({
-        title: "Watermark complete",
-        description: `"${image.filename}" has been watermarked successfully.`,
-        variant: "success",
-      });
-      onRefresh();
-    } catch (error) {
-      console.error("Error creating watermarked image:", error);
-      toast({
-        title: "Watermark failed",
-        description: error instanceof Error ? error.message : "Failed to create watermarked image. Please try again.",
-        variant: "error",
-      });
-      onRefresh();
-    } finally {
-      setIsWatermarking(false);
-    }
-  };
-
-  const isProcessing = image.status === "processing" || isWatermarking;
-
-  const handleDownloadEnvelope = async (variant: "upload" | "watermarked") => {
-    try {
-      toast({
-        title: "Preparing download",
-        description: `Preparing a blurred encrypted copy of "${image.filename}"...`,
-      });
-
-      const response = await fetch(`/api/images/${image.id}/envelope?variant=${variant}`);
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error?.message || "Failed to prepare the encrypted download");
-      }
-
-      const stem = image.filename.replace(/\.[^/.]+$/, "") || "image";
-      await downloadBlob(await response.blob(), variant === "watermarked" ? `${stem}-watermarked.saivd` : `${stem}.saivd`);
-
-      toast({
-        title: "Download started",
-        description: variant === "watermarked" ? `${stem}-watermarked.saivd` : `${stem}.saivd`,
-        variant: "success",
-      });
-    } catch (error) {
-      console.error("Error downloading encrypted image:", error);
-      toast({
-        title: "Download failed",
-        description: error instanceof Error ? error.message : "Failed to download image. Please try again.",
-        variant: "error",
-      });
-    }
-  };
-
-  const handleDelete = async () => {
-    setDeleting(true);
-    setDeleteError(null);
-    try {
-      await onDelete(image.id);
-    } catch (e) {
-      setDeleteError(e instanceof Error ? e.message : "Delete failed");
-    } finally {
-      setDeleting(false);
-    }
-  };
+  const {
+    deleting,
+    deleteError,
+    isWatermarking,
+    isProcessing,
+    handleCreateWatermark,
+    handleDownloadEnvelope,
+    handleDelete,
+  } = useImageCardActions(image, onDelete, onRefresh);
 
   const panelClass =
     "w-44 sm:w-52 max-w-[208px] aspect-square relative bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden";
@@ -483,89 +398,23 @@ function ImagePairCard({
 }
 
 export function ImageGrid({images, isLoading, error, onRefresh, onOpenUploadModal, onDelete}: ImageGridProps) {
-  const {toast} = useToast();
   const {displayFilter, conversionRevision, reload: reloadDisplayPreferences} = useImageDisplayPreferences();
   const [shareDialog, setShareDialog] = useState<{isOpen: boolean; image: ImageRecord | null}>({
     isOpen: false,
     image: null,
   });
-  const [deleteWatermarkedDialog, setDeleteWatermarkedDialog] = useState<{
-    isOpen: boolean;
-    image: ImageRecord | null;
-    isDeleting: boolean;
-  }>({
-    isOpen: false,
-    image: null,
-    isDeleting: false,
-  });
-
-  const handleDeleteWatermarkedClick = (image: ImageRecord) => {
-    if (!image.processed_url || image.status !== "processed") {
-      toast({
-        title: "Delete unavailable",
-        description: "Watermarked version is not available for deletion.",
-        variant: "error",
-      });
-      return;
-    }
-
-    setDeleteWatermarkedDialog({
-      isOpen: true,
-      image,
-      isDeleting: false,
-    });
-  };
-
-  const handleDeleteWatermarkedCancel = () => {
-    setDeleteWatermarkedDialog({
-      isOpen: false,
-      image: null,
-      isDeleting: false,
-    });
-  };
-
-  const handleDeleteWatermarkedConfirm = async () => {
-    if (!deleteWatermarkedDialog.image) return;
-
-    setDeleteWatermarkedDialog((prev) => ({...prev, isDeleting: true}));
-
-    try {
-      const response = await fetch(`/api/images/${deleteWatermarkedDialog.image.id}/watermarked`, {
-        method: "DELETE",
-      });
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.error?.message || "Failed to delete watermarked image");
-      }
-
-      toast({
-        title: "Watermarked image deleted",
-        description: `Watermarked version of "${deleteWatermarkedDialog.image.filename}" has been deleted successfully.`,
-        variant: "success",
-      });
-
-      setDeleteWatermarkedDialog({
-        isOpen: false,
-        image: null,
-        isDeleting: false,
-      });
-      handleRefresh();
-    } catch (error) {
-      console.error("Error deleting watermarked image:", error);
-      toast({
-        title: "Delete failed",
-        description: error instanceof Error ? error.message : "Failed to delete watermarked image. Please try again.",
-        variant: "error",
-      });
-      setDeleteWatermarkedDialog((prev) => ({...prev, isDeleting: false}));
-    }
-  };
-
   const handleRefresh = useCallback(() => {
     void reloadDisplayPreferences();
     onRefresh();
   }, [onRefresh, reloadDisplayPreferences]);
+
+  const {
+    deleteWatermarkedDialog,
+    handleDeleteWatermarkedClick,
+    handleDeleteWatermarkedCancel,
+    handleDeleteWatermarkedConfirm,
+  } = useImageWatermarkDelete(handleRefresh);
+
 
   if (isLoading) {
     return (

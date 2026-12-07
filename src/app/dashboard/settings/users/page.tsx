@@ -1,13 +1,16 @@
 "use client";
 
-import {useEffect, useState, useMemo} from "react";
+import {Fragment, useCallback, useEffect, useState, useMemo, type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {useProfile} from "@/contexts/ProfileContext";
 import {useAuth} from "@/contexts/AuthContext";
 import {isStaffProfile, isSuperuserProfile} from "@/lib/app-role";
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
+import {getPasswordPolicyError} from "@/lib/password-policy";
 import {Button} from "@/components/ui/button";
-import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
+import {Card, CardAction, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
+import {Input} from "@/components/ui/input";
+import {Label} from "@/components/ui/label";
 import {LoadingSpinner} from "@/components/ui/loading-spinner";
 import {ChevronUp, ChevronDown, ChevronsUpDown} from "lucide-react";
 import {
@@ -31,6 +34,15 @@ interface AdminUserRow {
   role: string;
 }
 
+type CreatableRole = "user" | "artist" | "artist_admin" | "admin";
+
+const CREATABLE_ROLES: {value: CreatableRole; label: string}[] = [
+  {value: "user", label: "User"},
+  {value: "artist", label: "Artist"},
+  {value: "artist_admin", label: "Artist Admin"},
+  {value: "admin", label: "Admin"},
+];
+
 interface PaginationMeta {
   page: number;
   limit: number;
@@ -50,15 +62,41 @@ export default function SettingsUsersPage() {
   const [sortKey, setSortKey] = useState<"display_name" | "email" | "role" | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyRole, setBusyRole] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [passwordFor, setPasswordFor] = useState<string | null>(null);
+  const [passwordValue, setPasswordValue] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordNotice, setPasswordNotice] = useState<string | null>(null);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addEmail, setAddEmail] = useState("");
+  const [addName, setAddName] = useState("");
+  const [addPassword, setAddPassword] = useState("");
+  const [addRole, setAddRole] = useState<CreatableRole>("user");
+  const [addError, setAddError] = useState<string | null>(null);
+  const [addBusy, setAddBusy] = useState(false);
+  const [query, setQuery] = useState("");
 
   const isStaff = isStaffProfile(profile, user?.email);
   const isSuperuser = isSuperuserProfile(profile, user?.email);
 
   const sortedUsers = useMemo(() => {
-    if (!sortKey) return users;
-    return [...users].sort((a, b) => {
+    const q = query.trim().toLowerCase();
+    const filtered = q
+      ? users.filter((row) => {
+          const id = row.numeric_user_id == null ? "" : String(row.numeric_user_id);
+          return (
+            (row.display_name ?? "").toLowerCase().includes(q) ||
+            row.email.toLowerCase().includes(q) ||
+            row.role.toLowerCase().includes(q) ||
+            id.includes(q)
+          );
+        })
+      : users;
+    if (!sortKey) return filtered;
+    return [...filtered].sort((a, b) => {
       const av =
         sortKey === "display_name" ? (a.display_name ?? "").toLowerCase()
         : sortKey === "email" ? a.email.toLowerCase()
@@ -69,7 +107,7 @@ export default function SettingsUsersPage() {
         : b.role.toLowerCase();
       return sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
     });
-  }, [users, sortKey, sortDir]);
+  }, [users, query, sortKey, sortDir]);
 
   function handleSort(key: "display_name" | "email" | "role") {
     if (sortKey === key) {
@@ -107,8 +145,58 @@ export default function SettingsUsersPage() {
     }
   }
 
-  async function handleRoleChange(userId: string, newRole: "admin" | "user") {
+  function openPasswordForm(userId: string) {
+    setPasswordFor(userId);
+    setPasswordValue("");
+    setPasswordError(null);
+    setPasswordNotice(null);
+  }
+
+  function closePasswordForm() {
+    setPasswordFor(null);
+    setPasswordValue("");
+    setPasswordError(null);
+  }
+
+  async function handlePasswordChange(event: FormEvent, userId: string, email: string) {
+    event.preventDefault();
+    const passwordErrorMessage = getPasswordPolicyError(passwordValue);
+    if (passwordErrorMessage) {
+      setPasswordError(
+        passwordErrorMessage === "Password must meet all requirements below"
+          ? "Password must be at least 8 characters and include upper and lower case, a number, and a special character"
+          : passwordErrorMessage
+      );
+      return;
+    }
+
+    setPasswordBusy(true);
+    setPasswordError(null);
+    try {
+      const response = await fetch(`/api/admin/users/${userId}/password`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({password: passwordValue}),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        const message =
+          typeof result.error === "string" ? result.error : result.error?.message || "Failed to update password";
+        setPasswordError(message);
+        return;
+      }
+      closePasswordForm();
+      setPasswordNotice(`Password updated for ${email}`);
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : "Failed to update password");
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
+  async function handleRoleChange(userId: string, newRole: "admin" | "user" | "artist" | "artist_admin") {
     setBusyId(userId);
+    setBusyRole(newRole);
     setRoleError(null);
     try {
       const res = await fetch(`/api/admin/users/${userId}/role`, {
@@ -126,6 +214,91 @@ export default function SettingsUsersPage() {
       setRoleError(e instanceof Error ? e.message : "Role update failed");
     } finally {
       setBusyId(null);
+      setBusyRole(null);
+    }
+  }
+
+  const loadUsers = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await fetch("/api/admin/users");
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setError(typeof result.error === "string" ? result.error : "Failed to load users");
+        return;
+      }
+
+      setUsers(result.data as AdminUserRow[]);
+      setPagination(result.pagination as PaginationMeta);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to load users";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  function closeAddForm() {
+    setAddOpen(false);
+    setAddEmail("");
+    setAddName("");
+    setAddPassword("");
+    setAddRole("user");
+    setAddError(null);
+  }
+
+  async function handleAddUser(event: FormEvent) {
+    event.preventDefault();
+    const email = addEmail.trim().toLowerCase();
+    const displayName = addName.trim();
+
+    if (!email || !/\S+@\S+\.\S+/.test(email)) {
+      setAddError("Invalid email address");
+      return;
+    }
+    if (displayName && (displayName.length < 2 || displayName.length > 50)) {
+      setAddError("Display name must be between 2 and 50 characters");
+      return;
+    }
+    const passwordError = getPasswordPolicyError(addPassword);
+    if (passwordError) {
+      setAddError(
+        passwordError === "Password must meet all requirements below"
+          ? "Password must be at least 8 characters and include upper and lower case, a number, and a special character"
+          : passwordError
+      );
+      return;
+    }
+
+    setAddBusy(true);
+    setAddError(null);
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          email,
+          display_name: displayName,
+          password: addPassword,
+          role: addRole,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        const message =
+          typeof result.error === "string" ? result.error : result.error?.message || "Failed to create user";
+        setAddError(message);
+        return;
+      }
+      closeAddForm();
+      await loadUsers();
+    } catch (err) {
+      setAddError(err instanceof Error ? err.message : "Failed to create user");
+    } finally {
+      setAddBusy(false);
     }
   }
 
@@ -138,32 +311,8 @@ export default function SettingsUsersPage() {
 
   useEffect(() => {
     if (!isStaff) return;
-
-    const fetchUsers = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const response = await fetch("/api/admin/users");
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-          setError(typeof result.error === "string" ? result.error : "Failed to load users");
-          return;
-        }
-
-        setUsers(result.data as AdminUserRow[]);
-        setPagination(result.pagination as PaginationMeta);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to load users";
-        setError(message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUsers();
-  }, [isStaff]);
+    loadUsers();
+  }, [isStaff, loadUsers]);
 
   if (!initialized || profileLoading) {
     return (
@@ -193,15 +342,95 @@ export default function SettingsUsersPage() {
       <div>
         <h2 className="text-2xl font-semibold mb-1">Users</h2>
         <p className="text-gray-600 dark:text-gray-300 text-sm">
-          View and edit profile fields for all users (role changes are superuser-only).
+          View and edit profile fields. Choose a role from the menu on each row.
         </p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>User list</CardTitle>
+          <CardAction>
+            <Button type="button" size="sm" onClick={() => setAddOpen(true)}>
+              Add user
+            </Button>
+          </CardAction>
         </CardHeader>
         <CardContent>
+          {addOpen && (
+            <form onSubmit={handleAddUser} className="mb-6 space-y-3 rounded-lg border p-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-user-email">Email</Label>
+                  <Input
+                    id="add-user-email"
+                    type="email"
+                    autoComplete="off"
+                    value={addEmail}
+                    onChange={(e) => setAddEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-user-name">Display name</Label>
+                  <Input
+                    id="add-user-name"
+                    type="text"
+                    autoComplete="off"
+                    value={addName}
+                    onChange={(e) => setAddName(e.target.value)}
+                    placeholder="Optional"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="add-user-role">Role</Label>
+                  <select
+                    id="add-user-role"
+                    value={addRole}
+                    onChange={(e) => setAddRole(e.target.value as CreatableRole)}
+                    className="border-input h-9 w-full rounded-md border bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]">
+                    {CREATABLE_ROLES.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="add-user-password">Password</Label>
+                  <Input
+                    id="add-user-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={addPassword}
+                    onChange={(e) => setAddPassword(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              {addError && <p className="text-sm text-red-500">{addError}</p>}
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={closeAddForm} disabled={addBusy}>
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" disabled={addBusy}>
+                  {addBusy ? <LoadingSpinner size="sm" /> : "Create user"}
+                </Button>
+              </div>
+            </form>
+          )}
+          <div className="mb-4">
+            <Label htmlFor="user-search" className="sr-only">
+              Search users
+            </Label>
+            <Input
+              id="user-search"
+              type="search"
+              placeholder="Search name, email, role, or ID"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          {passwordNotice && <p className="mb-3 text-sm text-green-600 dark:text-green-400">{passwordNotice}</p>}
           {roleError && <p className="mb-3 text-sm text-red-500">{roleError}</p>}
           {deleteError && <p className="mb-3 text-sm text-red-500">{deleteError}</p>}
           {loading ? (
@@ -212,6 +441,8 @@ export default function SettingsUsersPage() {
             <p className="text-sm text-red-500">{error}</p>
           ) : users.length === 0 ? (
             <p className="text-sm text-gray-600 dark:text-gray-300">No users found.</p>
+          ) : sortedUsers.length === 0 ? (
+            <p className="text-sm text-gray-600 dark:text-gray-300">No users match that search.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
@@ -249,12 +480,34 @@ export default function SettingsUsersPage() {
                   {sortedUsers.map((userRow) => {
                     const isBootstrap = isBootstrapSuperuserEmail(userRow.email);
                     const isBusy = busyId === userRow.id;
+                    const roleLabel = (target: string, label: string) =>
+                      isBusy && busyRole === target ? <LoadingSpinner size="sm" /> : label;
                     return (
-                      <tr key={userRow.id} className="border-b border-gray-100 dark:border-gray-800">
+                      <Fragment key={userRow.id}>
+                      <tr className="border-b border-gray-100 dark:border-gray-800">
                         <td className="py-2 pr-4">{userRow.numeric_user_id ?? "—"}</td>
                         <td className="py-2 pr-4">{userRow.display_name || "(no display name)"}</td>
                         <td className="py-2 pr-4">{userRow.email}</td>
-                        <td className="py-2 pr-4 uppercase text-xs tracking-wide">{userRow.role}</td>
+                        <td className="py-2 pr-4">
+                          {!isBootstrap && userRow.id !== user?.id && userRow.role !== "superuser" ? (
+                            <select
+                              aria-label={`Role for ${userRow.display_name || userRow.email}`}
+                              value={
+                                CREATABLE_ROLES.some((option) => option.value === userRow.role) ? userRow.role : "user"
+                              }
+                              disabled={isBusy}
+                              onChange={(e) => handleRoleChange(userRow.id, e.target.value as CreatableRole)}
+                              className="border-input h-8 max-w-[9.5rem] rounded-md border bg-transparent px-2 text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]">
+                              {CREATABLE_ROLES.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="uppercase text-xs tracking-wide">{userRow.role}</span>
+                          )}
+                        </td>
                         <td className="py-2 pr-4 text-right">
                           <div className="flex items-center justify-end gap-2">
                             {isSuperuser && !isBootstrap && userRow.role === "user" && (
@@ -263,7 +516,43 @@ export default function SettingsUsersPage() {
                                 size="sm"
                                 disabled={isBusy}
                                 onClick={() => handleRoleChange(userRow.id, "admin")}>
-                                {isBusy ? <LoadingSpinner size="sm" /> : "Promote to Admin"}
+                                {roleLabel("admin", "Promote to Admin")}
+                              </Button>
+                            )}
+                            {isSuperuser && !isBootstrap && userRow.role === "user" && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => handleRoleChange(userRow.id, "artist")}>
+                                {roleLabel("artist", "Make Artist")}
+                              </Button>
+                            )}
+                            {isSuperuser && !isBootstrap && userRow.role === "artist" && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => handleRoleChange(userRow.id, "user")}>
+                                {roleLabel("user", "Remove Artist")}
+                              </Button>
+                            )}
+                            {isSuperuser && !isBootstrap && (userRow.role === "user" || userRow.role === "artist") && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => handleRoleChange(userRow.id, "artist_admin")}>
+                                {roleLabel("artist_admin", "Make Artist Admin")}
+                              </Button>
+                            )}
+                            {isSuperuser && !isBootstrap && userRow.role === "artist_admin" && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => handleRoleChange(userRow.id, "user")}>
+                                {roleLabel("user", "Remove Artist Admin")}
                               </Button>
                             )}
                             {isSuperuser && !isBootstrap && userRow.role === "admin" && (
@@ -272,7 +561,17 @@ export default function SettingsUsersPage() {
                                 size="sm"
                                 disabled={isBusy}
                                 onClick={() => handleRoleChange(userRow.id, "user")}>
-                                {isBusy ? <LoadingSpinner size="sm" /> : "Demote to User"}
+                                {roleLabel("user", "Demote to User")}
+                              </Button>
+                            )}
+                            {!isBootstrap && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={passwordBusy}
+                                onClick={() => openPasswordForm(userRow.id)}>
+                                Change password
                               </Button>
                             )}
                             <Button
@@ -311,6 +610,35 @@ export default function SettingsUsersPage() {
                           </div>
                         </td>
                       </tr>
+                      {passwordFor === userRow.id && (
+                        <tr className="border-b border-gray-100 dark:border-gray-800">
+                          <td colSpan={5} className="py-3">
+                            <form
+                              onSubmit={(event) => handlePasswordChange(event, userRow.id, userRow.email)}
+                              className="flex flex-wrap items-end gap-2">
+                              <div className="min-w-[16rem] flex-1 space-y-1.5">
+                                <Label htmlFor={`password-${userRow.id}`}>New password for {userRow.email}</Label>
+                                <Input
+                                  id={`password-${userRow.id}`}
+                                  type="password"
+                                  autoComplete="new-password"
+                                  value={passwordValue}
+                                  onChange={(e) => setPasswordValue(e.target.value)}
+                                  required
+                                />
+                              </div>
+                              <Button type="submit" size="sm" disabled={passwordBusy}>
+                                {passwordBusy ? <LoadingSpinner size="sm" /> : "Save password"}
+                              </Button>
+                              <Button type="button" variant="outline" size="sm" onClick={closePasswordForm} disabled={passwordBusy}>
+                                Cancel
+                              </Button>
+                              {passwordError && <p className="w-full text-sm text-red-500">{passwordError}</p>}
+                            </form>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     );
                   })}
                 </tbody>

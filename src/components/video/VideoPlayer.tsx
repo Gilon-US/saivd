@@ -87,10 +87,13 @@ export function VideoPlayer({
     hasVideoUrl: !!videoUrl,
     verifiedUserId,
   });
+  const ownerFallbackUserId =
+    !isPublicLayout && profile?.numeric_user_id != null ? String(profile.numeric_user_id) : null;
   useWatermarkVerification(videoRef, videoUrl ?? null, {
     enabled: verificationEnabled,
     onVerificationComplete,
     onVerificationProgress: setVerificationProgress,
+    ownerFallbackUserId,
   });
 
   const playbackPlan = getVideoElementPlaybackPlan({
@@ -495,6 +498,7 @@ export function VideoPlayer({
               position={qrOverlayPosition}
               logoUrl={creatorLogoUrl}
               elevateAboveBottomControls
+              className="z-30"
             />
           )}
 
@@ -509,7 +513,7 @@ export function VideoPlayer({
               disabled={!creatorProfileUrl}
               aria-label="View creator profile"
               className={cn(
-                "absolute z-20 qr-logo-flip-container cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-md",
+                "absolute z-30 qr-logo-flip-container cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-md",
                 getQrOverlayPositionClasses(qrOverlayPosition, {elevateAboveBottomControls: true}),
               )}>
               <div className="qr-logo-flip-card">

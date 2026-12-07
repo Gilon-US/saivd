@@ -4,6 +4,7 @@ import {useEffect, useState} from "react";
 import {useParams} from "next/navigation";
 import {LoadingSpinner} from "@/components/ui/loading-spinner";
 import {PublicProfileCard} from "@/components/profile/PublicProfileCard";
+import {ArtistPublicProfileCard} from "@/components/profile/ArtistPublicProfileCard";
 
 interface PublicProfile {
   id: string;
@@ -17,6 +18,7 @@ interface PublicProfile {
   youtube_url?: string | null;
   tiktok_url?: string | null;
   website_url?: string | null;
+  is_artist?: boolean;
 }
 
 /**
@@ -123,7 +125,7 @@ export default function PublicProfilePage() {
   return (
     <main className="min-h-screen bg-gray-50 py-8 sm:py-12" role="main">
       <div className="max-w-2xl mx-auto px-4 sm:px-6">
-        <PublicProfileCard profile={profile} />
+        {profile.is_artist ? <ArtistPublicProfileCard profile={profile} /> : <PublicProfileCard profile={profile} />}
       </div>
     </main>
   );
