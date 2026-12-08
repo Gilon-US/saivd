@@ -1,3 +1,4 @@
+-- Not authoritative: live state may differ; see supabase/migrations/.
 -- ============================================================
 -- SAIVD Settings / Admin migrations — apply once in Supabase SQL Editor
 -- Project: qdeskgftcyeqihwnbipf
