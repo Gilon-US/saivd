@@ -3,7 +3,7 @@
   "version": "0.1.109",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev",
     "dev:callbacks": "bash scripts/local-dev-callbacks-start.sh",
     "dev:callbacks:restart": "bash scripts/local-dev-callbacks-restart.sh",
     "dev:restart": "npm run dev:callbacks:restart",
