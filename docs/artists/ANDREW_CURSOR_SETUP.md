@@ -15,16 +15,20 @@ Repo: `Gilon-US/saivd` · Live app: https://creator.saivd.io · Artists UI code:
 
 ## One-time setup (Andrew's Mac)
 
-Cursor, Homebrew, git, gh and Node are already installed. Next.js needs Node `^18.18`, `^19.8` or `>=20`.
+Cursor, Homebrew, git, gh and Node are already installed. Next.js needs Node `^18.18`, `^19.8` or `>=20`; any current LTS (22, 24 or 26) works.
+
+Newer npm versions skip some packages' install scripts (for example `sharp`, `@tailwindcss/oxide`, `fsevents`, `unrs-resolver`) and print "not yet covered by allowScripts". Nothing depends on that today; if you later see Tailwind or image-processing errors, this is the first thing to check.
 
 ```bash
 gh repo clone Gilon-US/saivd ~/code/saivd
 cd ~/code/saivd
 npm ci
 # put the .env.local from Elon at ~/code/saivd/.env.local (git-ignored, never commit it)
-npm run dev
+npm run dev            # Webpack dev server (the ffmpeg worker setup in next.config.ts is Webpack-only)
 ```
 
+- The file name must be exactly `.env.local`, with the leading dot. Mail apps such as Gmail often save the attachment as `env.local`; rename it: `mv ~/Downloads/env.local ~/code/saivd/.env.local`.
+- Do not run `next dev --turbopack`: `/artists/videos` fails to build under Turbopack (the ffmpeg worker in the video player needs the Webpack config).
 - Open http://localhost:3000 and sign in as andrew@saivd.io. You land on `/artists/videos`.
 - `.env.local` points at the **live** Supabase project and Wasabi bucket. Anything you upload, watermark or delete locally changes real data, so use test media only.
 - In Cursor: **File → Open Folder → `~/code/saivd`**. The rule `.cursor/rules/artists-ui.mdc` loads automatically (`alwaysApply`). You can confirm it in Cursor Settings → Rules.
