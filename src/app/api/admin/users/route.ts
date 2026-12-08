@@ -41,7 +41,7 @@ export async function GET(request: Request) {
     const page = Math.max(parseInt(pageParam || "1", 10) || 1, 1);
     const limit = Math.min(Math.max(parseInt(limitParam || "20", 10) || 20, 1), 100);
 
-    const {supabase, error: adminError} = await requireAdminUser();
+    const {error: adminError} = await requireAdminUser();
     if (adminError) {
       return NextResponse.json({success: false, error: adminError.message}, {status: adminError.status});
     }
@@ -49,7 +49,7 @@ export async function GET(request: Request) {
     const from = (page - 1) * limit;
     const to = from + limit - 1;
 
-    const {data, error, count} = await supabase
+    const {data, error, count} = await createServiceRoleClient()
       .from("profiles")
       .select("id, numeric_user_id, display_name, email, avatar_url, role", {count: "exact"})
       .range(from, to)

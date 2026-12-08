@@ -3,251 +3,117 @@
  * Story 2.2: Public Profile API Endpoint
  */
 
-import { NextRequest } from 'next/server';
-import { GET } from '../route';
-
-// Mock Supabase client
-jest.mock('@/utils/supabase/server', () => ({
-  createClient: jest.fn(() => ({
-    from: jest.fn(() => ({
-      select: jest.fn(() => ({
-        eq: jest.fn(() => ({
-          single: jest.fn()
-        }))
-      }))
-    }))
-  }))
+jest.mock("next/server", () => ({
+  NextResponse: {
+    json: (body: unknown, init?: {status?: number; headers?: Record<string, string>}) => ({
+      status: init?.status ?? 200,
+      headers: init?.headers,
+      json: async () => body,
+    }),
+  },
 }));
 
-// Mock validation utility
-jest.mock('@/utils/validation', () => ({
-  isValidUUID: jest.fn()
+jest.mock("@/utils/supabase/server", () => ({
+  createClient: jest.fn(),
 }));
 
-import { createClient } from '@/utils/supabase/server';
-import { isValidUUID } from '@/utils/validation';
+jest.mock("@/utils/supabase/service", () => ({
+  createServiceRoleClient: jest.fn(),
+}));
+
+jest.mock("@/lib/wasabi-urls", () => ({
+  resolvePhotoUrl: jest.fn(async (value: string | null) => value),
+}));
+
+import {GET} from "../route";
+import {createClient} from "@/utils/supabase/server";
+import {createServiceRoleClient} from "@/utils/supabase/service";
 
 const mockCreateClient = createClient as jest.MockedFunction<typeof createClient>;
-const mockIsValidUUID = isValidUUID as jest.MockedFunction<typeof isValidUUID>;
+const mockCreateServiceRoleClient = createServiceRoleClient as jest.MockedFunction<typeof createServiceRoleClient>;
 
-describe('GET /api/profile/[userId]', () => {
-  let mockSupabase: ReturnType<typeof createClient>;
-  
+const publicSelect =
+  "id, display_name, bio, photo, logo, created_at, numeric_user_id, qr_overlay_position, twitter_url, instagram_url, facebook_url, youtube_url, tiktok_url, website_url";
+
+function mockQuery(result: {data: unknown; error: unknown}) {
+  const chain: {
+    select: jest.Mock;
+    eq: jest.Mock;
+    single: jest.Mock;
+    maybeSingle: jest.Mock;
+  } = {
+    select: jest.fn(),
+    eq: jest.fn(),
+    single: jest.fn(async () => result),
+    maybeSingle: jest.fn(async () => result),
+  };
+  chain.select.mockReturnValue(chain);
+  chain.eq.mockReturnValue(chain);
+  return {
+    from: jest.fn(() => chain),
+    chain,
+  };
+}
+
+describe("GET /api/profile/[userId]", () => {
   beforeEach(() => {
-    // Reset mocks
     jest.clearAllMocks();
-    
-    // Setup default Supabase mock
-    mockSupabase = {
-      from: jest.fn(() => ({
-        select: jest.fn(() => ({
-          eq: jest.fn(() => ({
-            single: jest.fn()
-          }))
-        }))
-      }))
+  });
+
+  it("returns 400 for a non-numeric user id", async () => {
+    const response = await GET({} as never, {params: Promise.resolve({userId: "not-a-number"})});
+    const data = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(data).toEqual({success: false, error: "Invalid user ID format"});
+    expect(mockCreateClient).not.toHaveBeenCalled();
+    expect(mockCreateServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it("returns public fields and is_artist without role", async () => {
+    const profile = {
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      display_name: "Ada Artist",
+      bio: "Painter",
+      photo: null,
+      logo: null,
+      created_at: "2026-01-01T00:00:00Z",
+      numeric_user_id: 6,
+      qr_overlay_position: "top-right",
+      twitter_url: null,
+      instagram_url: null,
+      facebook_url: null,
+      youtube_url: null,
+      tiktok_url: null,
+      website_url: null,
     };
-    
-    mockCreateClient.mockResolvedValue(mockSupabase);
+    const anon = mockQuery({data: profile, error: null});
+    const service = mockQuery({data: {role: "artist"}, error: null});
+    mockCreateClient.mockResolvedValue(anon as never);
+    mockCreateServiceRoleClient.mockReturnValue(service as never);
+
+    const response = await GET({} as never, {params: Promise.resolve({userId: "6"})});
+    const data = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(data.success).toBe(true);
+    expect(data.data.is_artist).toBe(true);
+    expect(data.data).not.toHaveProperty("role");
+    expect(data.data.display_name).toBe("Ada Artist");
+    expect(anon.chain.select).toHaveBeenCalledWith(publicSelect);
+    expect(service.from).toHaveBeenCalledWith("profiles");
+    expect(service.chain.select).toHaveBeenCalledWith("role");
   });
 
-  describe('UUID Validation', () => {
-    it('should return 400 for invalid UUID format', async () => {
-      mockIsValidUUID.mockReturnValue(false);
-      
-      const request = new NextRequest('http://localhost:3000/api/profile/invalid-uuid');
-      const params = { userId: 'invalid-uuid' };
-      
-      const response = await GET(request, { params: Promise.resolve(params) });
-      const data = await response.json();
-      
-      expect(response.status).toBe(400);
-      expect(data.success).toBe(false);
-      expect(data.error).toBe('Invalid user ID format');
-    });
+  it("returns 404 when the public profile is missing", async () => {
+    const anon = mockQuery({data: null, error: {code: "PGRST116", message: "No rows found"}});
+    mockCreateClient.mockResolvedValue(anon as never);
 
-    it('should proceed with valid UUID format', async () => {
-      mockIsValidUUID.mockReturnValue(true);
-      
-      // Mock successful profile fetch
-      mockSupabase.from().select().eq().single.mockResolvedValue({
-        data: {
-          id: '550e8400-e29b-41d4-a716-446655440000',
-          display_name: 'Test User',
-          bio: 'Test bio',
-          photo: null
-        },
-        error: null
-      });
-      
-      const request = new NextRequest('http://localhost:3000/api/profile/550e8400-e29b-41d4-a716-446655440000');
-      const params = { userId: '550e8400-e29b-41d4-a716-446655440000' };
-      
-      const response = await GET(request, { params: Promise.resolve(params) });
-      const data = await response.json();
-      
-      expect(response.status).toBe(200);
-      expect(data.success).toBe(true);
-      expect(data.data.id).toBe('550e8400-e29b-41d4-a716-446655440000');
-    });
-  });
+    const response = await GET({} as never, {params: Promise.resolve({userId: "6"})});
+    const data = await response.json();
 
-  describe('Profile Data Fetching', () => {
-    beforeEach(() => {
-      mockIsValidUUID.mockReturnValue(true);
-    });
-
-    it('should return profile data for existing user', async () => {
-      const mockProfile = {
-        id: '550e8400-e29b-41d4-a716-446655440000',
-        display_name: 'John Doe',
-        bio: 'Software developer',
-        photo: 'https://example.com/photo.jpg'
-      };
-      
-      mockSupabase.from().select().eq().single.mockResolvedValue({
-        data: mockProfile,
-        error: null
-      });
-      
-      const request = new NextRequest('http://localhost:3000/api/profile/550e8400-e29b-41d4-a716-446655440000');
-      const params = { userId: '550e8400-e29b-41d4-a716-446655440000' };
-      
-      const response = await GET(request, { params: Promise.resolve(params) });
-      const data = await response.json();
-      
-      expect(response.status).toBe(200);
-      expect(data.success).toBe(true);
-      expect(data.data).toEqual(mockProfile);
-    });
-
-    it('should return 404 for non-existent user', async () => {
-      mockSupabase.from().select().eq().single.mockResolvedValue({
-        data: null,
-        error: { code: 'PGRST116', message: 'No rows found' }
-      });
-      
-      const request = new NextRequest('http://localhost:3000/api/profile/550e8400-e29b-41d4-a716-446655440000');
-      const params = { userId: '550e8400-e29b-41d4-a716-446655440000' };
-      
-      const response = await GET(request, { params: Promise.resolve(params) });
-      const data = await response.json();
-      
-      expect(response.status).toBe(404);
-      expect(data.success).toBe(false);
-      expect(data.error).toBe('User not found');
-    });
-
-    it('should handle database errors gracefully', async () => {
-      mockSupabase.from().select().eq().single.mockResolvedValue({
-        data: null,
-        error: { code: 'CONNECTION_ERROR', message: 'Database connection failed' }
-      });
-      
-      const request = new NextRequest('http://localhost:3000/api/profile/550e8400-e29b-41d4-a716-446655440000');
-      const params = { userId: '550e8400-e29b-41d4-a716-446655440000' };
-      
-      const response = await GET(request, { params: Promise.resolve(params) });
-      const data = await response.json();
-      
-      expect(response.status).toBe(404);
-      expect(data.success).toBe(false);
-      expect(data.error).toBe('User not found');
-    });
-  });
-
-  describe('Response Format', () => {
-    beforeEach(() => {
-      mockIsValidUUID.mockReturnValue(true);
-    });
-
-    it('should return consistent success response format', async () => {
-      const mockProfile = {
-        id: '550e8400-e29b-41d4-a716-446655440000',
-        display_name: 'Test User',
-        bio: null,
-        photo: null
-      };
-      
-      mockSupabase.from().select().eq().single.mockResolvedValue({
-        data: mockProfile,
-        error: null
-      });
-      
-      const request = new NextRequest('http://localhost:3000/api/profile/550e8400-e29b-41d4-a716-446655440000');
-      const params = { userId: '550e8400-e29b-41d4-a716-446655440000' };
-      
-      const response = await GET(request, { params: Promise.resolve(params) });
-      const data = await response.json();
-      
-      expect(data).toHaveProperty('success');
-      expect(data).toHaveProperty('data');
-      expect(data.success).toBe(true);
-      expect(typeof data.data).toBe('object');
-    });
-
-    it('should return consistent error response format', async () => {
-      mockIsValidUUID.mockReturnValue(false);
-      
-      const request = new NextRequest('http://localhost:3000/api/profile/invalid');
-      const params = { userId: 'invalid' };
-      
-      const response = await GET(request, { params: Promise.resolve(params) });
-      const data = await response.json();
-      
-      expect(data).toHaveProperty('success');
-      expect(data).toHaveProperty('error');
-      expect(data.success).toBe(false);
-      expect(typeof data.error).toBe('string');
-    });
-  });
-
-  describe('Error Handling', () => {
-    beforeEach(() => {
-      mockIsValidUUID.mockReturnValue(true);
-    });
-
-    it('should handle unexpected errors with 500 status', async () => {
-      mockSupabase.from.mockImplementation(() => {
-        throw new Error('Unexpected error');
-      });
-      
-      const request = new NextRequest('http://localhost:3000/api/profile/550e8400-e29b-41d4-a716-446655440000');
-      const params = { userId: '550e8400-e29b-41d4-a716-446655440000' };
-      
-      const response = await GET(request, { params: Promise.resolve(params) });
-      const data = await response.json();
-      
-      expect(response.status).toBe(500);
-      expect(data.success).toBe(false);
-      expect(data.error).toBe('Server error');
-    });
-  });
-
-  describe('Security', () => {
-    beforeEach(() => {
-      mockIsValidUUID.mockReturnValue(true);
-    });
-
-    it('should only select safe profile fields', async () => {
-      mockSupabase.from().select().eq().single.mockResolvedValue({
-        data: {
-          id: '550e8400-e29b-41d4-a716-446655440000',
-          display_name: 'Test User',
-          bio: 'Test bio',
-          photo: null
-        },
-        error: null
-      });
-      
-      const request = new NextRequest('http://localhost:3000/api/profile/550e8400-e29b-41d4-a716-446655440000');
-      const params = { userId: '550e8400-e29b-41d4-a716-446655440000' };
-      
-      await GET(request, { params: Promise.resolve(params) });
-      
-      // Verify only safe fields are selected
-      expect(mockSupabase.from).toHaveBeenCalledWith('profiles');
-      expect(mockSupabase.from().select).toHaveBeenCalledWith('id, display_name, bio, photo');
-    });
+    expect(response.status).toBe(404);
+    expect(data).toEqual({success: false, error: "User not found"});
+    expect(mockCreateServiceRoleClient).not.toHaveBeenCalled();
   });
 });

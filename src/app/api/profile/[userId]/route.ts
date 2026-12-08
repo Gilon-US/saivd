@@ -1,5 +1,6 @@
 import {NextRequest, NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
+import {createServiceRoleClient} from "@/utils/supabase/service";
 import {resolvePhotoUrl} from "@/lib/wasabi-urls";
 import {isArtistRole} from "@/lib/app-role";
 
@@ -31,7 +32,7 @@ export async function GET(_request: NextRequest, context: {params: Promise<{user
     // Fetch public profile data - only safe fields
     const {data: profile, error} = await supabase
       .from("profiles")
-      .select("id, display_name, bio, photo, logo, created_at, numeric_user_id, qr_overlay_position, twitter_url, instagram_url, facebook_url, youtube_url, tiktok_url, website_url, role")
+      .select("id, display_name, bio, photo, logo, created_at, numeric_user_id, qr_overlay_position, twitter_url, instagram_url, facebook_url, youtube_url, tiktok_url, website_url")
       .eq("numeric_user_id", numericUserId)
       .single();
 
@@ -53,17 +54,28 @@ export async function GET(_request: NextRequest, context: {params: Promise<{user
       return NextResponse.json({success: false, error: "User not found"}, {status: 404});
     }
 
+    const {data: roleRow, error: roleError} = await createServiceRoleClient()
+      .from("profiles")
+      .select("role")
+      .eq("id", profile.id)
+      .maybeSingle();
+
+    if (roleError) {
+      console.error("Database error fetching profile role:", roleError);
+      return NextResponse.json({success: false, error: "Server error"}, {status: 500});
+    }
+
     // Resolve S3 keys → presigned URLs so callers always get usable image URLs
     const resolvedPhoto = await resolvePhotoUrl(profile.photo);
     const resolvedLogo = await resolvePhotoUrl(profile.logo);
-    const {role, ...publicProfile} = profile;
+    const publicProfile = profile;
 
     // Success response with profile data. Role stays off the public payload.
     // Add cache control headers to prevent stale data
     return NextResponse.json(
       {
         success: true,
-        data: {...publicProfile, photo: resolvedPhoto, logo: resolvedLogo, is_artist: isArtistRole(role)},
+        data: {...publicProfile, photo: resolvedPhoto, logo: resolvedLogo, is_artist: isArtistRole(roleRow?.role)},
       },
       {
         headers: {

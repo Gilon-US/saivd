@@ -24,7 +24,13 @@ export async function POST(request: NextRequest, context: {params: Promise<{id: 
       return NextResponse.json({success: false, error: {code: "validation_error", message: "Invalid role"}}, {status: 400});
     }
 
-    const applied = await applyUserRoleChange({actorUserId: gate.user.id, targetId: id, newRole: body.role, request});
+    const applied = await applyUserRoleChange({
+      actorUserId: gate.user.id,
+      actorEmail: gate.user.email,
+      targetId: id,
+      newRole: body.role,
+      request,
+    });
     if (!applied.ok) {
       const status = applied.message === "target user not found" ? 404 : 403;
       return NextResponse.json({success: false, error: {code: "rpc_error", message: applied.message}}, {status});

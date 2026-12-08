@@ -19,12 +19,12 @@ export async function GET(_request: NextRequest, context: {params: Promise<{id: 
       return NextResponse.json({success: false, error: "Invalid user ID format"}, {status: 400});
     }
 
-    const {supabase, error} = await requireAdminUser();
+    const {error} = await requireAdminUser();
     if (error) {
       return NextResponse.json({success: false, error: error.message}, {status: error.status});
     }
 
-    const {data: profile, error: fetchError} = await supabase
+    const {data: profile, error: fetchError} = await createServiceRoleClient()
       .from("profiles")
       .select(
         `
@@ -120,7 +120,8 @@ export async function PUT(request: NextRequest, context: {params: Promise<{id: s
       return NextResponse.json({success: false, error: "Authentication required"}, {status: 401});
     }
 
-    const {data: beforeRow, error: beforeErr} = await supabase
+    const serviceClient = createServiceRoleClient();
+    const {data: beforeRow, error: beforeErr} = await serviceClient
       .from("profiles")
       .select(
         `
@@ -145,7 +146,6 @@ export async function PUT(request: NextRequest, context: {params: Promise<{id: s
       return NextResponse.json({success: false, error: "User not found"}, {status: 404});
     }
 
-    const serviceClient = createServiceRoleClient();
     const {data: profile, error: updateError} = await serviceClient
       .from("profiles")
       .update(updatePayload)
