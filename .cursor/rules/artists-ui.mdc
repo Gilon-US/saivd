@@ -1,0 +1,41 @@
+---
+description: Scope and guardrails for work on the SAIVD Artists UI (src/app/artists)
+globs: []
+alwaysApply: true
+---
+
+# SAIVD Artists UI — scope
+
+You are working on the **Artists UI** of the SAIVD creator app (served at creator.saivd.io).
+Users with role `artist` or `artist_admin` are routed to `/artists/*` by
+`src/utils/supabase/middleware.ts`; all other roles use `/dashboard/*`.
+
+## Edit only
+- `src/app/artists/**` — artist pages and layout.
+- `src/app/artists/_components/**` — artist-only presentational components (create as needed).
+
+## Do not edit (shared by creator and artist UIs; ask the user first)
+- `src/hooks/**` — includes `useVideoActions`, `useImageActions` (`useImageCardActions`, `useImageWatermarkDelete`), `useProfileEditor`,
+  `useVideos`, `useImages`, `useVideoUpload`, `useImageUpload`, verification hooks.
+- `src/components/**`, `src/lib/**`, `src/app/api/**`, `src/utils/**`, `src/middleware.ts`,
+  `src/app/dashboard/**`, `supabase/**`, `package.json`, `package-lock.json`, config files.
+- `src/app/artists/settings/**` — these files only re-export the staff Settings pages from
+  `src/app/dashboard/settings/**`; leave them as they are.
+
+If a change seems to need any of these, stop and tell the user instead of editing.
+
+## How to build artist screens
+- Get data and actions from the shared hooks; never call `fetch('/api/...')` from `src/app/artists/**`.
+  - Videos: `useVideos` + `useVideoActions` (play, watermark, status polling, encrypted/blurred download, delete).
+  - Images: `useImages` + `useImageCardActions` / `useImageWatermarkDelete` (from `@/hooks/useImageActions`).
+  - Profile: `ProfileEditorForm` with `profileHref="/artists/profile"`, or `useProfileEditor`.
+  - Upload: `MediaUploader` / `UploadModal` (backed by `useVideoUpload`, `useImageUpload`).
+- Playback and in-browser watermark verification: reuse `VideoPlayer` as is.
+- Never re-implement upload, encryption (`.saivd` envelope), watermarking, verification or blur.
+- Links and redirects inside the artist UI use `/artists/...` paths.
+- Styling: Tailwind and `@/components/ui/*` primitives.
+
+## Before finishing a change
+- `npm run lint`
+- `npx tsc --noEmit 2>&1 | grep src/app/artists` must print nothing.
+- `git status` shows changes only under `src/app/artists/**`.
