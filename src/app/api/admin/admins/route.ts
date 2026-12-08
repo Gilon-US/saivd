@@ -1,17 +1,19 @@
 import {NextResponse} from "next/server";
 import {BOOTSTRAP_SUPERUSER_EMAIL} from "@/lib/bootstrap-superuser";
 import {requireStaff} from "@/utils/auth-roles";
+import {createServiceRoleClient} from "@/utils/supabase/service";
 
 const summarySelect = "id, numeric_user_id, display_name, email, role";
 
 // GET /api/admin/admins
 export async function GET() {
   try {
-    const {supabase, error} = await requireStaff();
+    const {error} = await requireStaff();
     if (error) {
       return NextResponse.json({success: false, error: error.message}, {status: error.status});
     }
 
+    const supabase = createServiceRoleClient();
     const {data: bootstrapRows, error: bootErr} = await supabase
       .from("profiles")
       .select(summarySelect)

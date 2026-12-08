@@ -50,6 +50,7 @@ export async function POST(request: NextRequest, context: {params: Promise<{id: 
 
     const applied = await applyUserRoleChange({
       actorUserId: gate.user.id,
+      actorEmail: gate.user.email,
       targetId: id,
       newRole: role,
       request,

@@ -1,5 +1,14 @@
+jest.mock("@/utils/supabase/service", () => ({
+  createServiceRoleClient: jest.fn(),
+}));
+
+jest.mock("@/utils/audit", () => ({
+  writeAudit: jest.fn().mockResolvedValue(undefined),
+}));
+
 import {BOOTSTRAP_SUPERUSER_EMAIL} from "@/lib/bootstrap-superuser";
-import {getPasswordResetBlocker, getSetUserRoleBlocker} from "@/lib/server-user-role";
+import {applyUserRoleChange, getPasswordResetBlocker, getSetUserRoleBlocker} from "@/lib/server-user-role";
+import {createServiceRoleClient} from "@/utils/supabase/service";
 
 const actorId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const targetId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
@@ -185,6 +194,44 @@ describe("artist_admin role changes", () => {
     expect(getSetUserRoleBlocker({...base, actorRole: "artist", targetRole: "user", newRole: "artist"})).toBe(
       "only superuser can change roles"
     );
+  });
+});
+
+describe("applyUserRoleChange", () => {
+  it("uses the signed-in email instead of profiles.email for the actor", async () => {
+    const selects: string[] = [];
+    const chain: {
+      select: jest.Mock;
+      eq: jest.Mock;
+      maybeSingle: jest.Mock;
+      single: jest.Mock;
+      update: jest.Mock;
+    } = {
+      select: jest.fn((cols: string) => {
+        selects.push(cols);
+        return chain;
+      }),
+      eq: jest.fn(() => chain),
+      maybeSingle: jest.fn(async () => ({data: {role: "user"}, error: null})),
+      single: jest.fn(async () => ({data: {role: "user", email: "stored@example.com"}, error: null})),
+      update: jest.fn(() => ({
+        eq: jest.fn(async () => ({error: null})),
+      })),
+    };
+    (createServiceRoleClient as jest.Mock).mockReturnValue({
+      from: jest.fn(() => chain),
+    });
+
+    const result = await applyUserRoleChange({
+      actorUserId: actorId,
+      actorEmail: BOOTSTRAP_SUPERUSER_EMAIL,
+      targetId,
+      newRole: "artist",
+    });
+
+    expect(result).toEqual({ok: true});
+    expect(selects[0]).toBe("role");
+    expect(selects[1]).toBe("role, email");
   });
 });
 

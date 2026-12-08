@@ -1,29 +1,13 @@
 import {NextResponse} from "next/server";
 import {profileWithBootstrapSuperuserRole} from "@/lib/bootstrap-superuser";
 import {createClient} from "@/utils/supabase/server";
+import {createServiceRoleClient} from "@/utils/supabase/service";
 import {generateKeyPairSync} from "crypto";
 import {generateAndUploadUserQrCode} from "@/lib/qr-codes";
 import {resolvePhotoUrl} from "@/lib/wasabi-urls";
 import {isQrOverlayPosition} from "@/lib/presentation-qr/position";
 
-// GET /api/profile
-export async function GET() {
-  try {
-    const supabase = await createClient();
-    const {
-      data: {user},
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({success: false, error: "Authentication required"}, {status: 401});
-    }
-
-    // Try to get existing profile (includes RSA so we can lazily backfill if missing)
-    const {data: profileWithKeys, error} = await supabase
-      .from("profiles")
-      .select(
-        `
+const PROFILE_WITH_KEYS_SELECT = `
         id,
         email,
         display_name,
@@ -44,8 +28,29 @@ export async function GET() {
         rsa_private,
         created_at,
         updated_at
-      `
-      )
+      `;
+
+const PROFILE_RESPONSE_SELECT =
+  "id, email, display_name, avatar_url, photo, logo, bio, numeric_user_id, twitter_url, instagram_url, facebook_url, youtube_url, tiktok_url, website_url, qr_overlay_position, role, created_at, updated_at";
+
+// GET /api/profile
+export async function GET() {
+  try {
+    const supabase = await createClient();
+    const {
+      data: {user},
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({success: false, error: "Authentication required"}, {status: 401});
+    }
+
+    // Sensitive columns are read with the service client after the session check.
+    const svc = createServiceRoleClient();
+    const {data: profileWithKeys, error} = await svc
+      .from("profiles")
+      .select(PROFILE_WITH_KEYS_SELECT)
       .eq("id", user.id)
       .single();
 
@@ -72,7 +77,7 @@ export async function GET() {
           updated_at: new Date().toISOString(),
         };
 
-        const {error: createError} = await supabase.from("profiles").insert(insertPayload);
+        const {error: createError} = await svc.from("profiles").insert(insertPayload);
 
         if (createError) {
           console.error("Error creating profile:", createError);
@@ -80,32 +85,9 @@ export async function GET() {
         }
 
         // Re-fetch the profile with the same safe selection as above (no RSA fields)
-        const {data: createdProfileWithKeys, error: fetchCreatedError} = await supabase
+        const {data: createdProfileWithKeys, error: fetchCreatedError} = await svc
           .from("profiles")
-          .select(
-            `
-            id,
-            email,
-            display_name,
-            avatar_url,
-            photo,
-            logo,
-            bio,
-            numeric_user_id,
-            twitter_url,
-            instagram_url,
-            facebook_url,
-            youtube_url,
-            tiktok_url,
-            website_url,
-            qr_overlay_position,
-            role,
-            rsa_public,
-            rsa_private,
-            created_at,
-            updated_at
-          `
-          )
+          .select(PROFILE_WITH_KEYS_SELECT)
           .eq("id", user.id)
           .single();
 
@@ -143,7 +125,7 @@ export async function GET() {
         privateKeyEncoding: {type: "pkcs8", format: "pem"},
       });
 
-      const {error: updateError} = await supabase
+      const {error: updateError} = await svc
         .from("profiles")
         .update({
           rsa_public: publicKey,
@@ -295,17 +277,22 @@ export async function PUT(request: Request) {
     if (website_url !== undefined) updatePayload.website_url = website_url == null ? null : String(website_url).trim() || null;
     if (qr_overlay_position !== undefined) updatePayload.qr_overlay_position = qr_overlay_position;
 
-    const {data: profile, error} = await supabase
+    const {error: updateError} = await supabase.from("profiles").update(updatePayload).eq("id", user.id);
+
+    if (updateError) {
+      console.error("Error updating profile:", updateError);
+      return NextResponse.json({success: false, error: "Failed to update profile"}, {status: 500});
+    }
+
+    const svc = createServiceRoleClient();
+    const {data: profile, error: fetchError} = await svc
       .from("profiles")
-      .update(updatePayload)
+      .select(PROFILE_RESPONSE_SELECT)
       .eq("id", user.id)
-      .select(
-        "id, email, display_name, avatar_url, photo, logo, bio, numeric_user_id, twitter_url, instagram_url, facebook_url, youtube_url, tiktok_url, website_url, qr_overlay_position, role, created_at, updated_at"
-      )
       .single();
 
-    if (error) {
-      console.error("Error updating profile:", error);
+    if (fetchError || !profile) {
+      console.error("Error updating profile:", fetchError);
       return NextResponse.json({success: false, error: "Failed to update profile"}, {status: 500});
     }
 

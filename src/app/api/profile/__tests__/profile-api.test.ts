@@ -28,6 +28,10 @@ jest.mock('@supabase/auth-helpers-nextjs', () => ({
   createRouteHandlerClient: jest.fn(),
 }));
 
+jest.mock('@/utils/supabase/service', () => ({
+  createServiceRoleClient: jest.fn(),
+}));
+
 describe('Profile API', () => {
   // Reset mocks before each test
   beforeEach(() => {
