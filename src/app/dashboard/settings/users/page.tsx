@@ -43,11 +43,44 @@ const CREATABLE_ROLES: {value: CreatableRole; label: string}[] = [
   {value: "admin", label: "Admin"},
 ];
 
-interface PaginationMeta {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
+const LIST_PAGE_SIZE = 20;
+const FETCH_LIMIT = 100;
+
+type UserSortKey = "display_name" | "email" | "role";
+
+function filterUserRows(rows: AdminUserRow[], query: string): AdminUserRow[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return rows;
+  return rows.filter((row) => {
+    const id = row.numeric_user_id == null ? "" : String(row.numeric_user_id);
+    return (
+      (row.display_name ?? "").toLowerCase().includes(q) ||
+      row.email.toLowerCase().includes(q) ||
+      row.role.toLowerCase().includes(q) ||
+      id.includes(q)
+    );
+  });
+}
+
+function orderUserRows(rows: AdminUserRow[], sortKey: UserSortKey | null, sortDir: "asc" | "desc"): AdminUserRow[] {
+  if (!sortKey) return rows;
+  return [...rows].sort((a, b) => {
+    const av =
+      sortKey === "display_name" ? (a.display_name ?? "").toLowerCase()
+      : sortKey === "email" ? a.email.toLowerCase()
+      : a.role.toLowerCase();
+    const bv =
+      sortKey === "display_name" ? (b.display_name ?? "").toLowerCase()
+      : sortKey === "email" ? b.email.toLowerCase()
+      : b.role.toLowerCase();
+    return sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+}
+
+function pageForUser(rows: AdminUserRow[], userId: string): number | null {
+  const index = rows.findIndex((row) => row.id === userId);
+  if (index < 0) return null;
+  return Math.floor(index / LIST_PAGE_SIZE) + 1;
 }
 
 export default function SettingsUsersPage() {
@@ -56,11 +89,11 @@ export default function SettingsUsersPage() {
   const router = useRouter();
 
   const [users, setUsers] = useState<AdminUserRow[]>([]);
-  const [pagination, setPagination] = useState<PaginationMeta | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [sortKey, setSortKey] = useState<"display_name" | "email" | "role" | null>(null);
+  const [sortKey, setSortKey] = useState<UserSortKey | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [listPage, setListPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busyRole, setBusyRole] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
@@ -82,34 +115,16 @@ export default function SettingsUsersPage() {
   const isStaff = isStaffProfile(profile, user?.email);
   const isSuperuser = isSuperuserProfile(profile, user?.email);
 
-  const sortedUsers = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const filtered = q
-      ? users.filter((row) => {
-          const id = row.numeric_user_id == null ? "" : String(row.numeric_user_id);
-          return (
-            (row.display_name ?? "").toLowerCase().includes(q) ||
-            row.email.toLowerCase().includes(q) ||
-            row.role.toLowerCase().includes(q) ||
-            id.includes(q)
-          );
-        })
-      : users;
-    if (!sortKey) return filtered;
-    return [...filtered].sort((a, b) => {
-      const av =
-        sortKey === "display_name" ? (a.display_name ?? "").toLowerCase()
-        : sortKey === "email" ? a.email.toLowerCase()
-        : a.role.toLowerCase();
-      const bv =
-        sortKey === "display_name" ? (b.display_name ?? "").toLowerCase()
-        : sortKey === "email" ? b.email.toLowerCase()
-        : b.role.toLowerCase();
-      return sortDir === "asc" ? av.localeCompare(bv) : bv.localeCompare(av);
-    });
-  }, [users, query, sortKey, sortDir]);
+  const sortedUsers = useMemo(
+    () => orderUserRows(filterUserRows(users, query), sortKey, sortDir),
+    [users, query, sortKey, sortDir]
+  );
+  const listPageCount = Math.max(1, Math.ceil(sortedUsers.length / LIST_PAGE_SIZE));
+  const currentListPage = Math.min(Math.max(listPage, 1), listPageCount);
+  const pagedUsers = sortedUsers.slice((currentListPage - 1) * LIST_PAGE_SIZE, currentListPage * LIST_PAGE_SIZE);
 
-  function handleSort(key: "display_name" | "email" | "role") {
+  function handleSort(key: UserSortKey) {
+    setListPage(1);
     if (sortKey === key) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
@@ -118,7 +133,7 @@ export default function SettingsUsersPage() {
     }
   }
 
-  function SortIcon({col}: {col: "display_name" | "email" | "role"}) {
+  function SortIcon({col}: {col: UserSortKey}) {
     if (sortKey !== col) return <ChevronsUpDown className="inline ml-1 h-3 w-3 opacity-40" />;
     return sortDir === "asc" ? (
       <ChevronUp className="inline ml-1 h-3 w-3" />
@@ -218,24 +233,37 @@ export default function SettingsUsersPage() {
     }
   }
 
-  const loadUsers = useCallback(async () => {
+  const loadUsers = useCallback(async (): Promise<AdminUserRow[]> => {
     try {
       setLoading(true);
       setError(null);
 
-      const response = await fetch("/api/admin/users");
-      const result = await response.json();
+      const collected: AdminUserRow[] = [];
+      let pageNum = 1;
+      let totalPages = 1;
 
-      if (!response.ok || !result.success) {
-        setError(typeof result.error === "string" ? result.error : "Failed to load users");
-        return;
-      }
+      do {
+        const response = await fetch(`/api/admin/users?page=${pageNum}&limit=${FETCH_LIMIT}`);
+        const result = await response.json();
 
-      setUsers(result.data as AdminUserRow[]);
-      setPagination(result.pagination as PaginationMeta);
+        if (!response.ok || !result.success) {
+          setError(typeof result.error === "string" ? result.error : "Failed to load users");
+          return [];
+        }
+
+        const batch = (result.data ?? []) as AdminUserRow[];
+        collected.push(...batch);
+        totalPages = typeof result.pagination?.totalPages === "number" ? result.pagination.totalPages : 1;
+        if (batch.length === 0 || totalPages < 1) break;
+        pageNum += 1;
+      } while (pageNum <= totalPages && pageNum <= 50);
+
+      setUsers(collected);
+      return collected;
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to load users";
       setError(message);
+      return [];
     } finally {
       setLoading(false);
     }
@@ -294,7 +322,15 @@ export default function SettingsUsersPage() {
         return;
       }
       closeAddForm();
-      await loadUsers();
+      const rows = await loadUsers();
+      const createdId = result.data && typeof result.data.id === "string" ? result.data.id : null;
+      if (createdId && rows.length > 0) {
+        const filtered = filterUserRows(rows, query);
+        const visibleRows = filtered.some((row) => row.id === createdId) ? filtered : rows;
+        if (visibleRows !== filtered) setQuery("");
+        const nextPage = pageForUser(orderUserRows(visibleRows, sortKey, sortDir), createdId);
+        if (nextPage) setListPage(nextPage);
+      }
     } catch (err) {
       setAddError(err instanceof Error ? err.message : "Failed to create user");
     } finally {
@@ -427,7 +463,10 @@ export default function SettingsUsersPage() {
               type="search"
               placeholder="Search name, email, role, or ID"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setListPage(1);
+              }}
             />
           </div>
           {passwordNotice && <p className="mb-3 text-sm text-green-600 dark:text-green-400">{passwordNotice}</p>}
@@ -477,7 +516,7 @@ export default function SettingsUsersPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {sortedUsers.map((userRow) => {
+                  {pagedUsers.map((userRow) => {
                     const isBootstrap = isBootstrapSuperuserEmail(userRow.email);
                     const isBusy = busyId === userRow.id;
                     const roleLabel = (target: string, label: string) =>
@@ -646,9 +685,30 @@ export default function SettingsUsersPage() {
             </div>
           )}
 
-          {pagination && (
-            <div className="mt-4 text-xs text-gray-500 dark:text-gray-400">
-              Page {pagination.page} of {pagination.totalPages || 1} — {pagination.total} users total
+          {!loading && !error && users.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Page {currentListPage} of {listPageCount} — {users.length} users
+                {query.trim() ? ` (${sortedUsers.length} matching)` : ""}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={currentListPage <= 1}
+                  onClick={() => setListPage(currentListPage - 1)}>
+                  Previous
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={currentListPage >= listPageCount}
+                  onClick={() => setListPage(currentListPage + 1)}>
+                  Next
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>
