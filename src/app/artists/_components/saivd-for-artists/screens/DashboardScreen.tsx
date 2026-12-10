@@ -114,7 +114,14 @@ export default function DashboardScreen() {
   const displayName = profile?.display_name?.trim() || "";
   const eyebrowLabel = displayName ? `${displayName} Dashboard` : "Dashboard";
 
-  const { videos, isLoading: videosLoading, error: videosError, refresh, refreshSilently } = useVideos();
+  const {
+    videos,
+    isLoading: videosLoading,
+    error: videosError,
+    refresh,
+    refreshSilently,
+    pagination: videosPagination,
+  } = useVideos();
   const {
     images,
     isLoading: imagesLoading,
@@ -122,7 +129,12 @@ export default function DashboardScreen() {
     refresh: refreshImages,
     refreshSilently: refreshImagesSilently,
     deleteImage,
+    pagination: imagesPagination,
   } = useImages();
+
+  // Vault totals from list API pagination (signed-in user), not the loaded page length.
+  const videoCount = videosPagination.total;
+  const imageCount = imagesPagination.total;
 
   const videosWithExtras = videos as VideoWithExtras[];
   const showLengthFilter = tab === "videos" && recordsHaveDuration(videosWithExtras);
@@ -351,8 +363,11 @@ export default function DashboardScreen() {
             </div>
             <div className={styles.libHeadSide}>
               <p className={styles.libCounts} aria-live="polite">
-                {videosLoading ? "…" : videos.length} clips registered ·{" "}
-                {imagesLoading ? "…" : images.length} images
+                {videosLoading || imagesLoading
+                  ? "Registered Content: …"
+                  : `Registered Content: ${videoCount} ${
+                      videoCount === 1 ? "Video" : "Videos"
+                    } • ${imageCount} ${imageCount === 1 ? "Image" : "Images"}`}
               </p>
             </div>
           </div>
@@ -466,15 +481,17 @@ export default function DashboardScreen() {
               type="button"
               role="tab"
               aria-selected={tab === "videos"}
+              aria-label="Videos"
               className={cx(styles.tab, tab === "videos" && styles.tabOn)}
               onClick={() => setTab("videos")}
             >
-              Videos ({filteredVideos.length})
+              Videos
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={tab === "images"}
+              aria-label="Images"
               className={cx(styles.tab, tab === "images" && styles.tabOn)}
               onClick={() => {
                 setTab("images");
@@ -483,7 +500,7 @@ export default function DashboardScreen() {
                 );
               }}
             >
-              Images ({filteredImages.length})
+              Images
             </button>
           </div>
 

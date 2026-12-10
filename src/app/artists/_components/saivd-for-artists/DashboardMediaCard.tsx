@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
+import { useId, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
 import styles from "./pilot.module.css";
 import { MediaSharePanel } from "./MediaSharePanel";
 import { DashboardImageViewer } from "./DashboardImageViewer";
@@ -22,12 +22,119 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import * as Dialog from "@radix-ui/react-dialog";
 import type { Video } from "@/components/video/VideoGrid";
 import type { ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
 import { useToast } from "@/hooks/useToast";
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import { TrashIcon } from "lucide-react";
+
+const REPLACE_WATERMARK_BODY =
+  "Saivd will make a new watermarked copy and overwrite the current one. This can't be undone. Your share links keep working and will show the new copy. Copies already downloaded or posted elsewhere may no longer check out.";
+
+/**
+ * Quiet More menu for a watermarked copy: replace (local confirm) and delete
+ * (calls the existing onDeleteWatermarked → DeleteWatermarkedConfirmDialog flow).
+ */
+function WatermarkedCopyMoreMenu({
+  disabled,
+  onReplace,
+  onDeleteWatermarked,
+}: {
+  disabled?: boolean;
+  onReplace: () => void;
+  onDeleteWatermarked: () => void;
+}) {
+  const [replaceOpen, setReplaceOpen] = useState(false);
+  const descriptionId = useId();
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className={styles.dashQuietTextBtn}
+            aria-label="More watermarked copy actions"
+          >
+            More
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem
+            disabled={disabled}
+            onSelect={() => {
+              setReplaceOpen(true);
+            }}
+          >
+            Replace watermarked copy
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={disabled}
+            onSelect={() => {
+              onDeleteWatermarked();
+            }}
+          >
+            Delete watermarked copy
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <Dialog.Root open={replaceOpen} onOpenChange={setReplaceOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className={styles.dashReplaceOverlay} />
+          <Dialog.Content
+            className={styles.dashReplaceDialog}
+            aria-describedby={descriptionId}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              const cancel = (event.currentTarget as HTMLElement).querySelector<HTMLButtonElement>(
+                "[data-replace-cancel]",
+              );
+              cancel?.focus();
+            }}
+          >
+            <Dialog.Title className={styles.dashReplaceTitle}>
+              Replace the watermarked copy?
+            </Dialog.Title>
+            <Dialog.Description id={descriptionId} className={styles.dashReplaceBody}>
+              {REPLACE_WATERMARK_BODY}
+            </Dialog.Description>
+            <div className={styles.dashReplaceActions}>
+              <button
+                type="button"
+                data-replace-cancel
+                className={styles.dashReplaceCancel}
+                onClick={() => setReplaceOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.dashReplaceConfirm}
+                disabled={disabled}
+                onClick={() => {
+                  setReplaceOpen(false);
+                  onReplace();
+                }}
+              >
+                Replace copy
+              </button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
+  );
+}
 
 type VideoWithDuration = Video & { duration?: number | null };
 
@@ -98,22 +205,6 @@ function OutlineButton({
       disabled={disabled}
       onClick={onClick}
     >
-      {children}
-    </button>
-  );
-}
-
-function QuietTextButton({
-  children,
-  onClick,
-  disabled,
-}: {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button type="button" className={styles.dashQuietTextBtn} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   );
@@ -228,23 +319,16 @@ export function DashboardVideoCard({
               </span>
             ) : null}
           </button>
-          <div className={styles.dashThumbActions}>
-            {hasWatermarked ? (
-              <>
-                <OutlineButton onClick={() => onDownload(video, "watermarked")}>Download .saivd</OutlineButton>
-                <OutlineButton onClick={() => onCreateWatermark(video)} disabled={normalizing}>
-                  Refresh watermark
-                </OutlineButton>
-                <OutlineButton onClick={() => onDeleteWatermarked(video)} danger>
-                  Delete
-                </OutlineButton>
-              </>
-            ) : (
-              <OutlineButton onClick={() => onCreateWatermark(video)} disabled={normalizing || !video.original_url}>
+          {!hasWatermarked ? (
+            <div className={styles.dashThumbActions}>
+              <OutlineButton
+                onClick={() => onCreateWatermark(video)}
+                disabled={normalizing || !video.original_url}
+              >
                 Create watermark
               </OutlineButton>
-            )}
-          </div>
+            </div>
+          ) : null}
         </div>
 
         <div className={styles.dashShareHost}>
@@ -253,6 +337,20 @@ export function DashboardVideoCard({
             mediaId={video.id}
             filename={video.filename}
             publicLinksEnabled={hasWatermarked}
+            libraryActions={
+              hasWatermarked ? (
+                <div className={styles.dashShareLibraryRow}>
+                  <OutlineButton onClick={() => onDownload(video, "watermarked")}>
+                    Download watermarked .saivd
+                  </OutlineButton>
+                  <WatermarkedCopyMoreMenu
+                    disabled={normalizing}
+                    onReplace={() => onCreateWatermark(video)}
+                    onDeleteWatermarked={() => onDeleteWatermarked(video)}
+                  />
+                </div>
+              ) : undefined
+            }
           />
         </div>
       </div>
@@ -278,12 +376,6 @@ export function DashboardVideoCard({
             <h4 className={styles.dashAlignedHeading}>Original</h4>
             <span className={styles.dashStatus}>{originalStatus}</span>
           </div>
-          {video.original_url ? (
-            <div className={styles.dashSaivdDownload}>
-              <OutlineButton onClick={() => onDownload(video, "upload")}>Download .saivd</OutlineButton>
-              <p className={styles.dashSaivdHint}>Encrypted copy. Opens at viewer.saivd.io.</p>
-            </div>
-          ) : null}
         </div>
       </div>
     </article>
@@ -450,28 +542,16 @@ export function DashboardImageCard({
               </span>
             )}
           </button>
-          <div className={styles.dashThumbActions}>
-            {hasWatermarked ? (
-              <>
-                <OutlineButton onClick={() => void handleDownloadEnvelope("watermarked")}>
-                  Download .saivd
-                </OutlineButton>
-                <OutlineButton onClick={requestWatermark} disabled={isProcessing}>
-                  Refresh watermark
-                </OutlineButton>
-                <OutlineButton onClick={() => onDeleteWatermarked(image)} danger>
-                  Delete
-                </OutlineButton>
-              </>
-            ) : (
+          {!hasWatermarked ? (
+            <div className={styles.dashThumbActions}>
               <OutlineButton
                 onClick={requestWatermark}
                 disabled={isProcessing || !image.original_url}
               >
                 {isWatermarking ? "Creating…" : "Create watermark"}
               </OutlineButton>
-            )}
-          </div>
+            </div>
+          ) : null}
         </div>
 
         <div className={styles.dashShareHost}>
@@ -480,6 +560,32 @@ export function DashboardImageCard({
             mediaId={image.id}
             filename={image.filename}
             publicLinksEnabled={hasWatermarked}
+            libraryActions={
+              hasWatermarked || image.original_url ? (
+                <div className={styles.dashShareLibraryRow}>
+                  {hasWatermarked ? (
+                    <OutlineButton onClick={() => void handleDownloadEnvelope("watermarked")}>
+                      Download watermarked .saivd
+                    </OutlineButton>
+                  ) : null}
+                  {image.original_url ? (
+                    <OutlineButton
+                      onClick={() => void handleDownloadOriginalFile()}
+                      disabled={downloadingOriginal}
+                    >
+                      {downloadingOriginal ? "Downloading…" : `Download ${originalTypeLabel}`}
+                    </OutlineButton>
+                  ) : null}
+                  {hasWatermarked ? (
+                    <WatermarkedCopyMoreMenu
+                      disabled={isProcessing}
+                      onReplace={requestWatermark}
+                      onDeleteWatermarked={() => onDeleteWatermarked(image)}
+                    />
+                  ) : null}
+                </div>
+              ) : undefined
+            }
           />
         </div>
       </div>
@@ -508,19 +614,6 @@ export function DashboardImageCard({
             <h4 className={styles.dashAlignedHeading}>Original</h4>
             <span className={styles.dashStatus}>{originalStatus}</span>
           </div>
-          {image.original_url ? (
-            <div className={styles.dashOriginalDownloads}>
-              <OutlineButton onClick={() => void handleDownloadOriginalFile()} disabled={downloadingOriginal}>
-                {downloadingOriginal ? "Downloading…" : `Download ${originalTypeLabel}`}
-              </OutlineButton>
-              <div className={styles.dashSaivdDownload}>
-                <QuietTextButton onClick={() => void handleDownloadEnvelope("upload")} disabled={downloadingOriginal}>
-                  Download .saivd
-                </QuietTextButton>
-                <p className={styles.dashSaivdHint}>Encrypted copy. Opens at viewer.saivd.io.</p>
-              </div>
-            </div>
-          ) : null}
         </div>
       </div>
 
