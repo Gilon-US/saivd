@@ -96,7 +96,6 @@ export default function SettingsUsersPage() {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [listPage, setListPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [busyRole, setBusyRole] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [passwordFor, setPasswordFor] = useState<string | null>(null);
@@ -212,7 +211,6 @@ export default function SettingsUsersPage() {
 
   async function handleRoleChange(userId: string, newRole: CreatableRole) {
     setBusyId(userId);
-    setBusyRole(newRole);
     setRoleError(null);
     try {
       const res = await fetch(`/api/admin/users/${userId}/role`, {
@@ -230,7 +228,6 @@ export default function SettingsUsersPage() {
       setRoleError(e instanceof Error ? e.message : "Role update failed");
     } finally {
       setBusyId(null);
-      setBusyRole(null);
     }
   }
 
@@ -520,8 +517,6 @@ export default function SettingsUsersPage() {
                   {pagedUsers.map((userRow) => {
                     const isBootstrap = isBootstrapSuperuserEmail(userRow.email);
                     const isBusy = busyId === userRow.id;
-                    const roleLabel = (target: string, label: string) =>
-                      isBusy && busyRole === target ? <LoadingSpinner size="sm" /> : label;
                     return (
                       <Fragment key={userRow.id}>
                       <tr className="border-b border-gray-100 dark:border-gray-800">
@@ -550,60 +545,6 @@ export default function SettingsUsersPage() {
                         </td>
                         <td className="py-2 pr-4 text-right">
                           <div className="flex items-center justify-end gap-2">
-                            {isSuperuser && !isBootstrap && userRow.role === "user" && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => handleRoleChange(userRow.id, "admin")}>
-                                {roleLabel("admin", "Promote to Admin")}
-                              </Button>
-                            )}
-                            {isSuperuser && !isBootstrap && userRow.role === "user" && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => handleRoleChange(userRow.id, "artist")}>
-                                {roleLabel("artist", "Make Artist")}
-                              </Button>
-                            )}
-                            {isSuperuser && !isBootstrap && userRow.role === "artist" && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => handleRoleChange(userRow.id, "user")}>
-                                {roleLabel("user", "Remove Artist")}
-                              </Button>
-                            )}
-                            {isSuperuser && !isBootstrap && (userRow.role === "user" || userRow.role === "artist") && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => handleRoleChange(userRow.id, "artist_admin")}>
-                                {roleLabel("artist_admin", "Make Artist Admin")}
-                              </Button>
-                            )}
-                            {isSuperuser && !isBootstrap && userRow.role === "artist_admin" && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => handleRoleChange(userRow.id, "user")}>
-                                {roleLabel("user", "Remove Artist Admin")}
-                              </Button>
-                            )}
-                            {isSuperuser && !isBootstrap && userRow.role === "admin" && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() => handleRoleChange(userRow.id, "user")}>
-                                {roleLabel("user", "Demote to User")}
-                              </Button>
-                            )}
                             {!isBootstrap && (
                               <Button
                                 type="button"
