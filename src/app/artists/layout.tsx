@@ -26,10 +26,7 @@ const FONTS =
   "https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap";
 
 function navLinkClass(pathname: string, href: string): string {
-  const on =
-    pathname === href ||
-    (href !== "/artists" && pathname.startsWith(`${href}/`)) ||
-    (href === "/artists/videos" && (pathname === "/artists/images" || pathname.startsWith("/artists/images/")));
+  const on = pathname === href || (href !== "/artists" && pathname.startsWith(`${href}/`));
   return [styles.navLink, on ? styles.navLinkOn : ""].filter(Boolean).join(" ");
 }
 
@@ -51,7 +48,7 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
               <span className={styles.navTag}>Artists</span>
             </Link>
             <div className={styles.navLinks}>
-              <Link href="/artists/videos" className={navLinkClass(pathname, "/artists/videos")}>
+              <Link href="/artists/dashboard" className={navLinkClass(pathname, "/artists/dashboard")}>
                 {c.dashboard}
               </Link>
               <Link href="/artists/upload" className={navLinkClass(pathname, "/artists/upload")}>
