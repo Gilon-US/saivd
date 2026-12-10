@@ -2003,19 +2003,30 @@ textarea.input {
   text-overflow: ellipsis;
 }
 @media (max-width: 720px) {
-  .dashWmEqualPair {
-    grid-template-columns: 1fr;
+  /*
+   * Stacked mobile: media → Bound to → Share.
+   * display:contents lets Bound to sit under the media box instead of after Share.
+   * Share height overrides live after .dashShareHost / .dashSharePanel base rules
+   * so they win over height: 100% / aspect-ratio stretch.
+   */
+  .dashWmShare {
     gap: 12px;
   }
+  .dashWmEqualPair {
+    display: contents;
+  }
+  .dashWmThumb {
+    order: 1;
+    width: 100%;
+    align-self: stretch;
+  }
   .dashWmBelow {
+    order: 2;
     width: 100%;
   }
-  /* Stacked: both boxes full width and the same height. */
-  .dashWmThumb,
   .dashShareHost {
-    aspect-ratio: 4 / 3;
-    height: auto;
-    min-height: 0;
+    order: 3;
+    width: 100%;
   }
 }
 
@@ -2048,6 +2059,13 @@ textarea.input {
   border-radius: var(--radius-md);
   background: var(--steel-800);
   align-self: stretch;
+}
+/* Mobile media thumb sizing must follow height:100% above. */
+@media (max-width: 720px) {
+  .dashWmThumb {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
 }
 .dashOriginalThumb {
   flex-shrink: 0;
@@ -2328,6 +2346,24 @@ textarea.input {
   flex-direction: column;
   gap: 8px;
   min-height: 0;
+}
+/* Mobile: Share grows with content (must follow height:100% rules above). */
+@media (max-width: 720px) {
+  .dashShareHost {
+    height: auto;
+    min-height: 0;
+    align-self: stretch;
+    aspect-ratio: auto;
+  }
+  .dashSharePanel {
+    height: auto;
+    min-height: 0;
+    flex: 0 0 auto;
+  }
+  .dashSharePanelInner {
+    min-height: 0;
+    overflow: visible;
+  }
 }
 .dashShareHeading {
   margin: 0;
