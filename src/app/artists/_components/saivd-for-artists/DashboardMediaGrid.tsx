@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DeleteConfirmDialog } from "@/components/video/DeleteConfirmDialog";
 import { DeleteWatermarkedConfirmDialog } from "@/components/video/DeleteWatermarkedConfirmDialog";
@@ -10,9 +11,26 @@ import type { ImageRecord } from "@/hooks/useImages";
 import { useImageWatermarkDelete } from "@/hooks/useImageActions";
 import { useImageDisplayPreferences } from "@/hooks/useImageDisplayPreferences";
 import { useVideoActions } from "@/hooks/useVideoActions";
+import { useToast } from "@/hooks/useToast";
+import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
+import { getPublicWatchUrl } from "@/lib/public-media-urls";
+import { imageProcessedVerificationUrl, imageStandardizedPreviewUrl } from "@/lib/image-verification-url";
 import { UploadIcon } from "lucide-react";
 import styles from "./pilot.module.css";
 import { DashboardImageCard, DashboardVideoCard } from "./DashboardMediaCard";
+import { CompactCollapseButton, DashboardCompactRow, compactStatusLabel } from "./DashboardCompactRow";
+import { hasWatermarkedCopy } from "./dashLibraryUtils";
+import type { LibraryViewMode } from "./libraryViewMode";
+
+function videoThumbSrc(video: Video): string | null {
+  return (
+    video.processed_thumbnail_url ||
+    video.preview_thumbnail_data ||
+    (video.original_thumbnail_url && !video.original_thumbnail_url.includes("placeholder-video-thumbnail")
+      ? video.original_thumbnail_url
+      : null)
+  );
+}
 
 export type DashboardMediaDetail = {
   id: string;
@@ -24,6 +42,8 @@ type DashboardVideoGridProps = {
   isLoading: boolean;
   error: string | null;
   detailsById: Record<string, string>;
+  compactMetaById: Record<string, string>;
+  viewMode: LibraryViewMode;
   onRefresh: () => void;
   onSilentRefresh: () => void;
   onOpenUploadModal: () => void;
@@ -34,10 +54,14 @@ export function DashboardVideoGrid({
   isLoading,
   error,
   detailsById,
+  compactMetaById,
+  viewMode,
   onRefresh,
   onSilentRefresh,
   onOpenUploadModal,
 }: DashboardVideoGridProps) {
+  const { toast } = useToast();
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const {
     deleteDialog,
     deleteWatermarkedDialog,
@@ -61,6 +85,37 @@ export function DashboardVideoGrid({
     onRefresh,
     onSilentRefresh,
   });
+
+  useEffect(() => {
+    if (viewMode === "full") setExpandedIds(new Set());
+  }, [viewMode]);
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const copyLink = async (video: Video) => {
+    if (!hasWatermarkedCopy(video)) return;
+    const watchUrl = getPublicWatchUrl("video", video.id);
+    try {
+      await copyTextToClipboard(watchUrl);
+      toast({ title: "Link copied", description: watchUrl, variant: "success" });
+    } catch (err) {
+      toast({
+        title: "Couldn't copy link",
+        description:
+          err instanceof Error
+            ? err.message
+            : "Your browser blocked copying. Long-press to share manually.",
+        variant: "error",
+      });
+    }
+  };
 
   if (error) {
     return (
@@ -90,22 +145,52 @@ export function DashboardVideoGrid({
     );
   }
 
+  const listClass = viewMode === "compact" ? styles.dashRowList : styles.dashCardGrid;
+
   return (
     <>
-      <div className={styles.dashCardGrid}>
-        {videos.map((video) => (
-          <DashboardVideoCard
-            key={video.id}
-            video={video}
-            detailLine={detailsById[video.id] || ""}
-            isOpening={isOpeningVideo === video.id}
-            onPlay={handleVideoClick}
-            onDownload={handleDownloadEnvelope}
-            onCreateWatermark={handleCreateWatermark}
-            onDeleteWatermarked={handleDeleteWatermarkedClick}
-            onDelete={handleDeleteClick}
-          />
-        ))}
+      <div className={listClass}>
+        {videos.map((video) => {
+          const watermarked = hasWatermarkedCopy(video);
+          const expanded = viewMode === "full" || expandedIds.has(video.id);
+          const showRow = viewMode === "compact" && !expanded;
+
+          if (showRow) {
+            return (
+              <DashboardCompactRow
+                key={video.id}
+                filename={video.filename}
+                metaLine={compactMetaById[video.id] || ""}
+                statusLabel={compactStatusLabel(watermarked)}
+                thumbSrc={videoThumbSrc(video)}
+                thumbAlt={`${video.filename} thumbnail`}
+                expanded={false}
+                copyEnabled={watermarked}
+                onToggle={() => toggleExpanded(video.id)}
+                onCopyLink={() => void copyLink(video)}
+              />
+            );
+          }
+
+          return (
+            <DashboardVideoCard
+              key={video.id}
+              video={video}
+              detailLine={detailsById[video.id] || ""}
+              isOpening={isOpeningVideo === video.id}
+              onPlay={handleVideoClick}
+              onDownload={handleDownloadEnvelope}
+              onCreateWatermark={handleCreateWatermark}
+              onDeleteWatermarked={handleDeleteWatermarkedClick}
+              onDelete={handleDeleteClick}
+              collapseControl={
+                viewMode === "compact" ? (
+                  <CompactCollapseButton onClick={() => toggleExpanded(video.id)} />
+                ) : null
+              }
+            />
+          );
+        })}
       </div>
 
       <DeleteConfirmDialog
@@ -153,6 +238,8 @@ type DashboardImageGridProps = {
   isLoading: boolean;
   error: string | null;
   detailsById: Record<string, string>;
+  compactMetaById: Record<string, string>;
+  viewMode: LibraryViewMode;
   onRefresh: () => void;
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
@@ -163,10 +250,14 @@ export function DashboardImageGrid({
   isLoading,
   error,
   detailsById,
+  compactMetaById,
+  viewMode,
   onRefresh,
   onOpenUploadModal,
   onDelete,
 }: DashboardImageGridProps) {
+  const { toast } = useToast();
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const { displayFilter, conversionRevision } = useImageDisplayPreferences();
   const {
     deleteWatermarkedDialog,
@@ -174,6 +265,37 @@ export function DashboardImageGrid({
     handleDeleteWatermarkedCancel,
     handleDeleteWatermarkedConfirm,
   } = useImageWatermarkDelete(onRefresh);
+
+  useEffect(() => {
+    if (viewMode === "full") setExpandedIds(new Set());
+  }, [viewMode]);
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const copyLink = async (image: ImageRecord) => {
+    if (!hasWatermarkedCopy(image)) return;
+    const watchUrl = getPublicWatchUrl("image", image.id);
+    try {
+      await copyTextToClipboard(watchUrl);
+      toast({ title: "Link copied", description: watchUrl, variant: "success" });
+    } catch (err) {
+      toast({
+        title: "Couldn't copy link",
+        description:
+          err instanceof Error
+            ? err.message
+            : "Your browser blocked copying. Long-press to share manually.",
+        variant: "error",
+      });
+    }
+  };
 
   if (error) {
     return (
@@ -203,21 +325,58 @@ export function DashboardImageGrid({
     );
   }
 
+  const listClass = viewMode === "compact" ? styles.dashRowList : styles.dashCardGrid;
+  const imgStyle = displayFilter ? { filter: displayFilter } : undefined;
+
   return (
     <>
-      <div className={styles.dashCardGrid}>
-        {images.map((image) => (
-          <DashboardImageCard
-            key={image.id}
-            image={image}
-            detailLine={detailsById[image.id] || ""}
-            onRefresh={onRefresh}
-            onDelete={onDelete}
-            onDeleteWatermarked={handleDeleteWatermarkedClick}
-            displayFilter={displayFilter}
-            conversionRevision={conversionRevision}
-          />
-        ))}
+      <div className={listClass}>
+        {images.map((image) => {
+          const watermarked = hasWatermarkedCopy(image);
+          const expanded = viewMode === "full" || expandedIds.has(image.id);
+          const showRow = viewMode === "compact" && !expanded;
+          const thumbSrc = watermarked
+            ? imageProcessedVerificationUrl(image.id)
+            : image.original_url
+              ? imageStandardizedPreviewUrl(image.id, conversionRevision)
+              : null;
+
+          if (showRow) {
+            return (
+              <DashboardCompactRow
+                key={image.id}
+                filename={image.filename}
+                metaLine={compactMetaById[image.id] || ""}
+                statusLabel={compactStatusLabel(watermarked)}
+                thumbSrc={thumbSrc}
+                thumbAlt={`${image.filename} thumbnail`}
+                imgFilter={imgStyle}
+                expanded={false}
+                copyEnabled={watermarked}
+                onToggle={() => toggleExpanded(image.id)}
+                onCopyLink={() => void copyLink(image)}
+              />
+            );
+          }
+
+          return (
+            <DashboardImageCard
+              key={image.id}
+              image={image}
+              detailLine={detailsById[image.id] || ""}
+              onRefresh={onRefresh}
+              onDelete={onDelete}
+              onDeleteWatermarked={handleDeleteWatermarkedClick}
+              displayFilter={displayFilter}
+              conversionRevision={conversionRevision}
+              collapseControl={
+                viewMode === "compact" ? (
+                  <CompactCollapseButton onClick={() => toggleExpanded(image.id)} />
+                ) : null
+              }
+            />
+          );
+        })}
       </div>
 
       <DeleteWatermarkedConfirmDialog
