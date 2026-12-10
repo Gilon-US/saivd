@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import styles from "./pilot.module.css";
 import { MediaSharePanel } from "./MediaSharePanel";
 import { DashboardImageViewer } from "./DashboardImageViewer";
+import { OriginalSlotThumb } from "./OriginalSlotThumb";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
@@ -20,10 +21,7 @@ import {
 import type { Video } from "@/components/video/VideoGrid";
 import type { ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
-import {
-  imageProcessedVerificationUrl,
-  imageStandardizedPreviewUrl,
-} from "@/lib/image-verification-url";
+import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import { TrashIcon } from "lucide-react";
 
 function useMatchShareHeight(enabled: boolean) {
@@ -314,7 +312,6 @@ export function DashboardImageCard({
   const [viewerOpen, setViewerOpen] = useState(false);
 
   const imgStyle: CSSProperties | undefined = displayFilter ? { filter: displayFilter } : undefined;
-  const originalPreview = imageStandardizedPreviewUrl(image.id, conversionRevision);
   const watermarkedPreview = imageProcessedVerificationUrl(image.id);
 
   const openWatermarkedViewer = () => {
@@ -456,17 +453,14 @@ export function DashboardImageCard({
           disabled={!hasWatermarked}
           aria-label={`View watermarked ${image.filename}`}
         >
-          {image.original_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={originalPreview}
-              alt={`${image.filename} — Original`}
-              className={styles.dashThumbImg}
-              style={imgStyle}
-            />
-          ) : (
-            <span className={styles.dashThumbEmpty}>No preview</span>
-          )}
+          <OriginalSlotThumb
+            imageId={image.id}
+            filename={image.filename}
+            contentType={image.content_type}
+            hasOriginal={Boolean(image.original_url)}
+            conversionRevision={conversionRevision}
+            imgStyle={imgStyle}
+          />
         </button>
         <div className={styles.dashOriginalMeta}>
           <div className={styles.dashOriginalLabelRow}>

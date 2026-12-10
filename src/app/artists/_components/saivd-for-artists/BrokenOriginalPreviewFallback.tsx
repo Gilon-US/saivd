@@ -22,6 +22,8 @@ export function BrokenOriginalPreviewFallback({
 
     const replace = (img: HTMLImageElement) => {
       if (img.dataset.previewFallback === "1") return;
+      // OriginalSlotThumb manages its own standardized → /original fallback.
+      if (img.dataset.previewManaged === "1") return;
       if (!/original/i.test(img.alt || "")) return;
       img.dataset.previewFallback = "1";
       const panel = document.createElement("div");
@@ -34,6 +36,7 @@ export function BrokenOriginalPreviewFallback({
 
     const consider = (img: HTMLImageElement) => {
       if (img.dataset.previewFallback === "1") return;
+      if (img.dataset.previewManaged === "1") return;
       if (!/original/i.test(img.alt || "")) return;
       if (img.dataset.previewFallbackBound !== "1") {
         img.dataset.previewFallbackBound = "1";
