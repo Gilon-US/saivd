@@ -7,6 +7,7 @@ import { DashboardImageViewer } from "./DashboardImageViewer";
 import { OriginalSlotThumb } from "./OriginalSlotThumb";
 import { formatDurationSeconds } from "./dashMediaMeta";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
+import { downloadOriginalImageFile, downloadTypeLabel } from "./dashOriginalDownload";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
@@ -23,6 +24,7 @@ import {
 import type { Video } from "@/components/video/VideoGrid";
 import type { ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
+import { useToast } from "@/hooks/useToast";
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import { TrashIcon } from "lucide-react";
 
@@ -110,6 +112,22 @@ function OutlineButton({
       disabled={disabled}
       onClick={onClick}
     >
+      {children}
+    </button>
+  );
+}
+
+function QuietTextButton({
+  children,
+  onClick,
+  disabled,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button type="button" className={styles.dashQuietTextBtn} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   );
@@ -280,7 +298,10 @@ export function DashboardVideoCard({
             <span className={styles.dashStatus}>{originalStatus}</span>
           </div>
           {video.original_url ? (
-            <OutlineButton onClick={() => onDownload(video, "upload")}>Download .saivd</OutlineButton>
+            <div className={styles.dashSaivdDownload}>
+              <OutlineButton onClick={() => onDownload(video, "upload")}>Download .saivd</OutlineButton>
+              <p className={styles.dashSaivdHint}>Encrypted copy. Opens at viewer.saivd.io.</p>
+            </div>
           ) : null}
         </div>
       </div>
@@ -315,11 +336,14 @@ export function DashboardImageCard({
     handleDownloadEnvelope,
     handleDelete,
   } = useImageCardActions(image, onDelete, onRefresh);
+  const { toast } = useToast();
+  const [downloadingOriginal, setDownloadingOriginal] = useState(false);
 
   const hasWatermarked = hasWatermarkedCopy(image) && !isWatermarking;
   const { thumbRef, shareInnerRef, shareHeight, shareTaller, shareOverflowPx } =
     useMatchShareHeight(true);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const originalTypeLabel = downloadTypeLabel(image.content_type, image.filename);
 
   const imgStyle: CSSProperties | undefined = displayFilter ? { filter: displayFilter } : undefined;
   const watermarkedPreview = imageProcessedVerificationUrl(image.id);
@@ -327,6 +351,26 @@ export function DashboardImageCard({
   const openWatermarkedViewer = () => {
     if (!hasWatermarked) return;
     setViewerOpen(true);
+  };
+
+  const handleDownloadOriginalFile = async () => {
+    setDownloadingOriginal(true);
+    try {
+      await downloadOriginalImageFile(image.id, image.filename);
+      toast({
+        title: "Download started",
+        description: image.filename,
+        variant: "success",
+      });
+    } catch (error) {
+      toast({
+        title: "Download failed",
+        description: error instanceof Error ? error.message : "Failed to download original file.",
+        variant: "error",
+      });
+    } finally {
+      setDownloadingOriginal(false);
+    }
   };
 
   const originalStatus = image.original_url ? "Ready" : "Missing";
@@ -478,7 +522,17 @@ export function DashboardImageCard({
             <span className={styles.dashStatus}>{originalStatus}</span>
           </div>
           {image.original_url ? (
-            <OutlineButton onClick={() => void handleDownloadEnvelope("upload")}>Download .saivd</OutlineButton>
+            <div className={styles.dashOriginalDownloads}>
+              <OutlineButton onClick={() => void handleDownloadOriginalFile()} disabled={downloadingOriginal}>
+                {downloadingOriginal ? "Downloading…" : `Download ${originalTypeLabel}`}
+              </OutlineButton>
+              <div className={styles.dashSaivdDownload}>
+                <QuietTextButton onClick={() => void handleDownloadEnvelope("upload")} disabled={downloadingOriginal}>
+                  Download .saivd
+                </QuietTextButton>
+                <p className={styles.dashSaivdHint}>Encrypted copy. Opens at viewer.saivd.io.</p>
+              </div>
+            </div>
           ) : null}
         </div>
       </div>

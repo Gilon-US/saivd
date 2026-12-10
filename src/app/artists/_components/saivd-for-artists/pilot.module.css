@@ -1538,6 +1538,46 @@ textarea.input {
   align-items: baseline;
   gap: 8px;
 }
+.dashOriginalDownloads {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.dashQuietTextBtn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--mist-400);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.dashQuietTextBtn:hover:not(:disabled) {
+  color: var(--mist-200);
+}
+.dashQuietTextBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dashSaivdDownload {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.dashSaivdHint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--mist-500, var(--mist-400));
+}
 .dashThumbActions {
   display: flex;
   flex-wrap: wrap;
