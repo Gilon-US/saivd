@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type SyntheticEvent } from "react";
 import styles from "./pilot.module.css";
 import {
   imageOriginalDownloadUrl,
@@ -35,6 +35,7 @@ type OriginalSlotThumbProps = {
   hasOriginal: boolean;
   conversionRevision?: string;
   imgStyle?: CSSProperties;
+  onImgLoad?: (e: SyntheticEvent<HTMLImageElement>) => void;
 };
 
 type Phase = "standardized" | "original" | "unavailable" | "empty";
@@ -50,6 +51,7 @@ export function OriginalSlotThumb({
   hasOriginal,
   conversionRevision,
   imgStyle,
+  onImgLoad,
 }: OriginalSlotThumbProps) {
   const canFallback = isBrowserDisplayableOriginal(contentType, filename);
   const [phase, setPhase] = useState<Phase>(hasOriginal ? "standardized" : "empty");
@@ -86,6 +88,7 @@ export function OriginalSlotThumb({
       loading="lazy"
       decoding="async"
       data-preview-managed="1"
+      onLoad={onImgLoad}
       onError={() => {
         setPhase((prev) => {
           if (prev === "standardized" && canFallback) return "original";
