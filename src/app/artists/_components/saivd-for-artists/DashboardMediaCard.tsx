@@ -57,10 +57,12 @@ function CardHead({
   filename,
   detailLine,
   deleteControl,
+  collapseControl,
 }: {
   filename: string;
   detailLine: string;
   deleteControl: ReactNode;
+  collapseControl?: ReactNode;
 }) {
   return (
     <div className={styles.dashCardHead}>
@@ -70,7 +72,10 @@ function CardHead({
         </h3>
         {detailLine ? <p className={styles.dashFileDetails}>{detailLine}</p> : null}
       </div>
-      {deleteControl}
+      <div className={styles.dashCardHeadActions}>
+        {collapseControl}
+        {deleteControl}
+      </div>
     </div>
   );
 }
@@ -123,6 +128,7 @@ export type DashboardVideoCardProps = {
   onCreateWatermark: (video: Video) => void;
   onDeleteWatermarked: (video: Video) => void;
   onDelete: (video: Video) => void;
+  collapseControl?: ReactNode;
 };
 
 export function DashboardVideoCard({
@@ -134,6 +140,7 @@ export function DashboardVideoCard({
   onCreateWatermark,
   onDeleteWatermarked,
   onDelete,
+  collapseControl,
 }: DashboardVideoCardProps) {
   const hasWatermarked = hasWatermarkedCopy(video);
   const durationLabel = formatDurationSeconds((video as VideoWithDuration).duration);
@@ -170,6 +177,7 @@ export function DashboardVideoCard({
       <CardHead
         filename={video.filename}
         detailLine={detailLine}
+        collapseControl={collapseControl}
         deleteControl={
           <Button
             type="button"
@@ -290,6 +298,7 @@ export type DashboardImageCardProps = {
   onDeleteWatermarked: (image: ImageRecord) => void;
   displayFilter?: string;
   conversionRevision?: string;
+  collapseControl?: ReactNode;
 };
 
 export function DashboardImageCard({
@@ -300,6 +309,7 @@ export function DashboardImageCard({
   onDeleteWatermarked,
   displayFilter,
   conversionRevision,
+  collapseControl,
 }: DashboardImageCardProps) {
   const {
     deleting,
@@ -362,6 +372,7 @@ export function DashboardImageCard({
       <CardHead
         filename={image.filename}
         detailLine={detailLine}
+        collapseControl={collapseControl}
         deleteControl={
           <AlertDialog>
             <AlertDialogTrigger asChild>

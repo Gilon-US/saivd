@@ -3,7 +3,7 @@
 // Artist dashboard: own media cards via shared hooks (useVideos / useVideoActions /
 // useImages / useImageCardActions). Library header + client-side filter/sort.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import styles from "../pilot.module.css";
 import { content } from "../content";
 import { Shell, Eyebrow, cx } from "../ui";
@@ -15,7 +15,7 @@ import { useVideos } from "@/hooks/useVideos";
 import { useImages } from "@/hooks/useImages";
 import { useToast } from "@/hooks/useToast";
 import { useProfile } from "@/contexts/ProfileContext";
-import { RefreshCwIcon, SearchIcon, XIcon } from "lucide-react";
+import { LayoutGridIcon, LayoutListIcon, RefreshCwIcon, SearchIcon, XIcon } from "lucide-react";
 import type { MediaUploadResult } from "@/components/media/MediaUploader";
 import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
 import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
@@ -29,12 +29,18 @@ import {
 import {
   EMPTY_PANEL_FILTERS,
   collectFileTypeLabels,
+  fileTypeLabel,
   filterLibraryItems,
   libraryFiltersActive,
   recordsHaveDuration,
   type PanelFilters,
   type SortOption,
 } from "../dashLibraryUtils";
+import {
+  readLibraryViewMode,
+  writeLibraryViewMode,
+  type LibraryViewMode,
+} from "../libraryViewMode";
 
 type MediaTab = "videos" | "images";
 
@@ -57,6 +63,16 @@ export default function DashboardScreen() {
   const [panel, setPanel] = useState<PanelFilters>(EMPTY_PANEL_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState<SortOption>("newest");
+  const [viewMode, setViewMode] = useState<LibraryViewMode>("compact");
+
+  useEffect(() => {
+    setViewMode(readLibraryViewMode());
+  }, []);
+
+  const setAndStoreViewMode = (mode: LibraryViewMode) => {
+    setViewMode(mode);
+    writeLibraryViewMode(mode);
+  };
 
   const displayName = profile?.display_name?.trim() || "";
   const eyebrowLabel = displayName ? `${displayName} Dashboard` : "Dashboard";
@@ -142,6 +158,17 @@ export default function DashboardScreen() {
     }),
   );
 
+  const videoCompactMetaById = Object.fromEntries(
+    videosWithExtras.map((video) => [
+      video.id,
+      joinDetailParts([
+        fileTypeLabel(video.content_type, video.filename),
+        formatBytes(video.filesize),
+        formatUploadDate(video.upload_date),
+      ]),
+    ]),
+  );
+
   const imageDetailsById = Object.fromEntries(
     images.map((image) => {
       const uploaded = formatUploadDate(image.created_at);
@@ -156,6 +183,17 @@ export default function DashboardScreen() {
         ]),
       ];
     }),
+  );
+
+  const imageCompactMetaById = Object.fromEntries(
+    images.map((image) => [
+      image.id,
+      joinDetailParts([
+        fileTypeLabel(image.content_type, image.filename),
+        formatBytes(image.file_size),
+        formatUploadDate(image.created_at),
+      ]),
+    ]),
   );
 
   const openUpload = () => setIsUploadModalOpen(true);
@@ -225,34 +263,6 @@ export default function DashboardScreen() {
           </div>
 
           <div className={styles.libToolbar} role="group" aria-label="Library filters">
-            <div className={styles.libToolbarLeft}>
-              <label className={styles.libField}>
-                <span className={styles.libFieldLabel}>Sort</span>
-                <select
-                  className={styles.libSelect}
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortOption)}
-                  aria-label="Sort"
-                >
-                  <option value="newest">Newest first</option>
-                  <option value="oldest">Oldest first</option>
-                  <option value="name_asc">Name A to Z</option>
-                  <option value="name_desc">Name Z to A</option>
-                </select>
-              </label>
-              <div className={styles.libField}>
-                <span className={styles.libFieldLabel}>Filter</span>
-                <LibraryFilterPanel
-                  open={filterOpen}
-                  onOpenChange={setFilterOpen}
-                  panel={panel}
-                  onChange={setPanel}
-                  onClear={clearPanelFilters}
-                  fileTypeOptions={fileTypeOptions}
-                  showLength={showLengthFilter}
-                />
-              </div>
-            </div>
             <div className={styles.libToolbarRight}>
               <label className={styles.libSearch} htmlFor="library-search">
                 <SearchIcon className={styles.libSearchIcon} aria-hidden="true" />
@@ -278,12 +288,77 @@ export default function DashboardScreen() {
                 ) : null}
               </label>
             </div>
+            <div className={styles.libToolbarLeft}>
+              <label className={styles.libField}>
+                <span className={styles.libFieldLabel}>Sort</span>
+                <select
+                  className={cx(styles.libSelect, styles.libSelectDesktop)}
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as SortOption)}
+                  aria-label="Sort"
+                >
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="name_asc">Name A to Z</option>
+                  <option value="name_desc">Name Z to A</option>
+                </select>
+                <select
+                  className={cx(styles.libSelect, styles.libSelectMobile)}
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as SortOption)}
+                  aria-label="Sort"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="name_asc">A to Z</option>
+                  <option value="name_desc">Z to A</option>
+                </select>
+              </label>
+              <div className={styles.libField}>
+                <span className={styles.libFieldLabel}>Filter</span>
+                <LibraryFilterPanel
+                  open={filterOpen}
+                  onOpenChange={setFilterOpen}
+                  panel={panel}
+                  onChange={setPanel}
+                  onClear={clearPanelFilters}
+                  fileTypeOptions={fileTypeOptions}
+                  showLength={showLengthFilter}
+                />
+              </div>
+              <div className={styles.libField}>
+                <span className={styles.libFieldLabel}>View</span>
+                <div className={styles.libViewSwitch} role="group" aria-label="Library view">
+                  <button
+                    type="button"
+                    className={cx(styles.libViewBtn, viewMode === "compact" && styles.libViewBtnOn)}
+                    aria-label="Compact"
+                    aria-pressed={viewMode === "compact"}
+                    onClick={() => setAndStoreViewMode("compact")}
+                  >
+                    <LayoutListIcon className="h-4 w-4" aria-hidden="true" />
+                    <span className={styles.libViewBtnText}>Compact</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={cx(styles.libViewBtn, viewMode === "full" && styles.libViewBtnOn)}
+                    aria-label="Full"
+                    aria-pressed={viewMode === "full"}
+                    onClick={() => setAndStoreViewMode("full")}
+                  >
+                    <LayoutGridIcon className="h-4 w-4" aria-hidden="true" />
+                    <span className={styles.libViewBtnText}>Full</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           {filtersOn ? (
             <div className={styles.libShowing}>
               <span>
                 Showing {activeFiltered.length} of {activeTotal}
+                <span aria-hidden="true"> · </span>
               </span>
               <button type="button" className={styles.libClearAll} onClick={clearAllFilters}>
                 Clear all
@@ -332,6 +407,8 @@ export default function DashboardScreen() {
                   isLoading={videosLoading}
                   error={videosError}
                   detailsById={videoDetailsById}
+                  compactMetaById={videoCompactMetaById}
+                  viewMode={viewMode}
                   onRefresh={refresh}
                   onSilentRefresh={refreshSilently}
                   onOpenUploadModal={openUpload}
@@ -342,6 +419,8 @@ export default function DashboardScreen() {
                   isLoading={imagesLoading}
                   error={imagesError}
                   detailsById={imageDetailsById}
+                  compactMetaById={imageCompactMetaById}
+                  viewMode={viewMode}
                   onRefresh={refreshImages}
                   onOpenUploadModal={openUpload}
                   onDelete={async (id) => {
