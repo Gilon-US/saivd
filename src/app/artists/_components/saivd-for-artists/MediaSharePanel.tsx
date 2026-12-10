@@ -110,10 +110,9 @@ export function MediaSharePanel({
   }
 
   return (
-    <aside className={styles.dashSharePanel} aria-label="Share">
+    <aside className={styles.dashSharePanel} aria-label="Share your watermarked content">
       <div className={styles.dashSharePanelInner}>
-        {/* Heading lives in the card label row so it can align with "Watermarked". */}
-        <p className={styles.dashShareLead}>Shares the watermarked copy.</p>
+        <h4 className={styles.dashShareHeading}>Share your watermarked content</h4>
 
         <div className={styles.dashShareActions}>
           <button
