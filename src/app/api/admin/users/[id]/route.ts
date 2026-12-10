@@ -3,6 +3,7 @@ import {requireAdminUser} from "@/utils/admin";
 import {requireRole} from "@/utils/auth-roles";
 import {createServiceRoleClient} from "@/utils/supabase/service";
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
+import {getAccountEmailChangeBlocker, normalizeAccountEmail, parseAccountEmail} from "@/lib/server-user-role";
 import {writeAudit} from "@/utils/audit";
 
 function isValidUUID(id: string): boolean {
@@ -49,7 +50,9 @@ export async function GET(_request: NextRequest, context: {params: Promise<{id: 
       return NextResponse.json({success: false, error: "User not found"}, {status: 404});
     }
 
-    return NextResponse.json({success: true, data: profile});
+    const authUser = await createServiceRoleClient().auth.admin.getUserById(id);
+    const loginEmail = authUser.data.user?.email ?? profile.email;
+    return NextResponse.json({success: true, data: {...profile, login_email: loginEmail}});
   } catch (err) {
     console.error("Unexpected error in GET /api/admin/users/[id]:", err);
     return NextResponse.json({success: false, error: "Server error"}, {status: 500});
@@ -68,6 +71,12 @@ export async function PUT(request: NextRequest, context: {params: Promise<{id: s
     const body = await request.json();
     const {display_name, avatar_url, twitter_url, instagram_url, facebook_url, youtube_url, tiktok_url, website_url} =
       body;
+    const parsedLogin = parseAccountEmail(body.login_email);
+    if (!parsedLogin.ok) return NextResponse.json({success: false, error: parsedLogin.error}, {status: 400});
+    const parsedProfileEmail = parseAccountEmail(body.email);
+    if (!parsedProfileEmail.ok) {
+      return NextResponse.json({success: false, error: parsedProfileEmail.error}, {status: 400});
+    }
 
     if (display_name && (typeof display_name !== "string" || display_name.length < 2 || display_name.length > 50)) {
       return NextResponse.json(
@@ -146,6 +155,42 @@ export async function PUT(request: NextRequest, context: {params: Promise<{id: s
       return NextResponse.json({success: false, error: "User not found"}, {status: 404});
     }
 
+    const {data: actorProfile} = await serviceClient.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    const authTarget = await serviceClient.auth.admin.getUserById(id);
+    const currentLogin = authTarget.data.user?.email ?? beforeRow.email ?? "";
+    const currentProfileEmail = normalizeAccountEmail(beforeRow.email ?? "");
+    const nextLogin = parsedLogin.email !== null && parsedLogin.email !== normalizeAccountEmail(currentLogin) ? parsedLogin.email : null;
+    const nextProfileEmail =
+      parsedProfileEmail.email !== null && parsedProfileEmail.email !== currentProfileEmail ? parsedProfileEmail.email : null;
+    const emailBlock = getAccountEmailChangeBlocker({
+      actorRole: actorProfile?.role,
+      actorEmail: user.email,
+      actorUserId: user.id,
+      targetId: id,
+      targetRole: beforeRow.role,
+      targetLoginEmail: currentLogin,
+      nextLoginEmail: nextLogin,
+      nextProfileEmail,
+    });
+    if (emailBlock) return NextResponse.json({success: false, error: emailBlock}, {status: 403});
+
+    if (nextLogin) {
+      const {error: loginErr} = await serviceClient.auth.admin.updateUserById(id, {
+        email: nextLogin,
+        email_confirm: true,
+      });
+      if (loginErr) {
+        const message = loginErr.message?.toLowerCase() ?? "";
+        const duplicate = message.includes("already") || message.includes("registered") || message.includes("exists");
+        return NextResponse.json(
+          {success: false, error: duplicate ? "This login email is already registered" : "Failed to update login email"},
+          {status: duplicate ? 409 : 500}
+        );
+      }
+    }
+
+    if (nextProfileEmail) updatePayload.email = nextProfileEmail;
+
     const {data: profile, error: updateError} = await serviceClient
       .from("profiles")
       .update(updatePayload)
@@ -171,7 +216,13 @@ export async function PUT(request: NextRequest, context: {params: Promise<{id: s
 
     if (updateError || !profile) {
       console.error("Error updating profile via admin:", updateError);
-      return NextResponse.json({success: false, error: "Failed to update profile"}, {status: 500});
+      return NextResponse.json(
+        {
+          success: false,
+          error: nextLogin ? "Login email was updated, but the profile was not" : "Failed to update profile",
+        },
+        {status: 500}
+      );
     }
 
     try {
@@ -180,6 +231,8 @@ export async function PUT(request: NextRequest, context: {params: Promise<{id: s
         action: "edit_user_profile",
         targetId: id,
         before: {
+          login_email: currentLogin,
+          email: beforeRow.email,
           display_name: beforeRow.display_name,
           avatar_url: beforeRow.avatar_url,
           twitter_url: beforeRow.twitter_url,
@@ -190,6 +243,8 @@ export async function PUT(request: NextRequest, context: {params: Promise<{id: s
           website_url: beforeRow.website_url,
         },
         after: {
+          login_email: nextLogin ?? currentLogin,
+          email: profile.email,
           display_name: profile.display_name,
           avatar_url: profile.avatar_url,
           twitter_url: profile.twitter_url,
@@ -205,7 +260,7 @@ export async function PUT(request: NextRequest, context: {params: Promise<{id: s
       console.error("Audit log failed after profile update (profile was saved):", auditErr);
     }
 
-    return NextResponse.json({success: true, data: profile});
+    return NextResponse.json({success: true, data: {...profile, login_email: nextLogin ?? currentLogin}});
   } catch (err) {
     console.error("Unexpected error in PUT /api/admin/users/[id]:", err);
     return NextResponse.json({success: false, error: "Server error"}, {status: 500});
