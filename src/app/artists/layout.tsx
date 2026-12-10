@@ -30,12 +30,28 @@ function navLinkClass(pathname: string, href: string): string {
   return [styles.navLink, on ? styles.navLinkOn : ""].filter(Boolean).join(" ");
 }
 
+/** Pages that use pilot `.container` (max-width 1200 + --gutter). Skip layout p-6 so header aligns. */
+function usesPilotContainer(pathname: string): boolean {
+  return (
+    pathname === "/artists/dashboard" ||
+    pathname.startsWith("/artists/dashboard/") ||
+    pathname === "/artists/discover" ||
+    pathname.startsWith("/artists/discover/") ||
+    pathname === "/artists/register" ||
+    pathname.startsWith("/artists/register/") ||
+    pathname.startsWith("/artists/by/") ||
+    pathname.startsWith("/artists/work/") ||
+    pathname.startsWith("/artists/license/")
+  );
+}
+
 function ArtistsShell({children}: ArtistsLayoutProps) {
   const {user} = useAuth();
   const {profile} = useProfile();
   const pathname = usePathname();
   const isArtistAdmin = isArtistAdminProfile(profile, user?.email);
   const c = content.nav;
+  const mainPad = usesPilotContainer(pathname) ? "flex-1" : "flex-1 p-6";
 
   return (
     <div className="min-h-screen bg-blue-100 dark:bg-gray-900" data-segment="artists">
@@ -84,7 +100,7 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
             </div>
           </nav>
         </header>
-        <main className="flex-1 p-6">{children}</main>
+        <main className={mainPad}>{children}</main>
         <footer className="bg-white dark:bg-gray-800 shadow-inner py-4">
           <div className="container mx-auto px-4 text-center text-sm text-gray-500">
             © {new Date().getFullYear()} SAIVD Artists. All rights reserved. v{packageJson.version}
