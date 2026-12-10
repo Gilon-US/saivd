@@ -1,8 +1,16 @@
 "use client";
 
-import { ChevronDownIcon, LinkIcon } from "lucide-react";
+import { LinkIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
+import { useProfile } from "@/contexts/ProfileContext";
 import styles from "./pilot.module.css";
+
+function BoundToLine() {
+  const { profile } = useProfile();
+  const name = profile?.display_name?.trim();
+  if (!name) return null;
+  return <span className={styles.dashCompactBoundTo}>Bound to {name}</span>;
+}
 
 type DashboardCompactRowProps = {
   filename: string;
@@ -32,17 +40,26 @@ export function DashboardCompactRow({
   onCopyLink,
 }: DashboardCompactRowProps) {
   return (
-    <div className={styles.dashCompactRow}>
+    <article className={styles.dashCompactRow}>
       <button
         type="button"
         className={styles.dashCompactHit}
         aria-expanded={expanded}
         onClick={onToggle}
       >
-        <span className={styles.dashCompactThumb} style={thumbStyle} aria-hidden={thumbSrc ? undefined : true}>
+        <span
+          className={styles.dashCompactThumb}
+          style={thumbStyle}
+          aria-hidden={thumbSrc ? undefined : true}
+        >
           {thumbSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumbSrc} alt="" className={styles.dashCompactThumbImg} style={imgFilter} />
+            <img
+              src={thumbSrc}
+              alt=""
+              className={styles.dashCompactThumbImg}
+              style={imgFilter}
+            />
           ) : (
             <span className={styles.dashCompactThumbEmpty} />
           )}
@@ -52,28 +69,38 @@ export function DashboardCompactRow({
             {filename}
           </span>
           {metaLine ? <span className={styles.dashCompactMeta}>{metaLine}</span> : null}
+          <BoundToLine />
+          <span className={styles.dashCompactStatus}>{statusLabel}</span>
           <span className={styles.visuallyHidden}>{thumbAlt}</span>
         </span>
-        <span className={styles.dashCompactStatus}>{statusLabel}</span>
-        <ChevronDownIcon
-          className={expanded ? `${styles.dashCompactChevron} ${styles.dashCompactChevronOpen}` : styles.dashCompactChevron}
-          aria-hidden="true"
-        />
       </button>
-      <button
-        type="button"
-        className={styles.dashCompactCopy}
-        disabled={!copyEnabled}
-        aria-label={copyEnabled ? `Copy link for ${filename}` : `Copy link unavailable for ${filename}`}
-        title={copyEnabled ? "Copy link" : "Create a watermarked copy to share a link"}
-        onClick={(e) => {
-          e.stopPropagation();
-          onCopyLink();
-        }}
-      >
-        <LinkIcon className="h-4 w-4" aria-hidden="true" />
-      </button>
-    </div>
+      <div className={styles.dashCompactActions}>
+        <button
+          type="button"
+          className={styles.dashCompactMore}
+          aria-expanded={expanded}
+          onClick={onToggle}
+        >
+          More
+        </button>
+        <button
+          type="button"
+          className={styles.dashCompactCopy}
+          disabled={!copyEnabled}
+          aria-label={
+            copyEnabled ? `Copy link for ${filename}` : `Copy link unavailable for ${filename}`
+          }
+          title={copyEnabled ? "Copy link" : "Create a watermarked copy to share a link"}
+          onClick={(e) => {
+            e.stopPropagation();
+            onCopyLink();
+          }}
+        >
+          <LinkIcon className="h-4 w-4" aria-hidden="true" />
+          <span className={styles.dashCompactCopyLabel}>Copy link</span>
+        </button>
+      </div>
+    </article>
   );
 }
 

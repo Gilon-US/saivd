@@ -92,7 +92,7 @@ export default function DashboardScreen() {
   const [panel, setPanel] = useState<PanelFilters>(EMPTY_PANEL_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState<SortOption>("newest");
-  const [viewMode, setViewMode] = useState<LibraryViewMode>("compact");
+  const [viewMode, setViewMode] = useState<LibraryViewMode>("full");
   const [pageSize, setPageSize] = useState<LibraryPageSize>(20);
   const [videoPage, setVideoPage] = useState(1);
   const [imagePage, setImagePage] = useState(1);
