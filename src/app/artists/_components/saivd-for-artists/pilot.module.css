@@ -110,12 +110,22 @@
   padding: 6px var(--gutter);
 }
 .nav {
+  /* Same tokens as .root — layout header sits outside Shell.root */
+  --deep-steel: #0f2e3f;
+  --steel-600: #2f5a72;
+  --lime: #c9ea6e;
+  --white: #ffffff;
+  --mist-200: #c9d6de;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --gutter: clamp(16px, 4vw, 48px);
+
   background: var(--deep-steel);
   border-bottom: 1px solid var(--steel-600);
   position: sticky;
   top: 0;
   z-index: 20;
 }
+/* Matches .container: max-width 1200px + horizontal --gutter */
 .navInner {
   max-width: 1200px;
   margin: 0 auto;
@@ -132,6 +142,11 @@
   gap: 10px;
   color: var(--white) !important;
   text-decoration: none;
+  line-height: 0;
+}
+.navHome svg {
+  display: block;
+  flex-shrink: 0;
 }
 .navTag {
   font-family: var(--font-mono);
@@ -142,6 +157,10 @@
   color: var(--lime);
   border-left: 1px solid var(--steel-600);
   padding-left: 10px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
 }
 .navLinks {
   display: flex;
@@ -1002,6 +1021,62 @@ textarea.input {
   align-items: flex-end;
   gap: 20px;
 }
+
+/* Dashboard media grids: equal-width navy cards (VideoGrid / ImageGrid stay shared). */
+.dashMedia :global(.flex.flex-wrap.gap-6.justify-start) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+  gap: 1.5rem;
+  justify-content: stretch;
+}
+.dashMedia :global([data-slot="card"]) {
+  width: 100% !important;
+  max-width: none !important;
+  background: var(--deep-steel) !important;
+  color: var(--mist-100);
+  border-color: var(--steel-600);
+  box-shadow: none;
+}
+.dashMedia :global([data-slot="card"] h3) {
+  color: var(--white);
+  max-width: 100% !important;
+}
+.dashMedia :global([data-slot="card"] h4) {
+  color: var(--mist-100);
+}
+.dashMedia :global([data-slot="card"] .text-gray-500),
+.dashMedia :global([data-slot="card"] .text-gray-400),
+.dashMedia :global([data-slot="card"] .text-gray-700),
+.dashMedia :global([data-slot="card"] .text-gray-300) {
+  color: var(--mist-200) !important;
+}
+.dashMedia :global([data-slot="card"] .text-amber-600),
+.dashMedia :global([data-slot="card"] .text-amber-400) {
+  color: var(--lime) !important;
+}
+.dashMedia :global([data-slot="card"] button.text-gray-400) {
+  color: var(--mist-200) !important;
+}
+.dashMedia :global([data-slot="card"] button.text-gray-400:hover) {
+  color: #f87171 !important;
+}
+.previewUnavailable {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px;
+  box-sizing: border-box;
+  background: var(--steel-800);
+  color: var(--mist-200);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
