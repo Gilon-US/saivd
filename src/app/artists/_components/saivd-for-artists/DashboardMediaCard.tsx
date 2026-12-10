@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { MediaSharePanel } from "./MediaSharePanel";
+import { DashboardImageViewer } from "./DashboardImageViewer";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
@@ -254,9 +255,9 @@ export function DashboardVideoCard({
         <button
           type="button"
           className={styles.dashOriginalThumb}
-          onClick={() => onPlay(video, "original")}
-          disabled={isOpening || !video.original_url}
-          aria-label={`Play original ${video.filename}`}
+          onClick={() => hasWatermarked && onPlay(video, "watermarked")}
+          disabled={isOpening || !hasWatermarked}
+          aria-label={`Play watermarked ${video.filename}`}
         >
           {originalSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -310,11 +311,16 @@ export function DashboardImageCard({
   const hasWatermarked = image.status === "processed" && Boolean(image.processed_url) && !isWatermarking;
   const { thumbRef, shareInnerRef, shareHeight, shareTaller, shareOverflowPx } =
     useMatchShareHeight(true);
-  const [lightbox, setLightbox] = useState<"original" | "watermarked" | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
 
   const imgStyle: CSSProperties | undefined = displayFilter ? { filter: displayFilter } : undefined;
   const originalPreview = imageStandardizedPreviewUrl(image.id, conversionRevision);
   const watermarkedPreview = imageProcessedVerificationUrl(image.id);
+
+  const openWatermarkedViewer = () => {
+    if (!hasWatermarked) return;
+    setViewerOpen(true);
+  };
 
   const originalStatus = image.original_url ? "Ready" : "Missing";
   const watermarkedStatus = hasWatermarked
@@ -383,7 +389,7 @@ export function DashboardImageCard({
             type="button"
             ref={thumbRef}
             className={`${styles.dashWmThumb} ${styles.dashWmThumbSquare}`}
-            onClick={() => hasWatermarked && setLightbox("watermarked")}
+            onClick={openWatermarkedViewer}
             disabled={!hasWatermarked}
             aria-label={`View watermarked ${image.filename}`}
           >
@@ -446,9 +452,9 @@ export function DashboardImageCard({
         <button
           type="button"
           className={`${styles.dashOriginalThumb} ${styles.dashOriginalThumbSquare}`}
-          onClick={() => image.original_url && setLightbox("original")}
-          disabled={!image.original_url}
-          aria-label={`View original ${image.filename}`}
+          onClick={openWatermarkedViewer}
+          disabled={!hasWatermarked}
+          aria-label={`View watermarked ${image.filename}`}
         >
           {image.original_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -473,23 +479,12 @@ export function DashboardImageCard({
         </div>
       </div>
 
-      {lightbox ? (
-        <div
-          className={styles.dashLightbox}
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightbox === "original" ? "Original preview" : "Watermarked preview"}
-          onClick={() => setLightbox(null)}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={lightbox === "original" ? originalPreview : watermarkedPreview}
-            alt=""
-            className={styles.dashLightboxImg}
-            style={imgStyle}
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
+      {viewerOpen && hasWatermarked ? (
+        <DashboardImageViewer
+          image={image}
+          onClose={() => setViewerOpen(false)}
+          displayFilter={displayFilter}
+        />
       ) : null}
     </article>
   );
