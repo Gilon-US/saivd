@@ -1296,6 +1296,22 @@ textarea.input {
   min-width: 0;
   width: 100%;
 }
+
+/* Desktop: filters + search on one row; search on the right (mobile stays centered). */
+@media (min-width: 721px) {
+  .libToolbarRight {
+    margin-left: auto;
+    flex: 1 1 200px;
+    justify-content: flex-end;
+    width: auto;
+  }
+  .libSearch {
+    margin-left: auto;
+    margin-right: 0;
+    min-height: 0;
+    padding-block: 0;
+  }
+}
 .libField {
   display: flex;
   flex-direction: column;
@@ -2646,6 +2662,23 @@ textarea.input {
 .searchInput::-webkit-search-results-decoration {
   display: none;
   -webkit-appearance: none;
+}
+
+/* Desktop Discover: chips left, search right on one row (mobile stays stacked/centered). */
+@media (min-width: 721px) {
+  .filters {
+    justify-content: space-between;
+    flex-direction: row;
+  }
+  .chips {
+    justify-content: flex-start;
+    width: auto;
+  }
+  .search {
+    margin-left: 0;
+    margin-right: 0;
+    width: auto;
+  }
 }
 .artistGrid {
   display: grid;
