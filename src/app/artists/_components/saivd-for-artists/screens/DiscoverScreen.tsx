@@ -9,6 +9,7 @@ import { content, fill } from "../content";
 import { routes } from "../helpers";
 import { artists, works, getArtist, getWorksBy, getSubscriptions } from "../mock-data";
 import { Shell, Eyebrow, Avatar, BadgeDisc, WorkCard, cx } from "../ui";
+import { SaivdSearchIcon } from "../Logo";
 
 export default function DiscoverScreen() {
   const c = content.discover;
@@ -67,8 +68,15 @@ export default function DiscoverScreen() {
               ))}
             </div>
             <label className={styles.search}>
+              <SaivdSearchIcon className={styles.libSearchIcon} size={22} />
               <span className={styles.visuallyHidden}>{c.search}</span>
-              <input className={styles.input} type="search" placeholder={c.search} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input
+                className={styles.searchInput}
+                type="search"
+                placeholder={c.search}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             </label>
           </div>
 

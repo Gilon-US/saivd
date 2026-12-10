@@ -92,7 +92,7 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
         <header className={styles.nav}>
           <nav className={styles.navInner} aria-label="Artists">
             <Link href="/artists" className={styles.navHome} aria-label={c.homeLabel}>
-              <Lockup height={28} label="Saivd" />
+              <Lockup height={42} label="Saivd" />
               <span className={styles.navTag}>Artists</span>
             </Link>
 
@@ -132,9 +132,8 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
             </div>
 
             <div className={styles.navMobileActions} ref={menuWrapRef}>
-              <Link href="/artists/upload" className={styles.navUploadBtn} aria-label="Upload">
-                <UploadIcon className="h-4 w-4" aria-hidden="true" />
-                <span className={styles.navUploadLabel}>Upload</span>
+              <Link href="/artists/upload" className={styles.navUploadBtn}>
+                Upload
               </Link>
               <button
                 type="button"
