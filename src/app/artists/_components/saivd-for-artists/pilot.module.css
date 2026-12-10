@@ -118,6 +118,7 @@
   --mist-200: #c9d6de;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --gutter: clamp(16px, 4vw, 48px);
+  --nav-height-mobile: 56px;
 
   background: var(--deep-steel);
   border-bottom: 1px solid var(--steel-600);
@@ -143,6 +144,8 @@
   color: var(--white) !important;
   text-decoration: none;
   line-height: 0;
+  min-width: 0;
+  flex-shrink: 1;
 }
 .navHome svg {
   display: block;
@@ -162,11 +165,14 @@
   align-items: center;
   min-height: 28px;
 }
-.navLinks {
+.navLinksDesktop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 20px;
+}
+.navMobileActions {
+  display: none;
 }
 .navLink {
   color: var(--white) !important;
@@ -237,10 +243,115 @@
   text-decoration: none !important;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .navUploadBtn:hover {
   filter: brightness(0.96);
   text-decoration: none !important;
+}
+.navUploadLabel {
+  display: inline;
+}
+.navMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.navMenuBtn:hover {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+.navMobileMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: min(260px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-md);
+  background: var(--deep-steel);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.navMobileMenu .navLink {
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.navMobileMenu .navLink:hover {
+  background: rgba(255, 255, 255, 0.06);
+  text-decoration: none;
+}
+.navMobileMenuAccount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 10px;
+  border-top: 1px solid var(--steel-600);
+}
+@media (max-width: 767px) {
+  .nav {
+    height: var(--nav-height-mobile);
+  }
+  .navInner {
+    height: var(--nav-height-mobile);
+    box-sizing: border-box;
+    padding: 0 var(--gutter);
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow: visible;
+  }
+  .navHome {
+    gap: 0;
+  }
+  .navHome svg {
+    height: 22px;
+    width: auto;
+  }
+  .navTag {
+    display: none;
+  }
+  .navLinksDesktop {
+    display: none;
+  }
+  .navMobileActions {
+    position: relative;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .navUploadBtn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .navUploadLabel {
+    display: none;
+  }
+  @media (min-width: 400px) {
+    .navUploadLabel {
+      display: inline;
+    }
+  }
 }
 
 .footer {
@@ -1053,6 +1164,9 @@ textarea.input {
 }
 
 /* Library header + toolbar (SmugMug-style). */
+.libStack {
+  gap: 32px;
+}
 .libHead {
   display: flex;
   flex-wrap: wrap;
@@ -1326,30 +1440,61 @@ textarea.input {
   pointer-events: none;
 }
 @media (max-width: 720px) {
+  .libStack {
+    gap: 16px;
+  }
   .libHead {
     flex-direction: column;
     align-items: stretch;
+    gap: 16px;
+  }
+  /* flex-basis 280px is a width hint on desktop; in a column it became ~280px of blank height. */
+  .libHeadMain {
+    flex: 0 0 auto;
+    gap: 8px;
   }
   .libHeadSide {
-    align-items: flex-start;
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
     min-width: 0;
-    flex: 1 1 auto;
+  }
+  .libHeadSide .textButton {
+    min-height: 0;
+    flex-shrink: 0;
   }
   .libCounts {
     text-align: left;
+    min-width: 0;
   }
   .libToolbar {
     flex-direction: column;
     align-items: stretch;
+    gap: 16px;
   }
   .libToolbarLeft {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     width: 100%;
-    flex-wrap: nowrap;
+    gap: 12px;
+    align-items: end;
+  }
+  .libToolbarLeft .libField {
+    width: 100%;
+    min-width: 0;
+  }
+  .libToolbarLeft .libSelect,
+  .libToolbarLeft .libFilterBtn {
+    width: 100%;
+    min-width: 0;
   }
   .libToolbarRight {
     margin-left: 0;
     width: 100%;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     justify-content: stretch;
   }
   .libSearch {
@@ -1417,16 +1562,22 @@ textarea.input {
   gap: 12px;
   padding: 24px 0;
 }
-.dashLabelRow,
-.dashMediaRow {
+/* Watermarked + Share: two columns on desktop; one column in visual order on mobile. */
+.dashWmShare {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    "wmLabel shareLabel"
+    "wm share";
   gap: 0.75rem 1.25rem;
   align-items: start;
   width: 100%;
 }
-.dashLabelRow {
-  align-items: baseline;
+.dashWmLabel {
+  grid-area: wmLabel;
+}
+.dashShareLabel {
+  grid-area: shareLabel;
 }
 .dashLabelCell {
   min-width: 0;
@@ -1447,9 +1598,14 @@ textarea.input {
   color: var(--mist-400);
 }
 @media (max-width: 720px) {
-  .dashLabelRow,
-  .dashMediaRow {
+  .dashWmShare {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      "wmLabel"
+      "wm"
+      "shareLabel"
+      "share";
+    gap: 12px;
   }
 }
 
@@ -1461,6 +1617,7 @@ textarea.input {
 }
 
 .dashWmCol {
+  grid-area: wm;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1608,6 +1765,7 @@ textarea.input {
 }
 
 .dashShareHost {
+  grid-area: share;
   min-width: 0;
   max-width: 100%;
   align-self: start;

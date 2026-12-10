@@ -201,7 +201,7 @@ export default function DashboardScreen() {
   return (
     <Shell active="dashboard" showMockBanner={false}>
       <section className={styles.section}>
-        <div className={cx(styles.container, styles.stack)} style={{ gap: 32 }}>
+        <div className={cx(styles.container, styles.stack, styles.libStack)}>
           <div className={styles.libHead}>
             <div className={styles.libHeadMain}>
               <Eyebrow>{eyebrowLabel}</Eyebrow>
