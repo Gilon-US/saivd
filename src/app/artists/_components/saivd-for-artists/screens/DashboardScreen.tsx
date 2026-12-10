@@ -43,6 +43,10 @@ import {
   writeLibraryViewMode,
   type LibraryViewMode,
 } from "../libraryViewMode";
+import {
+  LibraryPagination,
+  type LibraryPageSize,
+} from "../LibraryPagination";
 
 type MediaTab = "videos" | "images";
 
@@ -89,6 +93,9 @@ export default function DashboardScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState<SortOption>("newest");
   const [viewMode, setViewMode] = useState<LibraryViewMode>("compact");
+  const [pageSize, setPageSize] = useState<LibraryPageSize>(20);
+  const [videoPage, setVideoPage] = useState(1);
+  const [imagePage, setImagePage] = useState(1);
   /** Image ids awaiting a watermark this session (upload or Create/Refresh watermark). */
   const [sessionWatermarkPendingIds, setSessionWatermarkPendingIds] = useState<Set<string>>(
     () => new Set(),
@@ -122,7 +129,7 @@ export default function DashboardScreen() {
     refresh,
     refreshSilently,
     pagination: videosPagination,
-  } = useVideos();
+  } = useVideos({ page: videoPage, limit: pageSize });
   const {
     images,
     isLoading: imagesLoading,
@@ -131,11 +138,36 @@ export default function DashboardScreen() {
     refreshSilently: refreshImagesSilently,
     deleteImage,
     pagination: imagesPagination,
-  } = useImages();
+  } = useImages({ page: imagePage, limit: pageSize });
 
   // Vault totals from list API pagination (signed-in user), not the loaded page length.
   const videoCount = videosPagination.total;
   const imageCount = imagesPagination.total;
+  const activePage = tab === "videos" ? videoPage : imagePage;
+  const activeTotalPages =
+    tab === "videos" ? videosPagination.totalPages : imagesPagination.totalPages;
+  const activeVaultTotal = tab === "videos" ? videoCount : imageCount;
+
+  // Keep page in range when totals shrink (delete, page-size change, empty last page).
+  useEffect(() => {
+    const maxVideoPage = Math.max(1, videosPagination.totalPages || 1);
+    if (videoPage > maxVideoPage) setVideoPage(maxVideoPage);
+  }, [videoPage, videosPagination.totalPages]);
+  useEffect(() => {
+    const maxImagePage = Math.max(1, imagesPagination.totalPages || 1);
+    if (imagePage > maxImagePage) setImagePage(maxImagePage);
+  }, [imagePage, imagesPagination.totalPages]);
+
+  const handlePageSizeChange = (next: LibraryPageSize) => {
+    setPageSize(next);
+    setVideoPage(1);
+    setImagePage(1);
+  };
+
+  const handlePageChange = (next: number) => {
+    if (tab === "videos") setVideoPage(next);
+    else setImagePage(next);
+  };
 
   const videosWithExtras = videos as VideoWithExtras[];
   const showLengthFilter = tab === "videos" && recordsHaveDuration(videosWithExtras);
@@ -333,17 +365,20 @@ export default function DashboardScreen() {
   const handleUploadComplete = (result: MediaUploadResult) => {
     if (result.kind !== "video") return;
     setTab("videos");
+    setVideoPage(1);
     setTimeout(() => refresh(), 1000);
   };
 
   const handleVideoBatchComplete = (result: VideoBatchUploadResult) => {
     if (result.succeeded.length === 0) return;
     setTab("videos");
+    setVideoPage(1);
     setTimeout(() => refresh(), 1000);
   };
 
   const handleImageBatchComplete = (result: ImageBatchUploadResult) => {
     setTab("images");
+    setImagePage(1);
     markImagesWatermarkPending(result.succeeded.map((row) => row.id));
     setTimeout(() => refreshImagesSilently(), 800);
   };
@@ -477,32 +512,45 @@ export default function DashboardScreen() {
             </div>
           ) : null}
 
-          <div className={styles.tabs} role="tablist" aria-label="Media">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "videos"}
-              aria-label="Videos"
-              className={cx(styles.tab, tab === "videos" && styles.tabOn)}
-              onClick={() => setTab("videos")}
-            >
-              Videos
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "images"}
-              aria-label="Images"
-              className={cx(styles.tab, tab === "images" && styles.tabOn)}
-              onClick={() => {
-                setTab("images");
-                setPanel((prev) =>
-                  prev.lengthBuckets.length ? { ...prev, lengthBuckets: [] } : prev,
-                );
-              }}
-            >
-              Images
-            </button>
+          <div className={styles.libTabsRow}>
+            <div className={styles.tabs} role="tablist" aria-label="Media">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "videos"}
+                aria-label="Videos"
+                className={cx(styles.tab, tab === "videos" && styles.tabOn)}
+                onClick={() => setTab("videos")}
+              >
+                Videos
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "images"}
+                aria-label="Images"
+                className={cx(styles.tab, tab === "images" && styles.tabOn)}
+                onClick={() => {
+                  setTab("images");
+                  setPanel((prev) =>
+                    prev.lengthBuckets.length ? { ...prev, lengthBuckets: [] } : prev,
+                  );
+                }}
+              >
+                Images
+              </button>
+            </div>
+            <LibraryPagination
+              page={activePage}
+              totalPages={activeTotalPages}
+              total={activeVaultTotal}
+              pageSize={pageSize}
+              itemLabel={tab === "videos" ? "video" : "image"}
+              itemLabelPlural={tab === "videos" ? "videos" : "images"}
+              disabled={tab === "videos" ? videosLoading : imagesLoading}
+              onPageChange={handlePageChange}
+              onPageSizeChange={handlePageSizeChange}
+            />
           </div>
 
           <BrokenOriginalPreviewFallback watchKey={mediaKey}>
@@ -540,6 +588,7 @@ export default function DashboardScreen() {
                   onDelete={async (id) => {
                     await deleteImage(id);
                     toast({ title: "Image deleted", variant: "success" });
+                    void refreshImagesSilently();
                   }}
                 />
               )}

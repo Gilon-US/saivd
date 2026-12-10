@@ -1156,7 +1156,7 @@ textarea.input {
 
 /* Library header + toolbar (SmugMug-style). */
 .libStack {
-  gap: 32px;
+  gap: 20px;
 }
 .libHead {
   display: flex;
@@ -1519,6 +1519,171 @@ textarea.input {
   gap: 12px;
   padding: 24px 0;
 }
+/* Tabs left + pager right on one compact row (desktop). */
+.libTabsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px 16px;
+  width: 100%;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+.libTabsRow .tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+  border-bottom: none;
+  margin-bottom: -1px;
+}
+.libTabsRow .libPager {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding: 0 0 6px;
+  margin-left: auto;
+}
+.libPager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  width: 100%;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0;
+}
+.libPagerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--mist-400);
+  text-align: right;
+}
+.libPagerSize {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.libPagerSizeSelect {
+  box-sizing: border-box;
+  /* Fit longest label ("50 per page") + caret; no libSelect min-width slack. */
+  width: auto;
+  field-sizing: content;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 1.1rem 0 0.4rem;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-sm);
+  background-color: var(--deep-steel);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239fb2bf' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 3px center;
+  background-size: 10px 10px;
+  color: var(--white);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.libPagerSizeSelect:focus {
+  outline: 2px solid var(--mist-200);
+  outline-offset: 1px;
+}
+.libPagerSizeSelect:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.libPagerNav {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.libPagerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mist-400);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+.libPagerBtn:hover:not(:disabled) {
+  color: var(--mist-100);
+  background: rgba(15, 46, 63, 0.06);
+}
+.libPagerBtn:focus-visible {
+  outline: 2px solid var(--steel-600);
+  outline-offset: 2px;
+}
+.libPagerBtn:disabled {
+  color: var(--mist-500, var(--mist-400));
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 720px) {
+  .libTabsRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .libTabsRow .libPager {
+    order: -1;
+    width: 100%;
+    padding: 0;
+  }
+  .libTabsRow .tabs {
+    width: 100%;
+    margin-bottom: 0;
+  }
+  /* Keep flush right; wrap size + nav under the page label when space is tight. */
+  .libPager {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px 8px;
+  }
+  .libPagerMeta {
+    width: auto;
+    max-width: 100%;
+    justify-content: flex-end;
+  }
+  .libPagerNav {
+    width: auto;
+    max-width: 100%;
+    margin-left: auto;
+  }
+  .libPagerBtn {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+}
 .dashDurationBadge {
   position: absolute;
   right: 6px;
@@ -1536,7 +1701,7 @@ textarea.input {
 }
 @media (max-width: 720px) {
   .libStack {
-    gap: 16px;
+    gap: 12px;
   }
   .libHead {
     flex-direction: column;
