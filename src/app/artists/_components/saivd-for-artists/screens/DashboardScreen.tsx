@@ -26,8 +26,8 @@ export default function DashboardScreen() {
   );
 
   const clips = getWorksBy(currentArtistHandle).length;
-  const openRequests = items.filter((i) => i.kind === "license" && i.status !== "done").length;
-  const newReports = items.filter((i) => i.kind === "report" && i.status === "new").length;
+  const openRequests = items.filter((i) => i.kind === "license" && i.status !== "done" && !handled[i.id]).length;
+  const newReports = items.filter((i) => i.kind === "report" && i.status === "new" && !handled[i.id]).length;
   const shown = tab === "all" ? items : items.filter((i) => i.kind === tab);
   const tabs: Tab[] = ["all", "license", "report", "upload"];
 
