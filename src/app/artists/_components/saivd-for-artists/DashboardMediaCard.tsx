@@ -8,7 +8,6 @@ import { OriginalSlotThumb } from "./OriginalSlotThumb";
 import { formatDurationSeconds } from "./dashMediaMeta";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import { downloadOriginalImageFile, downloadTypeLabel } from "./dashOriginalDownload";
-import { thumbBoxStyle } from "./dashThumbAspect";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
@@ -32,23 +31,77 @@ import * as Dialog from "@radix-ui/react-dialog";
 import type { Video } from "@/components/video/VideoGrid";
 import type { ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
+import { useProfile } from "@/contexts/ProfileContext";
 import { useToast } from "@/hooks/useToast";
-import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
-import { TrashIcon } from "lucide-react";
+import {
+  imageOriginalDownloadUrl,
+  imageProcessedVerificationUrl,
+  imageStandardizedPreviewUrl,
+} from "@/lib/image-verification-url";
+import { TrashIcon, XIcon } from "lucide-react";
+
+/** Bottom-left frame credit from the signed-in profile display name. */
+function BoundToLabel() {
+  const { profile } = useProfile();
+  const name = profile?.display_name?.trim();
+  if (!name) return null;
+  return <span className={styles.dashBoundTo}>Bound to {name}</span>;
+}
+
+function OriginalPreviewLightbox({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className={styles.dashLightbox} />
+        <Dialog.Content className={styles.dashOriginalLightbox} aria-describedby={undefined}>
+          <Dialog.Title className={styles.visuallyHidden}>{title}</Dialog.Title>
+          <button
+            type="button"
+            className={styles.dashOriginalLightboxClose}
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <XIcon className="h-5 w-5" aria-hidden="true" />
+          </button>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
 
 const REPLACE_WATERMARK_BODY =
   "Saivd will make a new watermarked copy and overwrite the current one. This can't be undone. Your share links keep working and will show the new copy. Copies already downloaded or posted elsewhere may no longer check out.";
 
 /**
- * Quiet More menu for a watermarked copy: replace (local confirm) and delete
- * (calls the existing onDeleteWatermarked → DeleteWatermarkedConfirmDialog flow).
+ * Quiet More menu for a watermarked copy: view original preview, replace
+ * (local confirm), and delete (onDeleteWatermarked → DeleteWatermarkedConfirmDialog).
  */
 function WatermarkedCopyMoreMenu({
   disabled,
+  onViewOriginal,
+  viewOriginalEnabled,
   onReplace,
   onDeleteWatermarked,
 }: {
   disabled?: boolean;
+  onViewOriginal?: () => void;
+  viewOriginalEnabled?: boolean;
   onReplace: () => void;
   onDeleteWatermarked: () => void;
 }) {
@@ -68,6 +121,16 @@ function WatermarkedCopyMoreMenu({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
+          {onViewOriginal ? (
+            <DropdownMenuItem
+              disabled={!viewOriginalEnabled}
+              onSelect={() => {
+                onViewOriginal();
+              }}
+            >
+              View original
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             disabled={disabled}
             onSelect={() => {
@@ -234,34 +297,21 @@ export function DashboardVideoCard({
   collapseControl,
 }: DashboardVideoCardProps) {
   const hasWatermarked = hasWatermarkedCopy(video);
+  const [originalOpen, setOriginalOpen] = useState(false);
   const durationLabel = formatDurationSeconds((video as VideoWithDuration).duration);
   const normalizing =
     video.normalization_status === "pending" || video.normalization_status === "normalizing";
-  // Video records expose source_display_aspect, not width/height — keep 16:9.
-  const wmThumbStyle = thumbBoxStyle(null, null, "watermarked", "16 / 9");
-  const origThumbStyle = thumbBoxStyle(null, null, "original", "16 / 9");
-
   const originalSrc =
     video.preview_thumbnail_data ||
     (video.original_thumbnail_url && !video.original_thumbnail_url.includes("placeholder-video-thumbnail")
       ? video.original_thumbnail_url
       : null);
 
+  // Prefer the watermarked thumb; fall back to upload preview (same as staff VideoGrid).
+  // Do not use original_thumbnail_url here — that belongs to View original / no-wm cards.
   const watermarkedSrc =
-    video.processed_thumbnail_url ||
-    video.preview_thumbnail_data ||
-    (video.original_thumbnail_url && !video.original_thumbnail_url.includes("placeholder-video-thumbnail")
-      ? video.original_thumbnail_url
-      : null);
-
-  const originalStatus =
-    video.normalization_status === "failed"
-      ? "Normalize failed"
-      : video.normalization_status === "pending" || video.normalization_status === "normalizing"
-        ? video.normalization_message || "Normalizing"
-        : video.normalization_status === "completed" || video.normalized_url
-          ? "Ready"
-          : "Uploaded";
+    video.processed_thumbnail_url || video.preview_thumbnail_data || null;
+  const primarySrc = hasWatermarked ? watermarkedSrc : originalSrc;
 
   return (
     <article className={styles.dashCard}>
@@ -285,29 +335,37 @@ export function DashboardVideoCard({
       />
 
       <div className={styles.dashWmShare}>
-        <div className={`${styles.dashLabelCell} ${styles.dashWmLabel}`}>
-          <h4 className={styles.dashAlignedHeading}>Watermarked</h4>
-        </div>
-        <div className={styles.dashWmCol}>
+        <div className={styles.dashWmEqualPair}>
           <button
             type="button"
             className={styles.dashWmThumb}
-            style={wmThumbStyle}
             onClick={() => onPlay(video, "watermarked")}
             disabled={!hasWatermarked || isOpening}
-            aria-label={`Play watermarked ${video.filename}`}
+            aria-label={
+              hasWatermarked
+                ? `Play watermarked ${video.filename}`
+                : `Original preview for ${video.filename}`
+            }
           >
             {isOpening ? (
               <span className={styles.dashThumbBusy}>
                 <LoadingSpinner size="sm" />
               </span>
             ) : null}
-            {hasWatermarked && watermarkedSrc ? (
+            {primarySrc ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={watermarkedSrc} alt="" className={styles.dashThumbImg} />
+              <img
+                src={primarySrc}
+                alt={hasWatermarked ? "" : `${video.filename} — Original`}
+                className={styles.dashThumbImg}
+              />
             ) : (
               <span className={styles.dashThumbEmpty}>
-                {normalizing ? "Preparing…" : "No watermarked copy yet"}
+                {hasWatermarked
+                  ? "Preview unavailable"
+                  : normalizing
+                    ? "Preparing…"
+                    : "No watermarked copy yet"}
               </span>
             )}
             {durationLabel ? (
@@ -316,6 +374,35 @@ export function DashboardVideoCard({
               </span>
             ) : null}
           </button>
+
+          <div className={styles.dashShareHost}>
+            <MediaSharePanel
+              mediaKind="video"
+              mediaId={video.id}
+              filename={video.filename}
+              publicLinksEnabled={hasWatermarked}
+              libraryActions={
+                hasWatermarked ? (
+                  <div className={styles.dashShareLibraryRow}>
+                    <OutlineButton onClick={() => onDownload(video, "watermarked")}>
+                      Download watermarked .saivd
+                    </OutlineButton>
+                    <WatermarkedCopyMoreMenu
+                      disabled={normalizing}
+                      viewOriginalEnabled={Boolean(originalSrc)}
+                      onViewOriginal={() => setOriginalOpen(true)}
+                      onReplace={() => onCreateWatermark(video)}
+                      onDeleteWatermarked={() => onDeleteWatermarked(video)}
+                    />
+                  </div>
+                ) : undefined
+              }
+            />
+          </div>
+        </div>
+
+        <div className={styles.dashWmBelow}>
+          <BoundToLabel />
           {!hasWatermarked ? (
             <div className={styles.dashThumbActions}>
               <OutlineButton
@@ -327,54 +414,16 @@ export function DashboardVideoCard({
             </div>
           ) : null}
         </div>
-
-        <div className={styles.dashShareHost}>
-          <MediaSharePanel
-            mediaKind="video"
-            mediaId={video.id}
-            filename={video.filename}
-            publicLinksEnabled={hasWatermarked}
-            libraryActions={
-              hasWatermarked ? (
-                <div className={styles.dashShareLibraryRow}>
-                  <OutlineButton onClick={() => onDownload(video, "watermarked")}>
-                    Download watermarked .saivd
-                  </OutlineButton>
-                  <WatermarkedCopyMoreMenu
-                    disabled={normalizing}
-                    onReplace={() => onCreateWatermark(video)}
-                    onDeleteWatermarked={() => onDeleteWatermarked(video)}
-                  />
-                </div>
-              ) : undefined
-            }
-          />
-        </div>
       </div>
 
-      <div className={styles.dashOriginalRow}>
-        <button
-          type="button"
-          className={styles.dashOriginalThumb}
-          style={origThumbStyle}
-          onClick={() => hasWatermarked && onPlay(video, "watermarked")}
-          disabled={isOpening || !hasWatermarked}
-          aria-label={`Play watermarked ${video.filename}`}
-        >
-          {originalSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={originalSrc} alt={`${video.filename} — Original`} className={styles.dashThumbImg} />
-          ) : (
-            <span className={styles.dashThumbEmpty}>No preview</span>
-          )}
-        </button>
-        <div className={styles.dashOriginalMeta}>
-          <div className={styles.dashOriginalLabelRow}>
-            <h4 className={styles.dashAlignedHeading}>Original</h4>
-            <span className={styles.dashStatus}>{originalStatus}</span>
-          </div>
-        </div>
-      </div>
+      <OriginalPreviewLightbox
+        open={originalOpen && Boolean(originalSrc)}
+        onClose={() => setOriginalOpen(false)}
+        title={`Original preview — ${video.filename}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={originalSrc || ""} alt={`${video.filename} — Original`} className={styles.dashLightboxImg} />
+      </OriginalPreviewLightbox>
     </article>
   );
 }
@@ -421,18 +470,26 @@ export function DashboardImageCard({
 
   const hasWatermarked = hasWatermarkedCopy(image) && !isWatermarking;
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [originalOpen, setOriginalOpen] = useState(false);
+  const [originalLightboxSrc, setOriginalLightboxSrc] = useState(() =>
+    imageStandardizedPreviewUrl(image.id, conversionRevision),
+  );
   const originalTypeLabel = downloadTypeLabel(image.content_type, image.filename);
-  const wmSize = useNaturalSize(image.width, image.height);
-  const origSize = useNaturalSize(image.width, image.height);
-  const wmThumbStyle = thumbBoxStyle(wmSize.width, wmSize.height, "watermarked");
-  const origThumbStyle = thumbBoxStyle(origSize.width, origSize.height, "original");
+  const imgNatural = useNaturalSize(image.width, image.height);
 
   const imgStyle: CSSProperties | undefined = displayFilter ? { filter: displayFilter } : undefined;
   const watermarkedPreview = imageProcessedVerificationUrl(image.id);
+  const hasOriginal = Boolean(image.original_url);
 
   const openWatermarkedViewer = () => {
     if (!hasWatermarked) return;
     setViewerOpen(true);
+  };
+
+  const openOriginalPreview = () => {
+    if (!hasOriginal) return;
+    setOriginalLightboxSrc(imageStandardizedPreviewUrl(image.id, conversionRevision));
+    setOriginalOpen(true);
   };
 
   const handleDownloadOriginalFile = async () => {
@@ -454,15 +511,6 @@ export function DashboardImageCard({
       setDownloadingOriginal(false);
     }
   };
-
-  const originalStatus = image.original_url ? "Ready" : "Missing";
-  const watermarkedStatus = hasWatermarked
-    ? "Ready"
-    : isProcessing
-      ? "Processing…"
-      : image.status === "failed"
-        ? "Failed"
-        : null;
 
   return (
     <article className={styles.dashCard}>
@@ -508,18 +556,17 @@ export function DashboardImageCard({
       />
 
       <div className={styles.dashWmShare}>
-        <div className={`${styles.dashLabelCell} ${styles.dashWmLabel}`}>
-          <h4 className={styles.dashAlignedHeading}>Watermarked</h4>
-          {watermarkedStatus ? <span className={styles.dashStatus}>{watermarkedStatus}</span> : null}
-        </div>
-        <div className={styles.dashWmCol}>
+        <div className={styles.dashWmEqualPair}>
           <button
             type="button"
             className={styles.dashWmThumb}
-            style={wmThumbStyle}
             onClick={openWatermarkedViewer}
             disabled={!hasWatermarked}
-            aria-label={`View watermarked ${image.filename}`}
+            aria-label={
+              hasWatermarked
+                ? `View watermarked ${image.filename}`
+                : `Original preview for ${image.filename}`
+            }
           >
             {hasWatermarked ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -528,7 +575,17 @@ export function DashboardImageCard({
                 alt=""
                 className={styles.dashThumbImg}
                 style={imgStyle}
-                onLoad={wmSize.onImgLoad}
+                onLoad={imgNatural.onImgLoad}
+              />
+            ) : hasOriginal ? (
+              <OriginalSlotThumb
+                imageId={image.id}
+                filename={image.filename}
+                contentType={image.content_type}
+                hasOriginal={hasOriginal}
+                conversionRevision={conversionRevision}
+                imgStyle={imgStyle}
+                onImgLoad={imgNatural.onImgLoad}
               />
             ) : (
               <span className={styles.dashThumbEmpty}>
@@ -536,6 +593,47 @@ export function DashboardImageCard({
               </span>
             )}
           </button>
+
+          <div className={styles.dashShareHost}>
+            <MediaSharePanel
+              mediaKind="image"
+              mediaId={image.id}
+              filename={image.filename}
+              publicLinksEnabled={hasWatermarked}
+              libraryActions={
+                hasWatermarked || image.original_url ? (
+                  <div className={styles.dashShareLibraryRow}>
+                    {hasWatermarked ? (
+                      <OutlineButton onClick={() => void handleDownloadEnvelope("watermarked")}>
+                        Download watermarked .saivd
+                      </OutlineButton>
+                    ) : null}
+                    {image.original_url ? (
+                      <OutlineButton
+                        onClick={() => void handleDownloadOriginalFile()}
+                        disabled={downloadingOriginal}
+                      >
+                        {downloadingOriginal ? "Downloading…" : `Download ${originalTypeLabel}`}
+                      </OutlineButton>
+                    ) : null}
+                    {hasWatermarked ? (
+                      <WatermarkedCopyMoreMenu
+                        disabled={isProcessing}
+                        viewOriginalEnabled={hasOriginal}
+                        onViewOriginal={openOriginalPreview}
+                        onReplace={requestWatermark}
+                        onDeleteWatermarked={() => onDeleteWatermarked(image)}
+                      />
+                    ) : null}
+                  </div>
+                ) : undefined
+              }
+            />
+          </div>
+        </div>
+
+        <div className={styles.dashWmBelow}>
+          <BoundToLabel />
           {!hasWatermarked ? (
             <div className={styles.dashThumbActions}>
               <OutlineButton
@@ -547,68 +645,6 @@ export function DashboardImageCard({
             </div>
           ) : null}
         </div>
-
-        <div className={styles.dashShareHost}>
-          <MediaSharePanel
-            mediaKind="image"
-            mediaId={image.id}
-            filename={image.filename}
-            publicLinksEnabled={hasWatermarked}
-            libraryActions={
-              hasWatermarked || image.original_url ? (
-                <div className={styles.dashShareLibraryRow}>
-                  {hasWatermarked ? (
-                    <OutlineButton onClick={() => void handleDownloadEnvelope("watermarked")}>
-                      Download watermarked .saivd
-                    </OutlineButton>
-                  ) : null}
-                  {image.original_url ? (
-                    <OutlineButton
-                      onClick={() => void handleDownloadOriginalFile()}
-                      disabled={downloadingOriginal}
-                    >
-                      {downloadingOriginal ? "Downloading…" : `Download ${originalTypeLabel}`}
-                    </OutlineButton>
-                  ) : null}
-                  {hasWatermarked ? (
-                    <WatermarkedCopyMoreMenu
-                      disabled={isProcessing}
-                      onReplace={requestWatermark}
-                      onDeleteWatermarked={() => onDeleteWatermarked(image)}
-                    />
-                  ) : null}
-                </div>
-              ) : undefined
-            }
-          />
-        </div>
-      </div>
-
-      <div className={styles.dashOriginalRow}>
-        <button
-          type="button"
-          className={styles.dashOriginalThumb}
-          style={origThumbStyle}
-          onClick={openWatermarkedViewer}
-          disabled={!hasWatermarked}
-          aria-label={`View watermarked ${image.filename}`}
-        >
-          <OriginalSlotThumb
-            imageId={image.id}
-            filename={image.filename}
-            contentType={image.content_type}
-            hasOriginal={Boolean(image.original_url)}
-            conversionRevision={conversionRevision}
-            imgStyle={imgStyle}
-            onImgLoad={origSize.onImgLoad}
-          />
-        </button>
-        <div className={styles.dashOriginalMeta}>
-          <div className={styles.dashOriginalLabelRow}>
-            <h4 className={styles.dashAlignedHeading}>Original</h4>
-            <span className={styles.dashStatus}>{originalStatus}</span>
-          </div>
-        </div>
       </div>
 
       {viewerOpen && hasWatermarked ? (
@@ -618,6 +654,24 @@ export function DashboardImageCard({
           displayFilter={displayFilter}
         />
       ) : null}
+
+      <OriginalPreviewLightbox
+        open={originalOpen && hasOriginal}
+        onClose={() => setOriginalOpen(false)}
+        title={`Original preview — ${image.filename}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={originalLightboxSrc}
+          alt={`${image.filename} — Original`}
+          className={styles.dashLightboxImg}
+          style={imgStyle}
+          onError={() => {
+            const fallback = imageOriginalDownloadUrl(image.id);
+            setOriginalLightboxSrc((prev) => (prev === fallback ? prev : fallback));
+          }}
+        />
+      </OriginalPreviewLightbox>
     </article>
   );
 }
