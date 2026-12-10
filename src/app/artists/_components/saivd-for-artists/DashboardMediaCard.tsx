@@ -294,6 +294,8 @@ export type DashboardImageCardProps = {
   image: ImageRecord;
   detailLine: string;
   onRefresh: () => void;
+  /** Fired when Create/Refresh watermark is clicked (session wait tracking). */
+  onWatermarkRequested?: () => void;
   onDelete: (id: string) => Promise<void>;
   onDeleteWatermarked: (image: ImageRecord) => void;
   displayFilter?: string;
@@ -305,6 +307,7 @@ export function DashboardImageCard({
   image,
   detailLine,
   onRefresh,
+  onWatermarkRequested,
   onDelete,
   onDeleteWatermarked,
   displayFilter,
@@ -319,6 +322,11 @@ export function DashboardImageCard({
     handleDownloadEnvelope,
     handleDelete,
   } = useImageCardActions(image, onDelete, onRefresh);
+
+  const requestWatermark = () => {
+    onWatermarkRequested?.();
+    void handleCreateWatermark();
+  };
   const { toast } = useToast();
   const [downloadingOriginal, setDownloadingOriginal] = useState(false);
 
@@ -448,7 +456,7 @@ export function DashboardImageCard({
                 <OutlineButton onClick={() => void handleDownloadEnvelope("watermarked")}>
                   Download .saivd
                 </OutlineButton>
-                <OutlineButton onClick={() => void handleCreateWatermark()} disabled={isProcessing}>
+                <OutlineButton onClick={requestWatermark} disabled={isProcessing}>
                   Refresh watermark
                 </OutlineButton>
                 <OutlineButton onClick={() => onDeleteWatermarked(image)} danger>
@@ -457,7 +465,7 @@ export function DashboardImageCard({
               </>
             ) : (
               <OutlineButton
-                onClick={() => void handleCreateWatermark()}
+                onClick={requestWatermark}
                 disabled={isProcessing || !image.original_url}
               >
                 {isWatermarking ? "Creating…" : "Create watermark"}

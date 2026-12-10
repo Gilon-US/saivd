@@ -3,7 +3,7 @@
 // Artist dashboard: own media cards via shared hooks (useVideos / useVideoActions /
 // useImages / useImageCardActions). Library header + client-side filter/sort.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "../pilot.module.css";
 import { content } from "../content";
 import { Shell, Eyebrow, cx } from "../ui";
@@ -12,10 +12,10 @@ import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { LibraryFilterPanel } from "../LibraryFilterPanel";
 import { UploadModal } from "@/components/video/UploadModal";
 import { useVideos } from "@/hooks/useVideos";
-import { useImages } from "@/hooks/useImages";
+import { useImages, type ImageRecord } from "@/hooks/useImages";
 import { useToast } from "@/hooks/useToast";
 import { useProfile } from "@/contexts/ProfileContext";
-import { LayoutGridIcon, LayoutListIcon, RefreshCwIcon, SearchIcon, XIcon } from "lucide-react";
+import { LayoutGridIcon, LayoutListIcon, SearchIcon, XIcon } from "lucide-react";
 import type { MediaUploadResult } from "@/components/media/MediaUploader";
 import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
 import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
@@ -31,6 +31,7 @@ import {
   collectFileTypeLabels,
   fileTypeLabel,
   filterLibraryItems,
+  hasWatermarkedCopy,
   libraryFiltersActive,
   recordsHaveDuration,
   type PanelFilters,
@@ -44,6 +45,9 @@ import {
 
 type MediaTab = "videos" | "images";
 
+const IMAGE_WATERMARK_POLL_MS = 3000;
+const IMAGE_WATERMARK_POLL_MAX_MS = 120_000;
+
 /** Extra fields present on /api/videos payloads (select *) but not on the Video type. */
 type VideoApiExtras = {
   filesize?: number | null;
@@ -52,6 +56,26 @@ type VideoApiExtras = {
 };
 
 type VideoWithExtras = ReturnType<typeof useVideos>["videos"][number] & VideoApiExtras;
+
+/**
+ * Record-level "waiting for watermark": in-flight status with no processed copy yet.
+ * Steady `uploaded` without a watermark is NOT waiting unless the id is session-tracked.
+ */
+function imageRecordWaiting(image: ImageRecord): boolean {
+  if (hasWatermarkedCopy(image) || image.processed_url) return false;
+  return image.status === "processing" || image.status === "pending";
+}
+
+function imageWaitingForWatermark(
+  image: ImageRecord,
+  sessionPendingIds: ReadonlySet<string>,
+): boolean {
+  if (hasWatermarkedCopy(image) || image.processed_url) return false;
+  if (image.status === "failed") return false;
+  if (imageRecordWaiting(image)) return true;
+  // Upload or Create/Refresh watermark started this session; list may still show old status.
+  return sessionPendingIds.has(image.id);
+}
 
 export default function DashboardScreen() {
   const c = content.dashboard;
@@ -64,6 +88,10 @@ export default function DashboardScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState<SortOption>("newest");
   const [viewMode, setViewMode] = useState<LibraryViewMode>("compact");
+  /** Image ids awaiting a watermark this session (upload or Create/Refresh watermark). */
+  const [sessionWatermarkPendingIds, setSessionWatermarkPendingIds] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   useEffect(() => {
     setViewMode(readLibraryViewMode());
@@ -72,6 +100,15 @@ export default function DashboardScreen() {
   const setAndStoreViewMode = (mode: LibraryViewMode) => {
     setViewMode(mode);
     writeLibraryViewMode(mode);
+  };
+
+  const markImagesWatermarkPending = (ids: string[]) => {
+    if (ids.length === 0) return;
+    setSessionWatermarkPendingIds((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) next.add(id);
+      return next;
+    });
   };
 
   const displayName = profile?.display_name?.trim() || "";
@@ -83,6 +120,7 @@ export default function DashboardScreen() {
     isLoading: imagesLoading,
     error: imagesError,
     refresh: refreshImages,
+    refreshSilently: refreshImagesSilently,
     deleteImage,
   } = useImages();
 
@@ -196,13 +234,79 @@ export default function DashboardScreen() {
     ]),
   );
 
+  const anyImageWaiting = useMemo(
+    () => images.some((image) => imageWaitingForWatermark(image, sessionWatermarkPendingIds)),
+    [images, sessionWatermarkPendingIds],
+  );
+  const imagePollDeadlineRef = useRef<number | null>(null);
+
+  // Drop session pending once the list shows a processed copy or a terminal failure.
+  useEffect(() => {
+    setSessionWatermarkPendingIds((prev) => {
+      if (prev.size === 0) return prev;
+      const next = new Set(prev);
+      let changed = false;
+      for (const id of prev) {
+        const image = images.find((row) => row.id === id);
+        if (!image || hasWatermarkedCopy(image) || image.processed_url || image.status === "failed") {
+          next.delete(id);
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [images]);
+
+  // Silent list poll while any image is waiting for its watermark (max 2 minutes per wait spell).
+  useEffect(() => {
+    if (!anyImageWaiting) {
+      imagePollDeadlineRef.current = null;
+      return;
+    }
+    if (imagePollDeadlineRef.current == null) {
+      imagePollDeadlineRef.current = Date.now() + IMAGE_WATERMARK_POLL_MAX_MS;
+    }
+    const deadline = imagePollDeadlineRef.current;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return;
+
+    const intervalId = window.setInterval(() => {
+      if (Date.now() >= deadline) {
+        window.clearInterval(intervalId);
+        return;
+      }
+      refreshImagesSilently();
+    }, IMAGE_WATERMARK_POLL_MS);
+    const stopId = window.setTimeout(() => {
+      window.clearInterval(intervalId);
+      setSessionWatermarkPendingIds(new Set());
+    }, remaining);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(stopId);
+    };
+  }, [anyImageWaiting, refreshImagesSilently]);
+
+  // Refetch the active library tab when the browser tab regains focus.
+  useEffect(() => {
+    const refreshActiveTab = () => {
+      if (tab === "videos") refreshSilently();
+      else refreshImagesSilently();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refreshActiveTab();
+    };
+    window.addEventListener("focus", refreshActiveTab);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", refreshActiveTab);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [tab, refreshSilently, refreshImagesSilently]);
+
   const openUpload = () => setIsUploadModalOpen(true);
   const closeUpload = () => setIsUploadModalOpen(false);
-
-  const handleRefresh = () => {
-    if (tab === "videos") refresh();
-    else refreshImages();
-  };
 
   const clearPanelFilters = () => setPanel(EMPTY_PANEL_FILTERS);
 
@@ -225,13 +329,13 @@ export default function DashboardScreen() {
     setTimeout(() => refresh(), 1000);
   };
 
-  const handleImageBatchComplete = (_result: ImageBatchUploadResult) => {
+  const handleImageBatchComplete = (result: ImageBatchUploadResult) => {
     setTab("images");
-    setTimeout(() => refreshImages(), 800);
+    markImagesWatermarkPending(result.succeeded.map((row) => row.id));
+    setTimeout(() => refreshImagesSilently(), 800);
   };
 
-  const isRefreshing = tab === "videos" ? videosLoading : imagesLoading;
-  const mediaKey = `${tab}-${activeFiltered.length}-${isRefreshing}-${query}-${sort}-${JSON.stringify(panel)}`;
+  const mediaKey = `${tab}-${activeFiltered.length}-${tab === "videos" ? videosLoading : imagesLoading}-${query}-${sort}-${JSON.stringify(panel)}`;
 
   const showFilteredEmpty =
     filtersOn && activeFiltered.length === 0 && !(tab === "videos" ? videosLoading : imagesLoading);
@@ -250,15 +354,6 @@ export default function DashboardScreen() {
                 {videosLoading ? "…" : videos.length} clips registered ·{" "}
                 {imagesLoading ? "…" : images.length} images
               </p>
-              <button
-                type="button"
-                className={styles.textButton}
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-              >
-                <RefreshCwIcon className="h-4 w-4" aria-hidden="true" />
-                Refresh
-              </button>
             </div>
           </div>
 
@@ -422,6 +517,7 @@ export default function DashboardScreen() {
                   compactMetaById={imageCompactMetaById}
                   viewMode={viewMode}
                   onRefresh={refreshImages}
+                  onWatermarkRequested={markImagesWatermarkPending}
                   onOpenUploadModal={openUpload}
                   onDelete={async (id) => {
                     await deleteImage(id);
