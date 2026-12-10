@@ -1,20 +1,21 @@
 "use client";
 
 // Artist dashboard: own media cards via shared hooks (useVideos / useVideoActions /
-// useImages / useImageCardActions). No VideoGrid/ImageGrid DOM relocation.
+// useImages / useImageCardActions). Library header + client-side filter/sort.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import styles from "../pilot.module.css";
 import { content } from "../content";
 import { Shell, Eyebrow, cx } from "../ui";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
+import { LibraryFilterPanel } from "../LibraryFilterPanel";
 import { UploadModal } from "@/components/video/UploadModal";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages } from "@/hooks/useImages";
 import { useToast } from "@/hooks/useToast";
 import { useProfile } from "@/contexts/ProfileContext";
-import { RefreshCwIcon } from "lucide-react";
+import { RefreshCwIcon, SearchIcon, XIcon } from "lucide-react";
 import type { MediaUploadResult } from "@/components/media/MediaUploader";
 import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
 import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
@@ -25,6 +26,15 @@ import {
   formatUploadDate,
   joinDetailParts,
 } from "../dashMediaMeta";
+import {
+  EMPTY_PANEL_FILTERS,
+  collectFileTypeLabels,
+  filterLibraryItems,
+  libraryFiltersActive,
+  recordsHaveDuration,
+  type PanelFilters,
+  type SortOption,
+} from "../dashLibraryUtils";
 
 type MediaTab = "videos" | "images";
 
@@ -35,12 +45,19 @@ type VideoApiExtras = {
   duration?: number | null;
 };
 
+type VideoWithExtras = ReturnType<typeof useVideos>["videos"][number] & VideoApiExtras;
+
 export default function DashboardScreen() {
   const c = content.dashboard;
   const { toast } = useToast();
   const { profile } = useProfile();
   const [tab, setTab] = useState<MediaTab>("videos");
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [panel, setPanel] = useState<PanelFilters>(EMPTY_PANEL_FILTERS);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [sort, setSort] = useState<SortOption>("newest");
+
   const displayName = profile?.display_name?.trim() || "";
   const eyebrowLabel = displayName ? `${displayName} Dashboard` : "Dashboard";
 
@@ -53,16 +70,72 @@ export default function DashboardScreen() {
     deleteImage,
   } = useImages();
 
+  const videosWithExtras = videos as VideoWithExtras[];
+  const showLengthFilter = tab === "videos" && recordsHaveDuration(videosWithExtras);
+
+  const videoTypeOptions = useMemo(
+    () =>
+      collectFileTypeLabels(
+        videosWithExtras.map((v) => ({ filename: v.filename, content_type: v.content_type })),
+      ),
+    [videosWithExtras],
+  );
+
+  const imageTypeOptions = useMemo(
+    () =>
+      collectFileTypeLabels(
+        images.map((img) => ({ filename: img.filename, content_type: img.content_type })),
+      ),
+    [images],
+  );
+
+  const fileTypeOptions = tab === "videos" ? videoTypeOptions : imageTypeOptions;
+
+  const filtersOn = libraryFiltersActive({ query, panel, sort });
+
+  const filteredVideos = useMemo(
+    () =>
+      filterLibraryItems(videosWithExtras, {
+        query,
+        panel: {
+          ...panel,
+          // Length only applies on Videos; ignore if group hidden.
+          lengthBuckets: showLengthFilter ? panel.lengthBuckets : [],
+        },
+        sort,
+        getDate: (v) => v.upload_date,
+        getContentType: (v) => v.content_type,
+        getBytes: (v) => v.filesize,
+        getDurationSeconds: (v) => v.duration,
+      }),
+    [videosWithExtras, query, panel, sort, showLengthFilter],
+  );
+
+  const filteredImages = useMemo(
+    () =>
+      filterLibraryItems(images, {
+        query,
+        panel: { ...panel, lengthBuckets: [] },
+        sort,
+        getDate: (img) => img.created_at,
+        getContentType: (img) => img.content_type,
+        getBytes: (img) => img.file_size,
+      }),
+    [images, query, panel, sort],
+  );
+
+  const activeFiltered = tab === "videos" ? filteredVideos : filteredImages;
+  const activeTotal = tab === "videos" ? videos.length : images.length;
+
   const videoDetailsById = Object.fromEntries(
-    videos.map((video) => {
-      const extras = video as typeof video & VideoApiExtras;
+    videosWithExtras.map((video) => {
       const uploaded = formatUploadDate(video.upload_date);
       return [
         video.id,
         joinDetailParts([
-          formatDurationSeconds(extras.duration),
-          formatBytes(extras.filesize),
-          formatContentType(extras.content_type),
+          formatDurationSeconds(video.duration),
+          formatBytes(video.filesize),
+          formatContentType(video.content_type),
           uploaded ? `Uploaded ${uploaded}` : null,
         ]),
       ];
@@ -93,6 +166,15 @@ export default function DashboardScreen() {
     else refreshImages();
   };
 
+  const clearPanelFilters = () => setPanel(EMPTY_PANEL_FILTERS);
+
+  const clearAllFilters = () => {
+    setQuery("");
+    setPanel(EMPTY_PANEL_FILTERS);
+    setSort("newest");
+    setFilterOpen(false);
+  };
+
   const handleUploadComplete = (result: MediaUploadResult) => {
     if (result.kind !== "video") return;
     setTab("videos");
@@ -111,38 +193,103 @@ export default function DashboardScreen() {
   };
 
   const isRefreshing = tab === "videos" ? videosLoading : imagesLoading;
-  const mediaKey = tab === "videos" ? `v-${videos.length}-${videosLoading}` : `i-${images.length}-${imagesLoading}`;
+  const mediaKey = `${tab}-${activeFiltered.length}-${isRefreshing}-${query}-${sort}-${JSON.stringify(panel)}`;
+
+  const showFilteredEmpty =
+    filtersOn && activeFiltered.length === 0 && !(tab === "videos" ? videosLoading : imagesLoading);
 
   return (
     <Shell active="dashboard" showMockBanner={false}>
       <section className={styles.section}>
         <div className={cx(styles.container, styles.stack)} style={{ gap: 32 }}>
-          <div className={styles.dashHead}>
-            <div className={styles.stack} style={{ gap: 14 }}>
+          <div className={styles.libHead}>
+            <div className={styles.libHeadMain}>
               <Eyebrow>{eyebrowLabel}</Eyebrow>
               <h1 className={styles.h1}>{c.title}</h1>
             </div>
-            <button
-              type="button"
-              className={styles.textButton}
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-            >
-              <RefreshCwIcon className="h-4 w-4" aria-hidden="true" />
-              Refresh
-            </button>
+            <div className={styles.libHeadSide}>
+              <p className={styles.libCounts} aria-live="polite">
+                {videosLoading ? "…" : videos.length} clips registered ·{" "}
+                {imagesLoading ? "…" : images.length} images
+              </p>
+              <button
+                type="button"
+                className={styles.textButton}
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+              >
+                <RefreshCwIcon className="h-4 w-4" aria-hidden="true" />
+                Refresh
+              </button>
+            </div>
           </div>
 
-          <div className={styles.stats}>
-            <div className={styles.stat}>
-              <span className={styles.statNum}>{videosLoading ? "…" : videos.length}</span>
-              <span className={cx(styles.small, styles.muted)}>{c.statClips}</span>
+          <div className={styles.libToolbar} role="group" aria-label="Library filters">
+            <div className={styles.libToolbarLeft}>
+              <label className={styles.libField}>
+                <span className={styles.libFieldLabel}>Sort</span>
+                <select
+                  className={styles.libSelect}
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value as SortOption)}
+                  aria-label="Sort"
+                >
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="name_asc">Name A to Z</option>
+                  <option value="name_desc">Name Z to A</option>
+                </select>
+              </label>
+              <div className={styles.libField}>
+                <span className={styles.libFieldLabel}>Filter</span>
+                <LibraryFilterPanel
+                  open={filterOpen}
+                  onOpenChange={setFilterOpen}
+                  panel={panel}
+                  onChange={setPanel}
+                  onClear={clearPanelFilters}
+                  fileTypeOptions={fileTypeOptions}
+                  showLength={showLengthFilter}
+                />
+              </div>
             </div>
-            <div className={styles.stat}>
-              <span className={styles.statNum}>{imagesLoading ? "…" : images.length}</span>
-              <span className={cx(styles.small, styles.muted)}>Images</span>
+            <div className={styles.libToolbarRight}>
+              <label className={styles.libSearch} htmlFor="library-search">
+                <SearchIcon className={styles.libSearchIcon} aria-hidden="true" />
+                <span className={styles.visuallyHidden}>Search your registered work</span>
+                <input
+                  id="library-search"
+                  type="search"
+                  className={styles.libSearchInput}
+                  placeholder="Search your registered work"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  autoComplete="off"
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    className={styles.libSearchClear}
+                    onClick={() => setQuery("")}
+                    aria-label="Clear search"
+                  >
+                    <XIcon className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </label>
             </div>
           </div>
+
+          {filtersOn ? (
+            <div className={styles.libShowing}>
+              <span>
+                Showing {activeFiltered.length} of {activeTotal}
+              </span>
+              <button type="button" className={styles.libClearAll} onClick={clearAllFilters}>
+                Clear all
+              </button>
+            </div>
+          ) : null}
 
           <div className={styles.tabs} role="tablist" aria-label="Media">
             <button
@@ -152,26 +299,36 @@ export default function DashboardScreen() {
               className={cx(styles.tab, tab === "videos" && styles.tabOn)}
               onClick={() => setTab("videos")}
             >
-              Videos
-              <span className={styles.tabCount}>{videos.length}</span>
+              Videos ({filteredVideos.length})
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={tab === "images"}
               className={cx(styles.tab, tab === "images" && styles.tabOn)}
-              onClick={() => setTab("images")}
+              onClick={() => {
+                setTab("images");
+                setPanel((prev) =>
+                  prev.lengthBuckets.length ? { ...prev, lengthBuckets: [] } : prev,
+                );
+              }}
             >
-              Images
-              <span className={styles.tabCount}>{images.length}</span>
+              Images ({filteredImages.length})
             </button>
           </div>
 
           <BrokenOriginalPreviewFallback watchKey={mediaKey}>
             <div className={styles.dashMedia}>
-              {tab === "videos" ? (
+              {showFilteredEmpty ? (
+                <div className={styles.libEmpty}>
+                  <p className={styles.p}>No registered work matches.</p>
+                  <button type="button" className={styles.libClearAll} onClick={clearAllFilters}>
+                    Clear filters
+                  </button>
+                </div>
+              ) : tab === "videos" ? (
                 <DashboardVideoGrid
-                  videos={videos}
+                  videos={filteredVideos}
                   isLoading={videosLoading}
                   error={videosError}
                   detailsById={videoDetailsById}
@@ -181,7 +338,7 @@ export default function DashboardScreen() {
                 />
               ) : (
                 <DashboardImageGrid
-                  images={images}
+                  images={filteredImages}
                   isLoading={imagesLoading}
                   error={imagesError}
                   detailsById={imageDetailsById}

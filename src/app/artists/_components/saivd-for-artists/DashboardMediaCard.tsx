@@ -5,6 +5,8 @@ import styles from "./pilot.module.css";
 import { MediaSharePanel } from "./MediaSharePanel";
 import { DashboardImageViewer } from "./DashboardImageViewer";
 import { OriginalSlotThumb } from "./OriginalSlotThumb";
+import { formatDurationSeconds } from "./dashMediaMeta";
+import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
@@ -23,6 +25,8 @@ import type { ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import { TrashIcon } from "lucide-react";
+
+type VideoWithDuration = Video & { duration?: number | null };
 
 function useMatchShareHeight(enabled: boolean) {
   const thumbRef = useRef<HTMLButtonElement>(null);
@@ -132,7 +136,8 @@ export function DashboardVideoCard({
   onDeleteWatermarked,
   onDelete,
 }: DashboardVideoCardProps) {
-  const hasWatermarked = video.status === "processed" && Boolean(video.processed_url);
+  const hasWatermarked = hasWatermarkedCopy(video);
+  const durationLabel = formatDurationSeconds((video as VideoWithDuration).duration);
   const normalizing =
     video.normalization_status === "pending" || video.normalization_status === "normalizing";
   const { thumbRef, shareInnerRef, shareHeight, shareTaller, shareOverflowPx } =
@@ -212,6 +217,11 @@ export function DashboardVideoCard({
                 {normalizing ? "Preparing…" : "No watermarked copy yet"}
               </span>
             )}
+            {durationLabel ? (
+              <span className={styles.dashDurationBadge} aria-label={`Duration ${durationLabel}`}>
+                {durationLabel}
+              </span>
+            ) : null}
           </button>
           <div className={styles.dashThumbActions}>
             {hasWatermarked ? (
@@ -306,7 +316,7 @@ export function DashboardImageCard({
     handleDelete,
   } = useImageCardActions(image, onDelete, onRefresh);
 
-  const hasWatermarked = image.status === "processed" && Boolean(image.processed_url) && !isWatermarking;
+  const hasWatermarked = hasWatermarkedCopy(image) && !isWatermarking;
   const { thumbRef, shareInnerRef, shareHeight, shareTaller, shareOverflowPx } =
     useMatchShareHeight(true);
   const [viewerOpen, setViewerOpen] = useState(false);
