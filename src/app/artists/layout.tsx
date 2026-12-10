@@ -3,6 +3,7 @@
 import {ReactNode} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
+import {UploadIcon} from "lucide-react";
 import {LogoutButton} from "@/components/auth/LogoutButton";
 import {ProfileProvider, useProfile} from "@/contexts/ProfileContext";
 import {useAuth} from "@/contexts/AuthContext";
@@ -67,7 +68,8 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
               <Link href="/artists/dashboard" className={navLinkClass(pathname, "/artists/dashboard")}>
                 {c.dashboard}
               </Link>
-              <Link href="/artists/upload" className={navLinkClass(pathname, "/artists/upload")}>
+              <Link href="/artists/upload" className={styles.navUploadBtn}>
+                <UploadIcon className="h-4 w-4" aria-hidden="true" />
                 Upload
               </Link>
               <Link href="/artists/profile" className={navLinkClass(pathname, "/artists/profile")}>
