@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { content, fill } from "./content";
-import { Lockup, Mark, Stamp } from "./Logo";
+import { Mark, Stamp } from "./Logo";
 import { routes, formatDate, formatTime } from "./helpers";
 import { getArtist, type Artist, type Work } from "./mock-data";
 
@@ -20,31 +20,13 @@ export function cx(...names: (string | false | undefined | null)[]): string {
 
 type NavKey = "discover" | "dashboard" | "register" | undefined;
 
-export function Shell({ active, children }: { active?: NavKey; children: ReactNode }) {
-  const c = content.nav;
+// Header lives in src/app/artists/layout.tsx so every /artists page shares one nav.
+// Shell keeps the lime mockup banner (sample-data pages only) plus page chrome.
+export function Shell({ active: _active, children }: { active?: NavKey; children: ReactNode }) {
   return (
     <div className={styles.root}>
       <link rel="stylesheet" href={FONTS} />
       {content.showMockBanner && <div className={styles.mockBanner}>{content.mockBanner}</div>}
-      <header className={styles.nav}>
-        <nav className={styles.navInner} aria-label="Artists">
-          <a href={routes.discover} className={styles.navHome} aria-label={c.homeLabel}>
-            <Lockup height={28} label="Saivd" />
-            <span className={styles.navTag}>Artists</span>
-          </a>
-          <div className={styles.navLinks}>
-            <a href={routes.discover} className={cx(styles.navLink, active === "discover" && styles.navLinkOn)} aria-current={active === "discover" ? "page" : undefined}>
-              {c.discover}
-            </a>
-            <a href={routes.dashboard} className={cx(styles.navLink, active === "dashboard" && styles.navLinkOn)} aria-current={active === "dashboard" ? "page" : undefined}>
-              {c.dashboard}
-            </a>
-            <a href={routes.register} className={cx(styles.btn, styles.btnGhost)} aria-current={active === "register" ? "page" : undefined}>
-              {c.register}
-            </a>
-          </div>
-        </nav>
-      </header>
       <main className={styles.main}>{children}</main>
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
