@@ -185,16 +185,13 @@ export function DashboardVideoCard({
         }
       />
 
-      <div className={styles.dashLabelRow}>
-        <div className={styles.dashLabelCell}>
+      <div className={styles.dashWmShare}>
+        <div className={`${styles.dashLabelCell} ${styles.dashWmLabel}`}>
           <h4 className={styles.dashAlignedHeading}>Watermarked</h4>
         </div>
-        <div className={styles.dashLabelCell}>
+        <div className={`${styles.dashLabelCell} ${styles.dashShareLabel}`}>
           <h4 className={styles.dashAlignedHeading}>Share</h4>
         </div>
-      </div>
-
-      <div className={styles.dashMediaRow}>
         <div className={styles.dashWmCol}>
           <button
             type="button"
@@ -402,17 +399,14 @@ export function DashboardImageCard({
         }
       />
 
-      <div className={styles.dashLabelRow}>
-        <div className={styles.dashLabelCell}>
+      <div className={styles.dashWmShare}>
+        <div className={`${styles.dashLabelCell} ${styles.dashWmLabel}`}>
           <h4 className={styles.dashAlignedHeading}>Watermarked</h4>
           {watermarkedStatus ? <span className={styles.dashStatus}>{watermarkedStatus}</span> : null}
         </div>
-        <div className={styles.dashLabelCell}>
+        <div className={`${styles.dashLabelCell} ${styles.dashShareLabel}`}>
           <h4 className={styles.dashAlignedHeading}>Share</h4>
         </div>
-      </div>
-
-      <div className={styles.dashMediaRow}>
         <div className={styles.dashWmCol}>
           <button
             type="button"

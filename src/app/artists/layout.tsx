@@ -1,9 +1,9 @@
 "use client";
 
-import {ReactNode} from "react";
+import {ReactNode, useEffect, useId, useRef, useState} from "react";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {UploadIcon} from "lucide-react";
+import {MenuIcon, UploadIcon, XIcon} from "lucide-react";
 import {LogoutButton} from "@/components/auth/LogoutButton";
 import {ProfileProvider, useProfile} from "@/contexts/ProfileContext";
 import {useAuth} from "@/contexts/AuthContext";
@@ -53,6 +53,37 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
   const isArtistAdmin = isArtistAdminProfile(profile, user?.email);
   const c = content.nav;
   const mainPad = usesPilotContainer(pathname) ? "flex-1" : "flex-1 p-6";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuId = useId();
+  const menuWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    const onPointer = (e: MouseEvent | TouchEvent) => {
+      const el = menuWrapRef.current;
+      if (el && e.target instanceof Node && !el.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("touchstart", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("touchstart", onPointer);
+    };
+  }, [menuOpen]);
+
+  const accountName = profile?.display_name ?? user?.email ?? "";
+  const accountEmail = profile?.display_name ? (profile.email ?? user?.email) : null;
 
   return (
     <div className="min-h-screen bg-blue-100 dark:bg-gray-900" data-segment="artists">
@@ -64,7 +95,8 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
               <Lockup height={28} label="Saivd" />
               <span className={styles.navTag}>Artists</span>
             </Link>
-            <div className={styles.navLinks}>
+
+            <div className={styles.navLinksDesktop}>
               <Link href="/artists/dashboard" className={navLinkClass(pathname, "/artists/dashboard")}>
                 {c.dashboard}
               </Link>
@@ -87,10 +119,8 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
               )}
               <div className={styles.navAccount}>
                 <div className={styles.navAccountText}>
-                  <span className={styles.navAccountName}>{profile?.display_name ?? user?.email ?? ""}</span>
-                  {profile?.display_name && (
-                    <span className={styles.navAccountEmail}>{profile.email ?? user?.email}</span>
-                  )}
+                  <span className={styles.navAccountName}>{accountName}</span>
+                  {accountEmail ? <span className={styles.navAccountEmail}>{accountEmail}</span> : null}
                 </div>
                 <LogoutButton
                   variant="ghost"
@@ -99,6 +129,73 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
                   className={styles.navLogout}
                 />
               </div>
+            </div>
+
+            <div className={styles.navMobileActions} ref={menuWrapRef}>
+              <Link href="/artists/upload" className={styles.navUploadBtn} aria-label="Upload">
+                <UploadIcon className="h-4 w-4" aria-hidden="true" />
+                <span className={styles.navUploadLabel}>Upload</span>
+              </Link>
+              <button
+                type="button"
+                className={styles.navMenuBtn}
+                aria-expanded={menuOpen}
+                aria-controls={menuId}
+                aria-label={menuOpen ? "Close menu" : "Open menu"}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                {menuOpen ? <XIcon className="h-5 w-5" aria-hidden="true" /> : <MenuIcon className="h-5 w-5" aria-hidden="true" />}
+              </button>
+              {menuOpen ? (
+                <div id={menuId} className={styles.navMobileMenu} role="menu">
+                  <Link
+                    href="/artists/dashboard"
+                    className={navLinkClass(pathname, "/artists/dashboard")}
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    {c.dashboard}
+                  </Link>
+                  <Link
+                    href="/artists/profile"
+                    className={navLinkClass(pathname, "/artists/profile")}
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Profile
+                  </Link>
+                  {isArtistAdmin ? (
+                    <Link
+                      href="/artists/settings"
+                      className={navLinkClass(pathname, "/artists/settings")}
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Settings
+                    </Link>
+                  ) : null}
+                  {isArtistAdmin ? (
+                    <Link
+                      href="/artists/discover"
+                      className={navLinkClass(pathname, "/artists/discover")}
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      {c.discover}
+                    </Link>
+                  ) : null}
+                  <div className={styles.navMobileMenuAccount}>
+                    {accountName ? <span className={styles.navAccountName}>{accountName}</span> : null}
+                    {accountEmail ? <span className={styles.navAccountEmail}>{accountEmail}</span> : null}
+                    <LogoutButton
+                      variant="ghost"
+                      size="sm"
+                      showIcon={true}
+                      className={styles.navLogout}
+                    />
+                  </div>
+                </div>
+              ) : null}
             </div>
           </nav>
         </header>
