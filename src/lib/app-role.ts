@@ -1,8 +1,8 @@
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
 
-export type AppRole = "user" | "admin" | "superuser" | "artist" | "artist_admin";
+export type AppRole = "user" | "admin" | "superuser" | "artist" | "artist_admin" | "network";
 
-export const APP_ROLES: readonly AppRole[] = ["user", "admin", "superuser", "artist", "artist_admin"];
+export const APP_ROLES: readonly AppRole[] = ["user", "admin", "superuser", "artist", "artist_admin", "network"];
 
 export function isAppRole(value: unknown): value is AppRole {
   return typeof value === "string" && (APP_ROLES as readonly string[]).includes(value);

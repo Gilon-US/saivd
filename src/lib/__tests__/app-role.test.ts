@@ -8,9 +8,10 @@ describe("isStaffRole", () => {
     expect(isStaffRole("artist_admin")).toBe(true);
   });
 
-  it("returns false for user, artist, and unknown", () => {
+  it("returns false for user, artist, network, and unknown", () => {
     expect(isStaffRole("user")).toBe(false);
     expect(isStaffRole("artist")).toBe(false);
+    expect(isStaffRole("network")).toBe(false);
     expect(isStaffRole("")).toBe(false);
     expect(isStaffRole(undefined)).toBe(false);
     expect(isStaffRole(null)).toBe(false);
@@ -25,6 +26,7 @@ describe("uiBasePath", () => {
 
   it("sends everyone else to the creator UI", () => {
     expect(uiBasePath("user")).toBe("/dashboard");
+    expect(uiBasePath("network")).toBe("/dashboard");
     expect(uiBasePath("admin")).toBe("/dashboard");
     expect(uiBasePath("superuser")).toBe("/dashboard");
     expect(uiBasePath(null)).toBe("/dashboard");

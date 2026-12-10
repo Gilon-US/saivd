@@ -34,13 +34,14 @@ interface AdminUserRow {
   role: string;
 }
 
-type CreatableRole = "user" | "artist" | "artist_admin" | "admin";
+type CreatableRole = "user" | "artist" | "artist_admin" | "admin" | "network";
 
 const CREATABLE_ROLES: {value: CreatableRole; label: string}[] = [
   {value: "user", label: "User"},
   {value: "artist", label: "Artist"},
   {value: "artist_admin", label: "Artist Admin"},
   {value: "admin", label: "Admin"},
+  {value: "network", label: "Network"},
 ];
 
 const LIST_PAGE_SIZE = 20;
@@ -209,7 +210,7 @@ export default function SettingsUsersPage() {
     }
   }
 
-  async function handleRoleChange(userId: string, newRole: "admin" | "user" | "artist" | "artist_admin") {
+  async function handleRoleChange(userId: string, newRole: CreatableRole) {
     setBusyId(userId);
     setBusyRole(newRole);
     setRoleError(null);

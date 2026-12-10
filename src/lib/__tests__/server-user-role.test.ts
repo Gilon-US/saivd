@@ -121,6 +121,7 @@ describe("artist_admin role changes", () => {
     expect(getSetUserRoleBlocker({...base, targetRole: "artist", newRole: "user"})).toBeNull();
     expect(getSetUserRoleBlocker({...base, targetRole: "user", newRole: "artist_admin"})).toBeNull();
     expect(getSetUserRoleBlocker({...base, targetRole: "user", newRole: "admin", adminCount: 1})).toBeNull();
+    expect(getSetUserRoleBlocker({...base, targetRole: "user", newRole: "network"})).toBeNull();
   });
 
   it("blocks assigning superuser and changing a superuser", () => {
@@ -195,6 +196,12 @@ describe("artist_admin role changes", () => {
       "only superuser can change roles"
     );
   });
+
+  it("network role cannot change roles", () => {
+    expect(getSetUserRoleBlocker({...base, actorRole: "network", targetRole: "user", newRole: "user"})).toBe(
+      "only superuser can change roles"
+    );
+  });
 });
 
 describe("applyUserRoleChange", () => {
@@ -245,14 +252,14 @@ describe("getPasswordResetBlocker", () => {
   });
 
   it("superuser can reset any other account", () => {
-    for (const targetRole of ["user", "artist", "admin", "artist_admin"]) {
+    for (const targetRole of ["user", "artist", "network", "admin", "artist_admin"]) {
       expect(getPasswordResetBlocker({...staff("superuser"), targetRole, targetEmail: "t@example.com"})).toBeNull();
     }
   });
 
-  it("admin and artist_admin can reset user and artist accounts", () => {
+  it("admin and artist_admin can reset user, artist, and network accounts", () => {
     for (const actor of ["admin", "artist_admin"]) {
-      for (const targetRole of ["user", "artist"]) {
+      for (const targetRole of ["user", "artist", "network"]) {
         expect(getPasswordResetBlocker({...staff(actor), targetRole, targetEmail: "t@example.com"})).toBeNull();
       }
     }

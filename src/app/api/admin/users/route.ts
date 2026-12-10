@@ -15,7 +15,7 @@ function isDuplicateUserError(message: string): boolean {
   );
 }
 
-const CREATABLE_ROLES = ["user", "artist", "artist_admin", "admin"] as const;
+const CREATABLE_ROLES = ["user", "artist", "artist_admin", "admin", "network"] as const;
 type CreatableRole = (typeof CREATABLE_ROLES)[number];
 
 function isCreatableRole(value: unknown): value is CreatableRole {
