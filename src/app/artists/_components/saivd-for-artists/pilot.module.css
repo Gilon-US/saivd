@@ -1081,6 +1081,16 @@ textarea.input {
   width: 64px;
   height: 80px;
   border-radius: var(--radius-md);
+  overflow: hidden;
+  display: block;
+  position: relative;
+  flex-shrink: 0;
+}
+.itemThumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 @media (max-width: 620px) {
   .itemThumb {
