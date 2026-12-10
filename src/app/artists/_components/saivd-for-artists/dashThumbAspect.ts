@@ -18,18 +18,23 @@ export function thumbBoxStyle(
   const ar = w && h ? w / h : null;
 
   if (kind === "watermarked") {
+    // Definite width (not percentage-only) so .dashWmFrame can max-content shrink-wrap
+    // the thumb; maxWidth: 100% still clamps to the grid column on narrow viewports.
     if (ar && w && h) {
       return {
         aspectRatio: `${w} / ${h}`,
-        width: `min(100%, calc(${WM_MAX_HEIGHT}px * ${ar}))`,
+        width: `calc(${WM_MAX_HEIGHT}px * ${ar})`,
+        maxWidth: "100%",
         maxHeight: WM_MAX_HEIGHT,
         height: "auto",
         alignSelf: "flex-start",
       };
     }
+    const fallbackAr = fallbackAspect.replace(/\s+/g, "");
     return {
       aspectRatio: fallbackAspect,
-      width: "100%",
+      width: `calc(${WM_MAX_HEIGHT}px * ${fallbackAr})`,
+      maxWidth: "100%",
       maxHeight: WM_MAX_HEIGHT,
       height: "auto",
       alignSelf: "flex-start",

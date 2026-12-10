@@ -22,9 +22,12 @@ import { CompactCollapseButton, DashboardCompactRow, compactStatusLabel } from "
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import type { LibraryViewMode } from "./libraryViewMode";
 
+/** Compact-row thumb: watermarked when present; otherwise original so the row is not blank. */
 function videoThumbSrc(video: Video): string | null {
+  if (hasWatermarkedCopy(video)) {
+    return video.processed_thumbnail_url || video.preview_thumbnail_data || null;
+  }
   return (
-    video.processed_thumbnail_url ||
     video.preview_thumbnail_data ||
     (video.original_thumbnail_url && !video.original_thumbnail_url.includes("placeholder-video-thumbnail")
       ? video.original_thumbnail_url
