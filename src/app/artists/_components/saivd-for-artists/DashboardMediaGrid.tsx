@@ -148,11 +148,10 @@ export function DashboardVideoGrid({
     );
   }
 
-  const listClass = viewMode === "compact" ? styles.dashRowList : styles.dashCardGrid;
-
+  // Compact and Full share the same responsive gallery grid (4 / 3 / 2 / 1 cols).
   return (
     <>
-      <div className={listClass}>
+      <div className={styles.dashCardGrid}>
         {videos.map((video) => {
           const watermarked = hasWatermarkedCopy(video);
           const expanded = viewMode === "full" || expandedIds.has(video.id);
@@ -331,12 +330,12 @@ export function DashboardImageGrid({
     );
   }
 
-  const listClass = viewMode === "compact" ? styles.dashRowList : styles.dashCardGrid;
   const imgStyle = displayFilter ? { filter: displayFilter } : undefined;
 
+  // Compact and Full share the same responsive gallery grid (4 / 3 / 2 / 1 cols).
   return (
     <>
-      <div className={listClass}>
+      <div className={styles.dashCardGrid}>
         {images.map((image) => {
           const watermarked = hasWatermarkedCopy(image);
           const expanded = viewMode === "full" || expandedIds.has(image.id);
