@@ -241,6 +241,8 @@ type DashboardImageGridProps = {
   compactMetaById: Record<string, string>;
   viewMode: LibraryViewMode;
   onRefresh: () => void;
+  /** Mark image ids as waiting for a watermark started this session (artists-local). */
+  onWatermarkRequested?: (ids: string[]) => void;
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
 };
@@ -253,6 +255,7 @@ export function DashboardImageGrid({
   compactMetaById,
   viewMode,
   onRefresh,
+  onWatermarkRequested,
   onOpenUploadModal,
   onDelete,
 }: DashboardImageGridProps) {
@@ -365,6 +368,9 @@ export function DashboardImageGrid({
               image={image}
               detailLine={detailsById[image.id] || ""}
               onRefresh={onRefresh}
+              onWatermarkRequested={
+                onWatermarkRequested ? () => onWatermarkRequested([image.id]) : undefined
+              }
               onDelete={onDelete}
               onDeleteWatermarked={handleDeleteWatermarkedClick}
               displayFilter={displayFilter}
