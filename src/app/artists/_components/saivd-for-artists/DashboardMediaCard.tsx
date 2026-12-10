@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
 import styles from "./pilot.module.css";
 import { MediaSharePanel } from "./MediaSharePanel";
 import { DashboardImageViewer } from "./DashboardImageViewer";
@@ -8,6 +8,7 @@ import { OriginalSlotThumb } from "./OriginalSlotThumb";
 import { formatDurationSeconds } from "./dashMediaMeta";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import { downloadOriginalImageFile, downloadTypeLabel } from "./dashOriginalDownload";
+import { thumbBoxStyle } from "./dashThumbAspect";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
@@ -30,46 +31,26 @@ import { TrashIcon } from "lucide-react";
 
 type VideoWithDuration = Video & { duration?: number | null };
 
-function useMatchShareHeight(enabled: boolean) {
-  const thumbRef = useRef<HTMLButtonElement>(null);
-  const [shareHeight, setShareHeight] = useState<number | null>(null);
-  const [shareTaller, setShareTaller] = useState(false);
-  const [shareOverflowPx, setShareOverflowPx] = useState(0);
-  const shareInnerRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    if (!enabled) return;
-    const thumb = thumbRef.current;
-    if (!thumb) return;
-
-    const measure = () => {
-      const thumbH = thumb.getBoundingClientRect().height;
-      if (thumbH < 8) return;
-      const contentH = shareInnerRef.current?.scrollHeight ?? 0;
-      const overflow = Math.round(contentH - thumbH);
-      if (overflow > 2) {
-        setShareTaller(true);
-        setShareOverflowPx(overflow);
-        setShareHeight(null);
-        return;
-      }
-      setShareTaller(false);
-      setShareOverflowPx(0);
-      setShareHeight(Math.round(thumbH));
-    };
-
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(thumb);
-    if (shareInnerRef.current) ro.observe(shareInnerRef.current);
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [enabled]);
-
-  return { thumbRef, shareInnerRef, shareHeight, shareTaller, shareOverflowPx };
+/** When the record has no width/height, adopt natural image size after load. */
+function useNaturalSize(recordW: number | null | undefined, recordH: number | null | undefined) {
+  const hasRecord =
+    recordW != null &&
+    recordH != null &&
+    Number.isFinite(recordW) &&
+    Number.isFinite(recordH) &&
+    recordW > 0 &&
+    recordH > 0;
+  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
+  const width = hasRecord ? recordW : natural?.w ?? null;
+  const height = hasRecord ? recordH : natural?.h ?? null;
+  const onImgLoad = (e: SyntheticEvent<HTMLImageElement>) => {
+    if (hasRecord) return;
+    const img = e.currentTarget;
+    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+      setNatural({ w: img.naturalWidth, h: img.naturalHeight });
+    }
+  };
+  return { width, height, onImgLoad };
 }
 
 function CardHead({
@@ -158,8 +139,9 @@ export function DashboardVideoCard({
   const durationLabel = formatDurationSeconds((video as VideoWithDuration).duration);
   const normalizing =
     video.normalization_status === "pending" || video.normalization_status === "normalizing";
-  const { thumbRef, shareInnerRef, shareHeight, shareTaller, shareOverflowPx } =
-    useMatchShareHeight(true);
+  // Video records expose source_display_aspect, not width/height — keep 16:9.
+  const wmThumbStyle = thumbBoxStyle(null, null, "watermarked", "16 / 9");
+  const origThumbStyle = thumbBoxStyle(null, null, "original", "16 / 9");
 
   const originalSrc =
     video.preview_thumbnail_data ||
@@ -216,8 +198,8 @@ export function DashboardVideoCard({
         <div className={styles.dashWmCol}>
           <button
             type="button"
-            ref={thumbRef}
             className={styles.dashWmThumb}
+            style={wmThumbStyle}
             onClick={() => onPlay(video, "watermarked")}
             disabled={!hasWatermarked || isOpening}
             aria-label={`Play watermarked ${video.filename}`}
@@ -260,20 +242,13 @@ export function DashboardVideoCard({
           </div>
         </div>
 
-        <div
-          className={styles.dashShareHost}
-          style={shareHeight && !shareTaller ? { height: shareHeight } : undefined}
-          data-share-taller={shareTaller ? "1" : "0"}
-          data-share-overflow-px={shareOverflowPx || undefined}
-        >
-          <div ref={shareInnerRef} className={styles.dashShareHostInner}>
-            <MediaSharePanel
-              mediaKind="video"
-              mediaId={video.id}
-              filename={video.filename}
-              publicLinksEnabled={hasWatermarked}
-            />
-          </div>
+        <div className={styles.dashShareHost}>
+          <MediaSharePanel
+            mediaKind="video"
+            mediaId={video.id}
+            filename={video.filename}
+            publicLinksEnabled={hasWatermarked}
+          />
         </div>
       </div>
 
@@ -281,6 +256,7 @@ export function DashboardVideoCard({
         <button
           type="button"
           className={styles.dashOriginalThumb}
+          style={origThumbStyle}
           onClick={() => hasWatermarked && onPlay(video, "watermarked")}
           disabled={isOpening || !hasWatermarked}
           aria-label={`Play watermarked ${video.filename}`}
@@ -340,10 +316,12 @@ export function DashboardImageCard({
   const [downloadingOriginal, setDownloadingOriginal] = useState(false);
 
   const hasWatermarked = hasWatermarkedCopy(image) && !isWatermarking;
-  const { thumbRef, shareInnerRef, shareHeight, shareTaller, shareOverflowPx } =
-    useMatchShareHeight(true);
   const [viewerOpen, setViewerOpen] = useState(false);
   const originalTypeLabel = downloadTypeLabel(image.content_type, image.filename);
+  const wmSize = useNaturalSize(image.width, image.height);
+  const origSize = useNaturalSize(image.width, image.height);
+  const wmThumbStyle = thumbBoxStyle(wmSize.width, wmSize.height, "watermarked");
+  const origThumbStyle = thumbBoxStyle(origSize.width, origSize.height, "original");
 
   const imgStyle: CSSProperties | undefined = displayFilter ? { filter: displayFilter } : undefined;
   const watermarkedPreview = imageProcessedVerificationUrl(image.id);
@@ -438,8 +416,8 @@ export function DashboardImageCard({
         <div className={styles.dashWmCol}>
           <button
             type="button"
-            ref={thumbRef}
-            className={`${styles.dashWmThumb} ${styles.dashWmThumbSquare}`}
+            className={styles.dashWmThumb}
+            style={wmThumbStyle}
             onClick={openWatermarkedViewer}
             disabled={!hasWatermarked}
             aria-label={`View watermarked ${image.filename}`}
@@ -451,6 +429,7 @@ export function DashboardImageCard({
                 alt=""
                 className={styles.dashThumbImg}
                 style={imgStyle}
+                onLoad={wmSize.onImgLoad}
               />
             ) : (
               <span className={styles.dashThumbEmpty}>
@@ -482,27 +461,21 @@ export function DashboardImageCard({
           </div>
         </div>
 
-        <div
-          className={styles.dashShareHost}
-          style={shareHeight && !shareTaller ? { height: shareHeight } : undefined}
-          data-share-taller={shareTaller ? "1" : "0"}
-          data-share-overflow-px={shareOverflowPx || undefined}
-        >
-          <div ref={shareInnerRef} className={styles.dashShareHostInner}>
-            <MediaSharePanel
-              mediaKind="image"
-              mediaId={image.id}
-              filename={image.filename}
-              publicLinksEnabled={hasWatermarked}
-            />
-          </div>
+        <div className={styles.dashShareHost}>
+          <MediaSharePanel
+            mediaKind="image"
+            mediaId={image.id}
+            filename={image.filename}
+            publicLinksEnabled={hasWatermarked}
+          />
         </div>
       </div>
 
       <div className={styles.dashOriginalRow}>
         <button
           type="button"
-          className={`${styles.dashOriginalThumb} ${styles.dashOriginalThumbSquare}`}
+          className={styles.dashOriginalThumb}
+          style={origThumbStyle}
           onClick={openWatermarkedViewer}
           disabled={!hasWatermarked}
           aria-label={`View watermarked ${image.filename}`}
@@ -514,6 +487,7 @@ export function DashboardImageCard({
             hasOriginal={Boolean(image.original_url)}
             conversionRevision={conversionRevision}
             imgStyle={imgStyle}
+            onImgLoad={origSize.onImgLoad}
           />
         </button>
         <div className={styles.dashOriginalMeta}>

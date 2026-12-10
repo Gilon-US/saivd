@@ -1470,7 +1470,6 @@ textarea.input {
 .dashOriginalThumb {
   position: relative;
   display: block;
-  width: 100%;
   padding: 0;
   border: none;
   border-radius: var(--radius-md);
@@ -1479,29 +1478,24 @@ textarea.input {
   cursor: pointer;
 }
 .dashWmThumb {
-  aspect-ratio: 16 / 9;
-}
-.dashWmThumbSquare {
-  aspect-ratio: 1 / 1;
+  /* Size/aspect come from inline thumbBoxStyle; defaults for videos without dims. */
+  max-width: 100%;
 }
 .dashOriginalThumb {
-  width: 11.5rem;
-  max-width: 34%;
-  aspect-ratio: 16 / 9;
   flex-shrink: 0;
-}
-.dashOriginalThumbSquare {
-  aspect-ratio: 1 / 1;
 }
 .dashWmThumb:disabled,
 .dashOriginalThumb:disabled {
   cursor: default;
 }
 .dashThumbImg {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: left center;
 }
 .dashThumbEmpty,
 .dashThumbBusy {
@@ -1618,9 +1612,6 @@ textarea.input {
   max-width: 100%;
   align-self: start;
 }
-.dashShareHostInner {
-  height: 100%;
-}
 .dashLightbox {
   position: fixed;
   inset: 0;
@@ -1643,7 +1634,7 @@ textarea.input {
   gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  height: 100%;
+  height: auto;
   padding: 8px 12px;
   border: 1px solid var(--steel-600);
   border-radius: var(--radius-md);
@@ -1654,7 +1645,6 @@ textarea.input {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  flex: 1;
   min-height: 0;
 }
 .dashShareHeading {
