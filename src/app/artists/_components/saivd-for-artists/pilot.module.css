@@ -1052,6 +1052,314 @@ textarea.input {
   gap: 20px;
 }
 
+/* Library header + toolbar (SmugMug-style). */
+.libHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px 32px;
+}
+.libHeadMain {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+.libHeadSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.libCounts {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--mist-400);
+  text-align: right;
+}
+.libSearch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 280px;
+  min-width: 180px;
+  max-width: 320px;
+  width: 100%;
+  margin-left: auto;
+}
+.libSearchIcon {
+  position: absolute;
+  left: 10px;
+  width: 16px;
+  height: 16px;
+  color: var(--mist-400);
+  pointer-events: none;
+}
+.libSearchInput {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 36px 8px 34px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--white);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.3;
+}
+.libSearchInput::placeholder {
+  color: var(--mist-400);
+}
+.libSearchInput:focus {
+  outline: 2px solid var(--mist-200);
+  outline-offset: 1px;
+}
+.libSearchClear {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--mist-200);
+  cursor: pointer;
+}
+.libSearchClear:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.06);
+}
+.libToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.libToolbarLeft,
+.libToolbarRight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.libToolbarRight {
+  margin-left: auto;
+  flex: 1 1 200px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.libField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.libFieldLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mist-400);
+}
+.libSelect {
+  min-height: 36px;
+  min-width: 10.5rem;
+  padding: 6px 10px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-sm);
+  background: var(--deep-steel);
+  color: var(--white);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.libSelect:focus {
+  outline: 2px solid var(--mist-200);
+  outline-offset: 1px;
+}
+.libFilterWrap {
+  position: relative;
+}
+.libFilterBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 6.5rem;
+  padding: 6px 12px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-sm);
+  background: var(--deep-steel);
+  color: var(--white);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.libFilterBtn:focus {
+  outline: 2px solid var(--mist-200);
+  outline-offset: 1px;
+}
+.libFilterPanel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: min(320px, calc(100vw - 32px));
+  max-height: min(70vh, 480px);
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-md);
+  background: var(--deep-steel);
+  color: var(--mist-100);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.libFilterPanelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.libFilterPanelTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--white);
+}
+.libFilterGroup {
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.libFilterGroup:last-child {
+  margin-bottom: 0;
+}
+.libFilterLegend {
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mist-400);
+}
+.libFilterOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.libFilterOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--mist-100);
+  cursor: pointer;
+}
+.libFilterOption input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--steel-500);
+  flex-shrink: 0;
+}
+.libFilterEmpty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mist-400);
+}
+.libShowing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: -12px;
+  font-size: 13px;
+  color: var(--mist-400);
+}
+.libClearAll {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--mist-200);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.libClearAll:hover {
+  color: var(--white);
+}
+.libEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 0;
+}
+.dashDurationBadge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  z-index: 2;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  color: var(--white);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  .libHead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .libHeadSide {
+    align-items: flex-start;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .libCounts {
+    text-align: left;
+  }
+  .libToolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .libToolbarLeft {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .libToolbarRight {
+    margin-left: 0;
+    width: 100%;
+    flex: 1 1 auto;
+    justify-content: stretch;
+  }
+  .libSearch {
+    max-width: none;
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+}
+
 /* Dashboard artists-only media cards (DashboardMediaCard). */
 .dashMedia {
   width: 100%;

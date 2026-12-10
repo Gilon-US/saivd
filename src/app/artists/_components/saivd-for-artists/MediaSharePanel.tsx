@@ -149,7 +149,7 @@ export function MediaSharePanel({
             </button>
           </div>
           {!publicLinksEnabled ? (
-            <p className={styles.dashShareNote}>Available once the watermarked copy is ready.</p>
+            <p className={styles.dashShareNote}>Watermark this first to share it.</p>
           ) : null}
 
           <div className={styles.dashShareSocial} role="group" aria-label="Coming soon">

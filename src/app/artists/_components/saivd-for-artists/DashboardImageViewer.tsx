@@ -15,6 +15,7 @@ import type { ImageRecord } from "@/hooks/useImages";
 import { useImageWatermarkVerification } from "@/hooks/useImageWatermarkVerification";
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import { parseQrOverlayPosition } from "@/lib/presentation-qr/position";
+import { hasWatermarkedCopy } from "./dashLibraryUtils";
 
 type DashboardImageViewerProps = {
   image: ImageRecord;
@@ -29,7 +30,7 @@ export function DashboardImageViewer({
 }: DashboardImageViewerProps) {
   const { profile } = useProfile();
   const qrOverlayPosition = parseQrOverlayPosition(profile?.qr_overlay_position);
-  const watermarkedReady = image.status === "processed" && Boolean(image.processed_url);
+  const watermarkedReady = hasWatermarkedCopy(image);
   const url = watermarkedReady ? imageProcessedVerificationUrl(image.id) : null;
   const imgStyle = displayFilter ? { filter: displayFilter } : undefined;
 
