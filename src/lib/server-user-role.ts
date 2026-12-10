@@ -45,10 +45,10 @@ export function getSetUserRoleBlocker(input: {
   return null;
 }
 
-const STAFF_ASSIGNABLE_ROLES = ["user", "artist", "artist_admin", "admin"] as const;
+const STAFF_ASSIGNABLE_ROLES = ["user", "artist", "artist_admin", "admin", "network"] as const;
 
 /**
- * Admin and artist_admin may set User, Artist, Artist Admin, or Admin.
+ * Admin and artist_admin may set User, Artist, Artist Admin, Admin, or Network.
  * Cannot change their own role, a superuser, or the bootstrap account.
  */
 export function getStaffRoleBlocker(input: {
@@ -80,7 +80,7 @@ export function getStaffRoleBlocker(input: {
 /**
  * Who may set another account's password.
  * Superuser (or bootstrap email): anyone except the bootstrap account.
- * Admin / artist_admin: only non-staff accounts (user, artist).
+ * Admin / artist_admin: only non-staff accounts (user, artist, network).
  */
 export function getPasswordResetBlocker(input: {
   actorRole: string | null | undefined;
