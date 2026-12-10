@@ -15,7 +15,8 @@ import { useVideos } from "@/hooks/useVideos";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
 import { useToast } from "@/hooks/useToast";
 import { useProfile } from "@/contexts/ProfileContext";
-import { LayoutGridIcon, LayoutListIcon, SearchIcon, XIcon } from "lucide-react";
+import { LayoutGridIcon, LayoutListIcon, XIcon } from "lucide-react";
+import { SaivdSearchIcon } from "../Logo";
 import type { MediaUploadResult } from "@/components/media/MediaUploader";
 import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
 import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
@@ -375,7 +376,7 @@ export default function DashboardScreen() {
           <div className={styles.libToolbar} role="group" aria-label="Library filters">
             <div className={styles.libToolbarRight}>
               <label className={styles.libSearch} htmlFor="library-search">
-                <SearchIcon className={styles.libSearchIcon} aria-hidden="true" />
+                <SaivdSearchIcon className={styles.libSearchIcon} size={22} />
                 <span className={styles.visuallyHidden}>Search your registered work</span>
                 <input
                   id="library-search"
