@@ -1,32 +1,48 @@
 "use client";
 
-// Artist dashboard: real videos and images via the same VideoGrid / ImageGrid cards
-// as /artists/videos and /artists/images (Original + Watermarked side by side).
+// Artist dashboard: own media cards via shared hooks (useVideos / useVideoActions /
+// useImages / useImageCardActions). No VideoGrid/ImageGrid DOM relocation.
 
 import { useState } from "react";
 import styles from "../pilot.module.css";
 import { content } from "../content";
 import { Shell, Eyebrow, cx } from "../ui";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
-import { Button } from "@/components/ui/button";
-import { VideoGrid } from "@/components/video/VideoGrid";
-import { ImageGrid } from "@/components/image/ImageGrid";
+import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { UploadModal } from "@/components/video/UploadModal";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages } from "@/hooks/useImages";
 import { useToast } from "@/hooks/useToast";
-import { RefreshCwIcon, UploadIcon } from "lucide-react";
+import { useProfile } from "@/contexts/ProfileContext";
+import { RefreshCwIcon } from "lucide-react";
 import type { MediaUploadResult } from "@/components/media/MediaUploader";
 import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
 import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
+import {
+  formatBytes,
+  formatContentType,
+  formatDurationSeconds,
+  formatUploadDate,
+  joinDetailParts,
+} from "../dashMediaMeta";
 
 type MediaTab = "videos" | "images";
+
+/** Extra fields present on /api/videos payloads (select *) but not on the Video type. */
+type VideoApiExtras = {
+  filesize?: number | null;
+  content_type?: string | null;
+  duration?: number | null;
+};
 
 export default function DashboardScreen() {
   const c = content.dashboard;
   const { toast } = useToast();
+  const { profile } = useProfile();
   const [tab, setTab] = useState<MediaTab>("videos");
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const displayName = profile?.display_name?.trim() || "";
+  const eyebrowLabel = displayName ? `${displayName} Dashboard` : "Dashboard";
 
   const { videos, isLoading: videosLoading, error: videosError, refresh, refreshSilently } = useVideos();
   const {
@@ -36,6 +52,38 @@ export default function DashboardScreen() {
     refresh: refreshImages,
     deleteImage,
   } = useImages();
+
+  const videoDetailsById = Object.fromEntries(
+    videos.map((video) => {
+      const extras = video as typeof video & VideoApiExtras;
+      const uploaded = formatUploadDate(video.upload_date);
+      return [
+        video.id,
+        joinDetailParts([
+          formatDurationSeconds(extras.duration),
+          formatBytes(extras.filesize),
+          formatContentType(extras.content_type),
+          uploaded ? `Uploaded ${uploaded}` : null,
+        ]),
+      ];
+    }),
+  );
+
+  const imageDetailsById = Object.fromEntries(
+    images.map((image) => {
+      const uploaded = formatUploadDate(image.created_at);
+      const dims = image.width && image.height ? `${image.width}×${image.height}` : null;
+      return [
+        image.id,
+        joinDetailParts([
+          dims,
+          formatBytes(image.file_size),
+          formatContentType(image.content_type),
+          uploaded ? `Uploaded ${uploaded}` : null,
+        ]),
+      ];
+    }),
+  );
 
   const openUpload = () => setIsUploadModalOpen(true);
   const closeUpload = () => setIsUploadModalOpen(false);
@@ -71,19 +119,18 @@ export default function DashboardScreen() {
         <div className={cx(styles.container, styles.stack)} style={{ gap: 32 }}>
           <div className={styles.dashHead}>
             <div className={styles.stack} style={{ gap: 14 }}>
-              <Eyebrow>{c.eyebrow}</Eyebrow>
+              <Eyebrow>{eyebrowLabel}</Eyebrow>
               <h1 className={styles.h1}>{c.title}</h1>
             </div>
-            <div className={styles.row} style={{ gap: 8 }}>
-              <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing}>
-                <RefreshCwIcon className="h-4 w-4 mr-2" />
-                Refresh
-              </Button>
-              <Button size="sm" onClick={openUpload}>
-                <UploadIcon className="h-4 w-4 mr-2" />
-                Upload
-              </Button>
-            </div>
+            <button
+              type="button"
+              className={styles.textButton}
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+            >
+              <RefreshCwIcon className="h-4 w-4" aria-hidden="true" />
+              Refresh
+            </button>
           </div>
 
           <div className={styles.stats}>
@@ -121,28 +168,32 @@ export default function DashboardScreen() {
           </div>
 
           <BrokenOriginalPreviewFallback watchKey={mediaKey}>
-            {tab === "videos" ? (
-              <VideoGrid
-                videos={videos}
-                isLoading={videosLoading}
-                error={videosError}
-                onRefresh={refresh}
-                onSilentRefresh={refreshSilently}
-                onOpenUploadModal={openUpload}
-              />
-            ) : (
-              <ImageGrid
-                images={images}
-                isLoading={imagesLoading}
-                error={imagesError}
-                onRefresh={refreshImages}
-                onOpenUploadModal={openUpload}
-                onDelete={async (id) => {
-                  await deleteImage(id);
-                  toast({ title: "Image deleted", variant: "success" });
-                }}
-              />
-            )}
+            <div className={styles.dashMedia}>
+              {tab === "videos" ? (
+                <DashboardVideoGrid
+                  videos={videos}
+                  isLoading={videosLoading}
+                  error={videosError}
+                  detailsById={videoDetailsById}
+                  onRefresh={refresh}
+                  onSilentRefresh={refreshSilently}
+                  onOpenUploadModal={openUpload}
+                />
+              ) : (
+                <DashboardImageGrid
+                  images={images}
+                  isLoading={imagesLoading}
+                  error={imagesError}
+                  detailsById={imageDetailsById}
+                  onRefresh={refreshImages}
+                  onOpenUploadModal={openUpload}
+                  onDelete={async (id) => {
+                    await deleteImage(id);
+                    toast({ title: "Image deleted", variant: "success" });
+                  }}
+                />
+              )}
+            </div>
           </BrokenOriginalPreviewFallback>
         </div>
       </section>
