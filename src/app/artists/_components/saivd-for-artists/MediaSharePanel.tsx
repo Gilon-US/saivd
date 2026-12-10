@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { useToast } from "@/hooks/useToast";
 import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
@@ -16,6 +16,8 @@ type MediaSharePanelProps = {
   filename: string;
   /** Same gate as the card's Copy public link menu item. */
   publicLinksEnabled: boolean;
+  /** Library downloads / More — rendered under share buttons, above embed. */
+  libraryActions?: ReactNode;
 };
 
 function socialShareUrl(
@@ -53,6 +55,7 @@ export function MediaSharePanel({
   mediaId,
   filename,
   publicLinksEnabled,
+  libraryActions,
 }: MediaSharePanelProps) {
   const { toast } = useToast();
   const [copiedLink, setCopiedLink] = useState(false);
@@ -173,6 +176,10 @@ export function MediaSharePanel({
           >
             {copiedCaption ? "Copied" : "Copy caption with link"}
           </button>
+
+          {libraryActions ? (
+            <div className={styles.dashShareLibraryActions}>{libraryActions}</div>
+          ) : null}
 
           <div className={styles.dashShareEmbed}>
             <div className={styles.dashShareToggleRow}>
