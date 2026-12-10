@@ -102,6 +102,61 @@ export function getPasswordResetBlocker(input: {
   return null;
 }
 
+const ACCOUNT_EMAIL_RE = /\S+@\S+\.\S+/;
+
+export function normalizeAccountEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export function parseAccountEmail(value: unknown): {ok: true; email: string | null} | {ok: false; error: string} {
+  if (value === undefined) return {ok: true, email: null};
+  if (typeof value !== "string") return {ok: false, error: "Invalid email address"};
+  const email = normalizeAccountEmail(value);
+  if (!email || !ACCOUNT_EMAIL_RE.test(email)) return {ok: false, error: "Invalid email address"};
+  return {ok: true, email};
+}
+
+/**
+ * Login email and profile email are saved separately.
+ * Superuser may change another account. Admin / artist_admin may change a User, Artist, or Network account.
+ * The bootstrap login cannot be changed, and the signed-in account cannot change its own login here.
+ */
+export function getAccountEmailChangeBlocker(input: {
+  actorRole: string | null | undefined;
+  actorEmail: string | null | undefined;
+  actorUserId: string;
+  targetId: string;
+  targetRole: string | null | undefined;
+  targetLoginEmail: string | null | undefined;
+  nextLoginEmail: string | null;
+  nextProfileEmail: string | null;
+}): string | null {
+  const currentLogin = normalizeAccountEmail(input.targetLoginEmail ?? "");
+  const nextLogin = input.nextLoginEmail === null ? null : normalizeAccountEmail(input.nextLoginEmail);
+  const nextProfile = input.nextProfileEmail === null ? null : normalizeAccountEmail(input.nextProfileEmail);
+  const loginChanging = nextLogin !== null && nextLogin !== currentLogin;
+  const profileChanging = nextProfile !== null;
+  if (!loginChanging && !profileChanging) return null;
+
+  const privileged = input.actorRole === "superuser" || isBootstrapSuperuserEmail(input.actorEmail);
+  if (isBootstrapSuperuserEmail(currentLogin) && !privileged) return "Cannot change this account";
+  if (loginChanging && isBootstrapSuperuserEmail(currentLogin)) return "Cannot change this login email";
+  if (loginChanging && input.targetId === input.actorUserId) return "You cannot change your own login email";
+  if (loginChanging && isBootstrapSuperuserEmail(nextLogin)) return "Cannot assign this login email";
+  if (profileChanging && isBootstrapSuperuserEmail(nextProfile) && !isBootstrapSuperuserEmail(currentLogin)) {
+    return "Cannot assign this profile email";
+  }
+  if (privileged) return null;
+  if (input.actorRole === "admin" || input.actorRole === "artist_admin") {
+    const target = input.targetRole ?? "user";
+    if (target === "superuser" || target === "admin" || target === "artist_admin") {
+      return "Only a superuser can change a staff account's email";
+    }
+    return null;
+  }
+  return "Only a superuser can change a staff account's email";
+}
+
 export async function applyUserRoleChange(params: {
   actorUserId: string;
   actorEmail: string | null | undefined;
