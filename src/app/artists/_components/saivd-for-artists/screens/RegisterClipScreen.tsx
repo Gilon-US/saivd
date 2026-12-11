@@ -179,15 +179,6 @@ export default function RegisterClipScreen() {
     receiptTitleRef.current?.focus();
   }, [receipt]);
 
-  useEffect(() => {
-    if (!receipt) return;
-    const t = window.setTimeout(() => {
-      if (receipt.kind === "video") void refreshVideos();
-      else void refreshImages();
-    }, 1000);
-    return () => window.clearTimeout(t);
-  }, [receipt, refreshVideos, refreshImages]);
-
   const applyFiles = (incoming: File[]) => {
     if (registering) return;
     setPickError(null);
@@ -293,12 +284,19 @@ export default function RegisterClipScreen() {
           setRegisterError("Upload finished but no item id was returned.");
           return;
         }
+        // The confirm API returns the server-recorded upload_date as `uploadedAt`
+        // (not declared on the shared UploadResult type, so read it defensively).
+        const uploadedAt = (first as typeof first & { uploadedAt?: unknown }).uploadedAt;
+        const recorded =
+          typeof uploadedAt === "string" && !Number.isNaN(Date.parse(uploadedAt))
+            ? new Date(uploadedAt)
+            : new Date();
         setReceipt({
           kind: "video",
           id,
           filename: first.filename,
           contentType: files[0]?.type || "video",
-          registeredAt: new Date(),
+          registeredAt: recorded,
           extraSucceeded: Math.max(0, result.succeeded.length - 1),
         });
         void refreshVideos();
@@ -515,8 +513,7 @@ export default function RegisterClipScreen() {
                     <p className={styles.dropTitle}>Drop a video or still image here</p>
                     <p className={styles.dropHint}>
                       Register the exact file you&apos;ll publish. An edited or re-encoded version
-                      won&apos;t match the record. You can add several at once (up to{" "}
-                      {LIMITS.video.maxBatchUpload} videos or {LIMITS.image.maxBatchUpload} images).
+                      won&apos;t match the record.
                     </p>
                     <button
                       type="button"
