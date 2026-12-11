@@ -516,6 +516,14 @@ export default function RegisterClipScreen() {
                 <Link href="/artists/dashboard" className={cx(styles.btn, styles.btnPrimary)}>
                   Go to dashboard
                 </Link>
+                {receipt.id ? (
+                  <Link
+                    href={`/artists/work/${receipt.kind}/${receipt.id}`}
+                    className={cx(styles.btn, styles.btnOutline)}
+                  >
+                    View work page
+                  </Link>
+                ) : null}
                 <button type="button" className={cx(styles.btn, styles.btnOutline)} onClick={resetAll}>
                   Register another clip
                 </button>
