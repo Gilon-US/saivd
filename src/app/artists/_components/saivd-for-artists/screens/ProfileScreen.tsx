@@ -56,13 +56,29 @@ function firstNameFrom(displayName: string): string {
   return displayName.trim().split(/\s+/).filter(Boolean)[0] || displayName;
 }
 
-/** First sentence of bio for short lede / pull quote. */
+/**
+ * First sentence of bio for short lede / pull quote.
+ * Skips middle initials ("Andrew H. Walker…") so "H." is not treated as a sentence.
+ */
 function firstSentence(bio: string | null): string | null {
   if (!bio) return null;
   const cleaned = bio.replace(/\s+/g, " ").trim();
   if (!cleaned) return null;
-  const match = cleaned.match(/^[\s\S]{1,280}?[.!?](?=\s|$)/);
-  if (match) return match[0].trim();
+  const endPunct = /[.!?](?=\s+|$)/g;
+  let match: RegExpExecArray | null;
+  while ((match = endPunct.exec(cleaned)) !== null) {
+    const i = match.index;
+    const prev = i > 0 ? cleaned[i - 1] : "";
+    const beforePrev = i > 1 ? cleaned[i - 2] : " ";
+    // Single-letter initial: " H." / "H." at start
+    if (/[A-Za-z]/.test(prev) && !/[A-Za-z]/.test(beforePrev)) {
+      continue;
+    }
+    const sentence = cleaned.slice(0, i + 1).trim();
+    // Too short is usually an abbreviation; keep looking.
+    if (sentence.length < 12) continue;
+    return sentence.length > 280 ? `${sentence.slice(0, 277).trimEnd()}…` : sentence;
+  }
   if (cleaned.length <= 160) return cleaned;
   return `${cleaned.slice(0, 157).trimEnd()}…`;
 }
@@ -110,6 +126,33 @@ function StampIcon() {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+/** Mockup "ID CHECKED" pill — preview only until a real vendor writes a profile flag. */
+function IdCheckedPreviewPill() {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className={styles.idWrap}>
+      <button
+        type="button"
+        className={styles.idPill}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        ID checked
+        <span className={styles.idInfo} aria-hidden="true">
+          i
+        </span>
+      </button>
+      {open ? (
+        <span className={styles.idPop} role="note">
+          <span>This mark will mean the artist completed a one-time ID check.</span>
+          <span className={styles.idPopRule} aria-hidden="true" />
+          <span className={styles.idPopPreview}>Preview: ID checks aren&apos;t live yet.</span>
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -393,7 +436,10 @@ export default function ProfileScreen() {
               )}
 
               <div className={styles.text}>
-                <h1 className={styles.name}>{displayName}</h1>
+                <div className={styles.nameRow}>
+                  <h1 className={styles.name}>{displayName}</h1>
+                  <IdCheckedPreviewPill />
+                </div>
                 {shortBio ? <p className={styles.bio}>{shortBio}</p> : null}
                 <p className={styles.regLine}>
                   <StampIcon />
@@ -416,8 +462,8 @@ export default function ProfileScreen() {
               </div>
 
               <div className={styles.actions}>
-                <div>
-                  <div className={styles.buttons}>
+                <div className={styles.ownerActions}>
+                  <div className={styles.actionRow}>
                     <button
                       type="button"
                       className={cx(styles.btn, styles.btnPrimary)}
@@ -432,6 +478,13 @@ export default function ProfileScreen() {
                     >
                       Share profile
                     </button>
+                  </div>
+                  <div className={styles.actionRow}>
+                    <span className={styles.actionSpacer} aria-hidden />
+                    {/* Owner-only: /artists/profile is the signed-in artist view. */}
+                    <Link href="/artists/profile/edit" className={cx(styles.btn, styles.btnGhost)}>
+                      Edit profile
+                    </Link>
                   </div>
                   {previewNote ? (
                     <p className={styles.previewNote} role="status">
