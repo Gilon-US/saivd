@@ -39,6 +39,7 @@ import {
   type SortOption,
 } from "../dashLibraryUtils";
 import {
+  isLibraryNarrowViewport,
   readLibraryViewMode,
   writeLibraryViewMode,
   type LibraryViewMode,
@@ -93,7 +94,8 @@ export default function DashboardScreen() {
   const [panel, setPanel] = useState<PanelFilters>(EMPTY_PANEL_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState<SortOption>("newest");
-  const [viewMode, setViewMode] = useState<LibraryViewMode>("full");
+  const [viewMode, setViewMode] = useState<LibraryViewMode>("compact");
+  const [isNarrow, setIsNarrow] = useState(false);
   const [pageSize, setPageSize] = useState<LibraryPageSize>(20);
   const [videoPage, setVideoPage] = useState(1);
   const [imagePage, setImagePage] = useState(1);
@@ -107,12 +109,21 @@ export default function DashboardScreen() {
 
   useEffect(() => {
     setViewMode(readLibraryViewMode());
+    const mq = window.matchMedia("(max-width: 880px)");
+    const apply = () => setIsNarrow(mq.matches || isLibraryNarrowViewport());
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
   }, []);
 
   const setAndStoreViewMode = (mode: LibraryViewMode) => {
+    if (isNarrow && mode === "full") return;
     setViewMode(mode);
     writeLibraryViewMode(mode);
   };
+
+  /** Phones always use Compact; desktop keeps the saved preference. */
+  const effectiveViewMode: LibraryViewMode = isNarrow ? "compact" : viewMode;
 
   const markImagesWatermarkPending = (ids: string[]) => {
     if (ids.length === 0) return;
@@ -485,8 +496,9 @@ export default function DashboardScreen() {
             onClearPanel={clearPanelFilters}
             fileTypeOptions={fileTypeOptions}
             showLength={showLengthFilter}
-            viewMode={viewMode}
+            viewMode={effectiveViewMode}
             onViewModeChange={setAndStoreViewMode}
+            showViewToggle={!isNarrow}
           />
 
           <div className={styles.onProfileToolbar} role="group" aria-label="Profile featuring">
@@ -513,7 +525,7 @@ export default function DashboardScreen() {
             {selectMode ? (
               <div className={styles.onProfileBulk}>
                 <button type="button" className={styles.libClearAll} onClick={selectVisible}>
-                  Select page
+                  Select this page
                 </button>
                 <button
                   type="button"
@@ -623,7 +635,7 @@ export default function DashboardScreen() {
                   error={videosError}
                   detailsById={videoDetailsById}
                   compactMetaById={videoCompactMetaById}
-                  viewMode={viewMode}
+                  viewMode={effectiveViewMode}
                   onRefresh={refresh}
                   onSilentRefresh={refreshSilently}
                   onOpenUploadModal={openUpload}
@@ -645,9 +657,10 @@ export default function DashboardScreen() {
                   error={imagesError}
                   detailsById={imageDetailsById}
                   compactMetaById={imageCompactMetaById}
-                  viewMode={viewMode}
+                  viewMode={effectiveViewMode}
                   onRefresh={refreshImages}
                   onWatermarkRequested={markImagesWatermarkPending}
+                  watermarkPendingIds={sessionWatermarkPendingIds}
                   onOpenUploadModal={openUpload}
                   onDelete={async (id) => {
                     await deleteImage(id);

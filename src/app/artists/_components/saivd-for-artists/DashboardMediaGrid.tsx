@@ -20,6 +20,7 @@ import styles from "./pilot.module.css";
 import { DashboardImageCard, DashboardVideoCard } from "./DashboardMediaCard";
 import { CompactCollapseButton, DashboardCompactRow } from "./DashboardCompactRow";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
+import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
 import type { LibraryViewMode } from "./libraryViewMode";
 
 /** Compact-row thumb: watermarked when present; otherwise original so the row is not blank. */
@@ -176,6 +177,7 @@ export function DashboardVideoGrid({
                 thumbAlt={`${video.filename} thumbnail`}
                 expanded={false}
                 copyEnabled={watermarked}
+                status={videoDashStatus(video)}
                 onToggle={() => toggleExpanded(video.id)}
                 onCopyLink={() => void copyLink(video)}
                 switchId={`on-profile-video-compact-${video.id}`}
@@ -274,6 +276,8 @@ type DashboardImageGridProps = {
   onRefresh: () => void;
   /** Mark image ids as waiting for a watermark started this session (artists-local). */
   onWatermarkRequested?: (ids: string[]) => void;
+  /** Session-local preparing ids for status chips. */
+  watermarkPendingIds?: ReadonlySet<string>;
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
   isOnProfile?: (id: string) => boolean;
@@ -292,6 +296,7 @@ export function DashboardImageGrid({
   viewMode,
   onRefresh,
   onWatermarkRequested,
+  watermarkPendingIds,
   onOpenUploadModal,
   onDelete,
   isOnProfile,
@@ -395,6 +400,7 @@ export function DashboardImageGrid({
                 imgFilter={imgStyle}
                 expanded={false}
                 copyEnabled={watermarked}
+                status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}
                 onToggle={() => toggleExpanded(image.id)}
                 onCopyLink={() => void copyLink(image)}
                 switchId={`on-profile-image-compact-${image.id}`}

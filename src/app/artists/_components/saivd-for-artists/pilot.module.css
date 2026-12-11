@@ -2767,6 +2767,12 @@ textarea.input {
   flex-direction: column;
   gap: 8px;
 }
+.dashSharePrimaryRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: stretch;
+}
 .dashShareCopyBtn {
   display: inline-flex;
   align-items: center;
@@ -2790,6 +2796,99 @@ textarea.input {
 .dashShareCopyBtn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+.dashShareMoreBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--white);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dashShareMoreBtn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.06);
+}
+.dashShareMoreBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dashShareMoreBtnOn {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.dashShareDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--steel-600);
+}
+.dashStatusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 2px;
+}
+.dashStatusChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.dashStatusChipCompact {
+  min-height: 18px;
+  padding: 0 6px;
+  font-size: 9px;
+}
+.dashStatusChip_watermarked {
+  background: rgba(201, 234, 110, 0.16);
+  border-color: rgba(201, 234, 110, 0.55);
+  color: var(--lime);
+}
+.dashStatusChip_preparing {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: var(--mist-100);
+}
+.dashStatusChip_needs_watermark {
+  background: rgba(159, 178, 191, 0.14);
+  border-color: rgba(159, 178, 191, 0.45);
+  color: var(--mist-200);
+}
+.dashStatusChip_failed {
+  background: rgba(220, 80, 80, 0.16);
+  border-color: rgba(220, 80, 80, 0.5);
+  color: #ffb4b4;
+}
+.dashCompactStatus {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  z-index: 2;
+  max-width: calc(100% - 8px);
+}
+.dashCompactTile .dashStatusChip_watermarked,
+.dashCompactTile .dashStatusChip_preparing,
+.dashCompactTile .dashStatusChip_needs_watermark,
+.dashCompactTile .dashStatusChip_failed {
+  background: rgba(15, 46, 63, 0.88);
 }
 .dashShareSocial {
   display: grid;
