@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
+import Link from "next/link";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
 import { MediaSharePanel } from "./MediaSharePanel";
@@ -42,6 +43,7 @@ import { TrashIcon, XIcon } from "lucide-react";
 import { OnProfileSwitch } from "./OnProfileSwitch";
 import { DashStatusChip } from "./DashStatusChip";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
+import { workPageHref, type WorkKind } from "./screens/WorkPieceScreen";
 
 function OriginalPreviewLightbox({
   open,
@@ -88,12 +90,16 @@ const REPLACE_WATERMARK_BODY =
  * (local confirm), and delete (onDeleteWatermarked → DeleteWatermarkedConfirmDialog).
  */
 function WatermarkedCopyMoreMenu({
+  workKind,
+  workId,
   disabled,
   onViewOriginal,
   viewOriginalEnabled,
   onReplace,
   onDeleteWatermarked,
 }: {
+  workKind: WorkKind;
+  workId: string;
   disabled?: boolean;
   onViewOriginal?: () => void;
   viewOriginalEnabled?: boolean;
@@ -116,6 +122,9 @@ function WatermarkedCopyMoreMenu({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
+          <DropdownMenuItem asChild>
+            <Link href={workPageHref(workKind, workId)}>Open work page</Link>
+          </DropdownMenuItem>
           {onViewOriginal ? (
             <DropdownMenuItem
               disabled={!viewOriginalEnabled}
@@ -426,6 +435,8 @@ export function DashboardVideoCard({
                       Download watermarked .saivd
                     </OutlineButton>
                     <WatermarkedCopyMoreMenu
+                      workKind="video"
+                      workId={video.id}
                       disabled={normalizing}
                       viewOriginalEnabled={Boolean(originalSrc)}
                       onViewOriginal={() => setOriginalOpen(true)}
@@ -690,6 +701,8 @@ export function DashboardImageCard({
                     ) : null}
                     {hasWatermarked ? (
                       <WatermarkedCopyMoreMenu
+                        workKind="image"
+                        workId={image.id}
                         disabled={isProcessing}
                         viewOriginalEnabled={hasOriginal}
                         onViewOriginal={openOriginalPreview}
