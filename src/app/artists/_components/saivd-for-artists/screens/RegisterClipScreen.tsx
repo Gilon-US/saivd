@@ -1,0 +1,720 @@
+"use client";
+
+/**
+ * Live "Register a clip" flow at /artists/upload.
+ * Uses useVideoUpload / useImageUpload unchanged — UI only around the existing pipeline.
+ */
+
+import Link from "next/link";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+} from "react";
+import { useVideos } from "@/hooks/useVideos";
+import { useImages } from "@/hooks/useImages";
+import { useVideoUpload } from "@/hooks/useVideoUpload";
+import { useImageUpload } from "@/hooks/useImageUpload";
+import { getPublicWatchUrl } from "@/lib/public-media-urls";
+import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
+import styles from "../../ArtistRegister.module.css";
+import { Shell, cx } from "../ui";
+import { hasWatermarkedCopy } from "../dashLibraryUtils";
+import {
+  dashMediaStatusMeta,
+  imageDashStatus,
+  videoDashStatus,
+} from "../dashMediaStatus";
+
+type Step = 1 | 2 | 3;
+type MediaKind = "video" | "image";
+
+type ReceiptState = {
+  kind: MediaKind;
+  id: string;
+  filename: string;
+  contentType: string;
+  registeredAt: Date;
+  extraSucceeded: number;
+};
+
+const STEP_LABELS = ["Choose a file", "Add details", "Register"] as const;
+
+/** Same defaults as MediaUploader when limits API is not called from artists UI. */
+const LIMITS = {
+  video: {
+    maxSizeBytes: 500 * 1024 * 1024,
+    allowedTypes: ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"],
+    maxBatchUpload: 5,
+  },
+  image: {
+    maxSizeBytes: 10 * 1024 * 1024,
+    allowedTypes: ["image/jpeg", "image/png", "image/webp", "image/gif"],
+    maxBatchUpload: 100,
+  },
+};
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function detectKind(file: File): MediaKind | null {
+  if (file.type.startsWith("video/")) return "video";
+  if (file.type.startsWith("image/")) return "image";
+  return null;
+}
+
+function acceptAttr(): string {
+  return [...LIMITS.video.allowedTypes, ...LIMITS.image.allowedTypes].join(",");
+}
+
+function formatRegisteredLine(date: Date): string {
+  const parts = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  const month = get("month");
+  const day = get("day");
+  const year = get("year");
+  const hour = get("hour");
+  const minute = get("minute");
+  const dayPeriod = get("dayPeriod");
+  const tz = get("timeZoneName");
+  const time = dayPeriod ? `${hour}:${minute} ${dayPeriod}` : `${hour}:${minute}`;
+  return `${month} ${day}, ${year} at ${time} ${tz}`.replace(/\s+/g, " ").trim();
+}
+
+function ReceiptStamp() {
+  return (
+    <svg
+      className={styles.receiptStamp}
+      viewBox="0 0 100 100"
+      width="64"
+      height="64"
+      aria-hidden="true"
+    >
+      <circle cx="50" cy="50" r="48" fill="#C9EA6E" />
+      <path
+        d="M27 52l15 15 32-34"
+        fill="none"
+        stroke="#0F2E3F"
+        strokeWidth="13"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function FileThumb({ file }: { file: File }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const isImage = file.type.startsWith("image/");
+
+  useEffect(() => {
+    if (!isImage) {
+      setUrl(null);
+      return;
+    }
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file, isImage]);
+
+  if (isImage && url) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={url} alt="" className={styles.fileThumb} />;
+  }
+  return (
+    <span className={cx(styles.fileThumb, styles.fileThumbStripes)} aria-hidden="true" />
+  );
+}
+
+export default function RegisterClipScreen() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const receiptTitleRef = useRef<HTMLHeadingElement>(null);
+
+  const [step, setStep] = useState<Step>(1);
+  const [files, setFiles] = useState<File[]>([]);
+  const [mediaKind, setMediaKind] = useState<MediaKind | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
+
+  const [licensing, setLicensing] = useState(false);
+  const [reshare, setReshare] = useState(true);
+  const [rightsStated, setRightsStated] = useState(false);
+
+  const [registering, setRegistering] = useState(false);
+  const [registerError, setRegisterError] = useState<string | null>(null);
+  const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptState | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const { videos, refreshSilently: refreshVideos } = useVideos({ limit: 50 });
+  const { images, refreshSilently: refreshImages } = useImages({ limit: 50 });
+  const { uploadVideos, uploads: videoUploads } = useVideoUpload();
+  const { uploadImages, uploads: imageUploads } = useImageUpload();
+
+  const progress = useMemo(() => {
+    if (!activeBatchId || !mediaKind) return null;
+    const source = mediaKind === "video" ? videoUploads : imageUploads;
+    const batch = Object.values(source).filter((u) => u.batchId === activeBatchId);
+    if (batch.length === 0) return 0;
+    const sum = batch.reduce((acc, u) => acc + (u.progress ?? 0), 0);
+    return Math.round(sum / batch.length);
+  }, [activeBatchId, mediaKind, videoUploads, imageUploads]);
+
+  useEffect(() => {
+    if (!receipt) return;
+    receiptTitleRef.current?.focus();
+  }, [receipt]);
+
+  useEffect(() => {
+    if (!receipt) return;
+    const t = window.setTimeout(() => {
+      if (receipt.kind === "video") void refreshVideos();
+      else void refreshImages();
+    }, 1000);
+    return () => window.clearTimeout(t);
+  }, [receipt, refreshVideos, refreshImages]);
+
+  const applyFiles = (incoming: File[]) => {
+    if (registering) return;
+    setPickError(null);
+    setRegisterError(null);
+
+    if (incoming.length === 0) {
+      setFiles([]);
+      setMediaKind(null);
+      return;
+    }
+
+    const kinds = incoming.map(detectKind);
+    if (kinds.some((k) => k === null)) {
+      setPickError("Unsupported file type. Please select video or image files only.");
+      return;
+    }
+    const hasVideo = kinds.includes("video");
+    const hasImage = kinds.includes("image");
+    if (hasVideo && hasImage) {
+      setPickError("Cannot mix videos and images in one upload. Select only videos or only images.");
+      return;
+    }
+
+    const kind: MediaKind = hasVideo ? "video" : "image";
+    const lim = LIMITS[kind];
+    if (incoming.length > lim.maxBatchUpload) {
+      setPickError(`Too many ${kind}s. Maximum is ${lim.maxBatchUpload} per batch.`);
+      return;
+    }
+    for (const file of incoming) {
+      if (file.size > lim.maxSizeBytes) {
+        setPickError(
+          `"${file.name}" is too large. Maximum size for ${kind}s is ${Math.round(lim.maxSizeBytes / (1024 * 1024))} MB.`,
+        );
+        return;
+      }
+      if (!lim.allowedTypes.includes(file.type)) {
+        setPickError(`"${file.name}" is not an allowed ${kind} type.`);
+        return;
+      }
+    }
+
+    setFiles(incoming);
+    setMediaKind(kind);
+  };
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    applyFiles(Array.from(e.dataTransfer.files ?? []));
+  };
+
+  const removeFile = (index: number) => {
+    const next = files.filter((_, i) => i !== index);
+    applyFiles(next);
+  };
+
+  const resetAll = () => {
+    setStep(1);
+    setFiles([]);
+    setMediaKind(null);
+    setPickError(null);
+    setLicensing(false);
+    setReshare(true);
+    setRightsStated(false);
+    setRegistering(false);
+    setRegisterError(null);
+    setActiveBatchId(null);
+    setReceipt(null);
+    setCopied(false);
+  };
+
+  const runRegister = async () => {
+    if (!mediaKind || files.length === 0 || registering || !rightsStated) return;
+    setRegistering(true);
+    setRegisterError(null);
+    const batchId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `batch-${Date.now()}`;
+    setActiveBatchId(batchId);
+
+    try {
+      if (mediaKind === "video") {
+        const result = await uploadVideos(files, {
+          maxBatch: LIMITS.video.maxBatchUpload,
+          concurrency: 1,
+          batchId,
+          existingVideos: videos,
+          silentToasts: true,
+        });
+        if (result.succeeded.length === 0) {
+          const failMsg =
+            result.failed[0]?.error.message ||
+            result.skipped[0]?.message ||
+            "Upload failed.";
+          setRegisterError(failMsg);
+          return;
+        }
+        const first = result.succeeded[0];
+        const id = first.id;
+        if (!id) {
+          setRegisterError("Upload finished but no item id was returned.");
+          return;
+        }
+        setReceipt({
+          kind: "video",
+          id,
+          filename: first.filename,
+          contentType: files[0]?.type || "video",
+          registeredAt: new Date(),
+          extraSucceeded: Math.max(0, result.succeeded.length - 1),
+        });
+        void refreshVideos();
+        return;
+      }
+
+      const result = await uploadImages(files, {
+        maxBatch: LIMITS.image.maxBatchUpload,
+        concurrency: 2,
+        batchId,
+        silentToasts: true,
+      });
+      if (result.succeeded.length === 0) {
+        const failMsg =
+          result.failed[0]?.error.message ||
+          result.skipped[0]?.message ||
+          "Upload failed.";
+        setRegisterError(failMsg);
+        return;
+      }
+      const first = result.succeeded[0];
+      setReceipt({
+        kind: "image",
+        id: first.id,
+        filename: first.filename,
+        contentType: files[0]?.type || "image",
+        registeredAt: first.createdAt ? new Date(first.createdAt) : new Date(),
+        extraSucceeded: Math.max(0, result.succeeded.length - 1),
+      });
+      void refreshImages();
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      setRegisterError(err instanceof Error ? err.message : "An error occurred during upload");
+    } finally {
+      setRegistering(false);
+      setActiveBatchId(null);
+    }
+  };
+
+  const libraryVideo = receipt?.kind === "video" ? videos.find((v) => v.id === receipt.id) : null;
+  const libraryImage = receipt?.kind === "image" ? images.find((img) => img.id === receipt.id) : null;
+
+  const statusLabel = (() => {
+    if (!receipt) return "Preparing";
+    if (receipt.kind === "video") {
+      if (!libraryVideo) return "Preparing";
+      return dashMediaStatusMeta(videoDashStatus(libraryVideo)).label;
+    }
+    if (!libraryImage) return "Preparing";
+    return dashMediaStatusMeta(imageDashStatus(libraryImage)).label;
+  })();
+
+  const shareReady =
+    receipt &&
+    ((receipt.kind === "video" && libraryVideo && hasWatermarkedCopy(libraryVideo)) ||
+      (receipt.kind === "image" && libraryImage && hasWatermarkedCopy(libraryImage)));
+
+  const shareUrl = receipt ? getPublicWatchUrl(receipt.kind, receipt.id) : "";
+
+  const copyShare = async () => {
+    if (!shareUrl) return;
+    try {
+      await copyTextToClipboard(shareUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const typeLabel = mediaKind === "video" ? "Video" : mediaKind === "image" ? "Image" : "—";
+  const primaryFile = files[0] ?? null;
+  const sizeLabel =
+    files.length === 1
+      ? formatFileSize(files[0].size)
+      : files.length > 1
+        ? `${files.length} files · ${formatFileSize(files.reduce((a, f) => a + f.size, 0))}`
+        : "—";
+
+  if (receipt) {
+    return (
+      <Shell showMockBanner={false}>
+        <div className={styles.page}>
+          <header className={styles.receiptHead}>
+            <div className={styles.container}>
+              <div className={styles.narrow}>
+                <ReceiptStamp />
+                <p className={styles.eyebrow}>Registration receipt</p>
+                <h1 className={styles.title} ref={receiptTitleRef} tabIndex={-1}>
+                  It&apos;s bound.
+                </h1>
+                <p className={styles.lede}>
+                  {`Registered by you on ${formatRegisteredLine(receipt.registeredAt)}.`}
+                </p>
+              </div>
+            </div>
+          </header>
+
+          <div className={styles.receiptBody}>
+            <div className={cx(styles.container, styles.narrow, styles.panel)}>
+              <p className={styles.receiptFile}>{receipt.filename}</p>
+              {receipt.extraSucceeded > 0 ? (
+                <p className={styles.note}>
+                  {`Plus ${receipt.extraSucceeded} more file${receipt.extraSucceeded === 1 ? "" : "s"} registered — see your dashboard.`}
+                </p>
+              ) : null}
+
+              <ul className={styles.records}>
+                {(
+                  [
+                    ["File", receipt.filename],
+                    ["Type", receipt.kind === "video" ? "Video" : "Image"],
+                    ["Registered", formatRegisteredLine(receipt.registeredAt)],
+                    ["Status", statusLabel],
+                  ] as const
+                ).map(([label, value]) => (
+                  <li key={label} className={styles.recordRow}>
+                    <span className={styles.recordLabel}>{label}</span>
+                    <span className={styles.recordValue}>{value}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className={styles.note}>
+                Keep the file you registered. Saivd checks are exact, so an edited or re-encoded
+                copy won&apos;t match this record.
+              </p>
+
+              {shareReady ? (
+                <div className={styles.shareBlock}>
+                  <p className={styles.shareTitle}>Share it</p>
+                  <div className={styles.shareRow}>
+                    <input
+                      className={cx(styles.input, styles.shareInput)}
+                      value={shareUrl}
+                      readOnly
+                      onFocus={(e) => e.target.select()}
+                      aria-label="Public share link"
+                    />
+                    <button type="button" className={cx(styles.btn, styles.btnOutline)} onClick={copyShare}>
+                      {copied ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className={styles.note}>
+                  Your share link will be ready when processing finishes. You&apos;ll find it on
+                  your dashboard.
+                </p>
+              )}
+
+              <div className={styles.actions}>
+                <Link href="/artists" className={cx(styles.btn, styles.btnPrimary)}>
+                  Go to dashboard
+                </Link>
+                <button type="button" className={cx(styles.btn, styles.btnOutline)} onClick={resetAll}>
+                  Register another clip
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell showMockBanner={false}>
+      <div className={styles.page}>
+        <header className={styles.head}>
+          <div className={styles.container}>
+            <p className={styles.eyebrow}>Register a clip</p>
+            <h1 className={styles.title}>Bind it before you post it.</h1>
+            <p className={styles.lede}>Your name and the date, locked to this exact file.</p>
+          </div>
+        </header>
+
+        <div className={styles.body}>
+          <div className={cx(styles.container, styles.narrow)}>
+            <ol className={styles.steps} aria-label="Registration steps">
+              {STEP_LABELS.map((label, i) => {
+                const n = (i + 1) as Step;
+                const current = step === n;
+                const done = step > n;
+                return (
+                  <li
+                    key={label}
+                    className={cx(
+                      styles.step,
+                      current && styles.stepCurrent,
+                      done && styles.stepDone,
+                    )}
+                    aria-current={current ? "step" : undefined}
+                  >
+                    <span className={styles.stepNum}>{String(n).padStart(2, "0")}</span>
+                    <span className={styles.stepLabel}>{label}</span>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className={styles.panel}>
+              {step === 1 ? (
+                <>
+                  <div
+                    className={cx(styles.drop, dragOver && styles.dropOver)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragOver(true);
+                    }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={onDrop}
+                  >
+                    <p className={styles.dropTitle}>Drop a video or still image here</p>
+                    <p className={styles.dropHint}>
+                      Register the exact file you&apos;ll publish. An edited or re-encoded version
+                      won&apos;t match the record. You can add several at once (up to{" "}
+                      {LIMITS.video.maxBatchUpload} videos or {LIMITS.image.maxBatchUpload} images).
+                    </p>
+                    <button
+                      type="button"
+                      className={cx(styles.btn, styles.btnOutline)}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Choose a file
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept={acceptAttr()}
+                      multiple
+                      className={styles.visuallyHidden}
+                      onChange={(e) => {
+                        applyFiles(Array.from(e.target.files ?? []));
+                        e.target.value = "";
+                      }}
+                    />
+                  </div>
+
+                  {files.length > 0 ? (
+                    <ul className={styles.fileList}>
+                      {files.map((file, index) => (
+                        <li key={`${file.name}-${file.size}-${index}`} className={styles.fileRow}>
+                          <FileThumb file={file} />
+                          <div className={styles.fileMeta}>
+                            <p className={styles.fileName}>{file.name}</p>
+                            <p className={styles.fileSize}>{formatFileSize(file.size)}</p>
+                          </div>
+                          <button
+                            type="button"
+                            className={styles.textBtn}
+                            onClick={() => removeFile(index)}
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+
+                  {pickError ? <p className={styles.errorBox}>{pickError}</p> : null}
+
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={cx(styles.btn, styles.btnPrimary)}
+                      disabled={files.length === 0}
+                      onClick={() => setStep(2)}
+                    >
+                      Continue
+                    </button>
+                  </div>
+                </>
+              ) : null}
+
+              {step === 2 ? (
+                <>
+                  <div className={styles.tintCard}>
+                    <label className={styles.checkRow}>
+                      <input
+                        type="checkbox"
+                        checked={licensing}
+                        onChange={(e) => setLicensing(e.target.checked)}
+                      />
+                      <span>
+                        <span className={styles.checkLabel}>Offer this clip for licensing</span>
+                        <span className={styles.checkHint}>
+                          Optional. Leave it off to just register and share. If it&apos;s on, Pro and
+                          Enterprise accounts can request a license, and nothing is charged until
+                          you accept.
+                        </span>
+                      </span>
+                    </label>
+                    <label className={styles.checkRow}>
+                      <input
+                        type="checkbox"
+                        checked={reshare}
+                        onChange={(e) => setReshare(e.target.checked)}
+                      />
+                      <span>
+                        <span className={styles.checkLabel}>Let members reshare this clip</span>
+                        <span className={styles.checkHint}>
+                          ID-checked members can add it to their page. It stays linked to your
+                          record, with your name on it.
+                        </span>
+                      </span>
+                    </label>
+                    <p className={styles.previewNote}>Preview: these settings aren&apos;t saved yet.</p>
+                  </div>
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={cx(styles.btn, styles.btnOutline)}
+                      onClick={() => setStep(1)}
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="button"
+                      className={cx(styles.btn, styles.btnPrimary)}
+                      onClick={() => setStep(3)}
+                    >
+                      Continue
+                    </button>
+                  </div>
+                </>
+              ) : null}
+
+              {step === 3 ? (
+                <>
+                  <h2 className={styles.h2}>Check it, then register</h2>
+                  <ul className={styles.records}>
+                    {(
+                      [
+                        ["File", primaryFile?.name ?? "—"],
+                        ["Size", sizeLabel],
+                        ["Type", typeLabel],
+                        ["License requests", licensing ? "On" : "Off"],
+                        ["Reshares", reshare ? "On" : "Off"],
+                      ] as const
+                    ).map(([label, value]) => (
+                      <li key={label} className={styles.recordRow}>
+                        <span className={styles.recordLabel}>{label}</span>
+                        <span className={styles.recordValue}>{value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className={styles.note}>
+                    Registering adds a record of your account, this file and the time. It can&apos;t
+                    be changed later, so check the file first.
+                  </p>
+                  <div className={styles.tintCard}>
+                    <label className={styles.checkRow}>
+                      <input
+                        type="checkbox"
+                        checked={rightsStated}
+                        onChange={(e) => setRightsStated(e.target.checked)}
+                      />
+                      <span>
+                        <span className={styles.checkLabel}>
+                          I hold the rights to this clip, or I have permission from whoever does to
+                          register it here.
+                        </span>
+                        <span className={styles.checkHint}>Draft wording, for counsel to review.</span>
+                      </span>
+                    </label>
+                    <p className={styles.previewNote}>Preview: this statement isn&apos;t saved yet.</p>
+                  </div>
+                  {!rightsStated ? (
+                    <p className={styles.note}>Tick the statement to register.</p>
+                  ) : null}
+
+                  {registering && progress !== null ? (
+                    <div className={styles.progressWrap}>
+                      <div
+                        className={styles.progressTrack}
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={progress}
+                        aria-label="Upload progress"
+                      >
+                        <div className={styles.progressBar} style={{ width: `${progress}%` }} />
+                      </div>
+                      <p className={styles.progressPct}>{`${progress}%`}</p>
+                    </div>
+                  ) : null}
+
+                  {registerError ? <p className={styles.errorBox}>{registerError}</p> : null}
+
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className={cx(styles.btn, styles.btnOutline)}
+                      onClick={() => setStep(2)}
+                      disabled={registering}
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="button"
+                      className={cx(styles.btn, styles.btnPrimary)}
+                      disabled={!rightsStated || registering}
+                      onClick={() => {
+                        void runRegister();
+                      }}
+                    >
+                      {registering ? "Registering…" : "Register this clip"}
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </div>
+    </Shell>
+  );
+}

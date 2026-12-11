@@ -1,0 +1,488 @@
+/* Register a clip — matches ArtistProfile tokens */
+.page {
+  --deep-steel: #0f2e3f;
+  --steel-blue: #1e4a63;
+  --steel-800: #123649;
+  --steel-600: #2f5a72;
+  --steel-500: #4e7690;
+  --lime: #c9ea6e;
+  --white: #ffffff;
+  --ice: #f5f6f8;
+  --mist-100: #d9e2e8;
+  --mist-200: #c9d6de;
+  --slate-600: #4a5a66;
+  --slate-900: #2b3a44;
+  --gray-300: #c3cdd4;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  background: var(--ice);
+  color: var(--slate-900);
+  font-family: var(--font-sans);
+}
+
+:global(main):has(.page) {
+  flex: 0 0 auto !important;
+}
+:global(div):has(> :global(main) > .page) {
+  min-height: 0 !important;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 48px);
+}
+
+.narrow {
+  max-width: 720px;
+  margin: 0;
+}
+
+.head {
+  background: var(--deep-steel);
+  color: var(--mist-100);
+  padding: 30px 0 28px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+.eyebrow::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--lime);
+  flex-shrink: 0;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(30px, 3.6vw, 46px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+.lede {
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--mist-100);
+  max-width: 58ch;
+}
+
+.body {
+  padding: 32px 0 48px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--gray-300);
+  color: var(--slate-600);
+}
+.stepNum {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.stepLabel {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.stepCurrent {
+  border-left-color: var(--deep-steel);
+  color: var(--deep-steel);
+}
+.stepDone {
+  border-left-color: var(--steel-blue);
+  color: var(--steel-blue);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: clamp(28px, 6vw, 56px) 24px;
+  background: var(--white);
+  border: 1px solid var(--steel-500);
+  border-radius: 8px;
+}
+.dropOver {
+  border-color: var(--steel-blue);
+  box-shadow: inset 0 0 0 2px var(--steel-blue);
+}
+.dropTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--deep-steel);
+}
+.dropHint {
+  margin: 0;
+  max-width: 440px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--slate-600);
+}
+
+.fileList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  border-radius: 8px;
+}
+.fileThumb {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--ice);
+}
+.fileThumbStripes {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--mist-200),
+    var(--mist-200) 6px,
+    var(--ice) 6px,
+    var(--ice) 12px
+  );
+}
+.fileMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fileName {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--deep-steel);
+  overflow-wrap: anywhere;
+}
+.fileSize {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--slate-600);
+}
+.textBtn {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--steel-blue);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.textBtn:hover {
+  color: var(--deep-steel);
+}
+.textBtn:focus-visible {
+  outline: 2px solid var(--steel-blue);
+  outline-offset: 2px;
+}
+
+.tintCard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  background: #e1e6ea;
+  border-radius: 8px;
+}
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+.checkRow input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--steel-blue);
+}
+.checkRow input:focus-visible {
+  outline: 2px solid var(--steel-blue);
+  outline-offset: 2px;
+}
+.checkLabel {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--deep-steel);
+}
+.checkHint {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--slate-600);
+  font-weight: 400;
+}
+.previewNote {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--slate-600);
+}
+
+.h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.1;
+  color: var(--deep-steel);
+}
+.note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--slate-600);
+}
+
+.records {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #e1e6ea;
+}
+.recordRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e1e6ea;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.recordLabel {
+  flex-shrink: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--slate-600);
+}
+.recordValue {
+  text-align: right;
+  color: var(--deep-steel);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 18px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  background: none;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--steel-blue);
+  outline-offset: 2px;
+}
+.btnPrimary {
+  background: var(--lime);
+  color: var(--deep-steel);
+}
+.btnPrimary:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+.btnOutline {
+  border-color: var(--gray-300);
+  color: var(--deep-steel);
+  background: var(--white);
+}
+.btnOutline:hover:not(:disabled) {
+  border-color: var(--deep-steel);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.progressWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.progressTrack {
+  height: 4px;
+  background: #e1e6ea;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progressBar {
+  height: 100%;
+  background: var(--steel-blue);
+  border-radius: inherit;
+  transition: width 0.15s ease;
+}
+.progressPct {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--slate-600);
+}
+
+.errorBox {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.receiptHead {
+  background: var(--deep-steel);
+  color: var(--mist-100);
+  padding: clamp(40px, 7vw, 80px) 0;
+}
+.receiptStamp {
+  display: block;
+  margin-bottom: 16px;
+}
+.receiptBody {
+  padding: 32px 0 48px;
+}
+.receiptFile {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--deep-steel);
+  overflow-wrap: anywhere;
+}
+.shareBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.shareRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+.shareInput {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.shareTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--deep-steel);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 390px) {
+  .drop {
+    padding: 28px 16px;
+  }
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .btn {
+    width: 100%;
+  }
+  .shareRow {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .progressBar {
+    transition: none;
+  }
+}
