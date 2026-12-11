@@ -34,6 +34,8 @@ export type Video = {
   normalization_message?: string | null;
   /** Display aspect ratio (width/height) captured from the upload, including SAR. */
   source_display_aspect?: number | null;
+  /** When true, this item is featured on the artist's discoverable profile. */
+  show_on_profile?: boolean;
 };
 
 type VideoGridProps = {

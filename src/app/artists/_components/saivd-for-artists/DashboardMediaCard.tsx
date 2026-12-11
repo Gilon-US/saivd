@@ -2,6 +2,7 @@
 
 import { useId, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
 import styles from "./pilot.module.css";
+import { cx } from "./ui";
 import { MediaSharePanel } from "./MediaSharePanel";
 import { DashboardImageViewer } from "./DashboardImageViewer";
 import { OriginalSlotThumb } from "./OriginalSlotThumb";
@@ -39,6 +40,7 @@ import {
   imageStandardizedPreviewUrl,
 } from "@/lib/image-verification-url";
 import { TrashIcon, XIcon } from "lucide-react";
+import { OnProfileSwitch } from "./OnProfileSwitch";
 
 /** Bottom-left frame credit from the signed-in profile display name. */
 function BoundToLabel() {
@@ -228,19 +230,27 @@ function CardHead({
   detailLine,
   deleteControl,
   collapseControl,
+  onProfileControl,
+  selectControl,
 }: {
   filename: string;
   detailLine: string;
   deleteControl: ReactNode;
   collapseControl?: ReactNode;
+  onProfileControl?: ReactNode;
+  selectControl?: ReactNode;
 }) {
   return (
     <div className={styles.dashCardHead}>
-      <div className={styles.dashCardHeadText}>
-        <h3 className={styles.dashCardTitle} title={filename}>
-          {filename}
-        </h3>
-        {detailLine ? <p className={styles.dashFileDetails}>{detailLine}</p> : null}
+      <div className={styles.dashCardHeadLead}>
+        {selectControl}
+        <div className={styles.dashCardHeadText}>
+          <h3 className={styles.dashCardTitle} title={filename}>
+            {filename}
+          </h3>
+          {detailLine ? <p className={styles.dashFileDetails}>{detailLine}</p> : null}
+          {onProfileControl}
+        </div>
       </div>
       <div className={styles.dashCardHeadActions}>
         {collapseControl}
@@ -283,6 +293,11 @@ export type DashboardVideoCardProps = {
   onDeleteWatermarked: (video: Video) => void;
   onDelete: (video: Video) => void;
   collapseControl?: ReactNode;
+  onProfile?: boolean;
+  onOnProfileChange?: (next: boolean) => void;
+  selectMode?: boolean;
+  selected?: boolean;
+  onSelectedChange?: (next: boolean) => void;
 };
 
 export function DashboardVideoCard({
@@ -295,6 +310,11 @@ export function DashboardVideoCard({
   onDeleteWatermarked,
   onDelete,
   collapseControl,
+  onProfile = false,
+  onOnProfileChange,
+  selectMode = false,
+  selected = false,
+  onSelectedChange,
 }: DashboardVideoCardProps) {
   const hasWatermarked = hasWatermarkedCopy(video);
   const [originalOpen, setOriginalOpen] = useState(false);
@@ -314,11 +334,32 @@ export function DashboardVideoCard({
   const primarySrc = hasWatermarked ? watermarkedSrc : originalSrc;
 
   return (
-    <article className={styles.dashCard}>
+    <article className={cx(styles.dashCard, selected && styles.dashCardSelected)}>
       <CardHead
         filename={video.filename}
         detailLine={detailLine}
         collapseControl={collapseControl}
+        selectControl={
+          selectMode ? (
+            <label className={styles.dashSelectCheck}>
+              <span className={styles.visuallyHidden}>Select {video.filename}</span>
+              <input
+                type="checkbox"
+                checked={selected}
+                onChange={(e) => onSelectedChange?.(e.target.checked)}
+              />
+            </label>
+          ) : null
+        }
+        onProfileControl={
+          onOnProfileChange ? (
+            <OnProfileSwitch
+              id={`on-profile-video-${video.id}`}
+              checked={onProfile}
+              onChange={onOnProfileChange}
+            />
+          ) : null
+        }
         deleteControl={
           <Button
             type="button"
@@ -439,6 +480,11 @@ export type DashboardImageCardProps = {
   displayFilter?: string;
   conversionRevision?: string;
   collapseControl?: ReactNode;
+  onProfile?: boolean;
+  onOnProfileChange?: (next: boolean) => void;
+  selectMode?: boolean;
+  selected?: boolean;
+  onSelectedChange?: (next: boolean) => void;
 };
 
 export function DashboardImageCard({
@@ -451,6 +497,11 @@ export function DashboardImageCard({
   displayFilter,
   conversionRevision,
   collapseControl,
+  onProfile = false,
+  onOnProfileChange,
+  selectMode = false,
+  selected = false,
+  onSelectedChange,
 }: DashboardImageCardProps) {
   const {
     deleting,
@@ -513,11 +564,32 @@ export function DashboardImageCard({
   };
 
   return (
-    <article className={styles.dashCard}>
+    <article className={cx(styles.dashCard, selected && styles.dashCardSelected)}>
       <CardHead
         filename={image.filename}
         detailLine={detailLine}
         collapseControl={collapseControl}
+        selectControl={
+          selectMode ? (
+            <label className={styles.dashSelectCheck}>
+              <span className={styles.visuallyHidden}>Select {image.filename}</span>
+              <input
+                type="checkbox"
+                checked={selected}
+                onChange={(e) => onSelectedChange?.(e.target.checked)}
+              />
+            </label>
+          ) : null
+        }
+        onProfileControl={
+          onOnProfileChange ? (
+            <OnProfileSwitch
+              id={`on-profile-image-${image.id}`}
+              checked={onProfile}
+              onChange={onOnProfileChange}
+            />
+          ) : null
+        }
         deleteControl={
           <AlertDialog>
             <AlertDialogTrigger asChild>

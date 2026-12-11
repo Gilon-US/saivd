@@ -1,21 +1,13 @@
 "use client";
 
-import { LinkIcon } from "lucide-react";
+import { LinkIcon, MoreHorizontalIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { useProfile } from "@/contexts/ProfileContext";
 import styles from "./pilot.module.css";
+import { cx } from "./ui";
+import { OnProfileSwitch } from "./OnProfileSwitch";
 
-function BoundToLine() {
-  const { profile } = useProfile();
-  const name = profile?.display_name?.trim();
-  if (!name) return null;
-  return <span className={styles.dashCompactBoundTo}>Bound to {name}</span>;
-}
-
-type DashboardCompactRowProps = {
+type DashboardCompactTileProps = {
   filename: string;
-  metaLine: string;
-  statusLabel: string;
   thumbSrc: string | null;
   thumbAlt: string;
   thumbStyle?: CSSProperties;
@@ -24,12 +16,17 @@ type DashboardCompactRowProps = {
   copyEnabled: boolean;
   onToggle: () => void;
   onCopyLink: () => void;
+  onProfile?: boolean;
+  onOnProfileChange?: (next: boolean) => void;
+  selectMode?: boolean;
+  selected?: boolean;
+  onSelectedChange?: (next: boolean) => void;
+  switchId?: string;
 };
 
+/** Dense compact wall tile: square thumb, truncated title, overlay More + Copy. */
 export function DashboardCompactRow({
   filename,
-  metaLine,
-  statusLabel,
   thumbSrc,
   thumbAlt,
   thumbStyle,
@@ -38,68 +35,80 @@ export function DashboardCompactRow({
   copyEnabled,
   onToggle,
   onCopyLink,
-}: DashboardCompactRowProps) {
+  onProfile = false,
+  onOnProfileChange,
+  selectMode = false,
+  selected = false,
+  onSelectedChange,
+  switchId,
+}: DashboardCompactTileProps) {
   return (
-    <article className={styles.dashCompactRow}>
-      <button
-        type="button"
-        className={styles.dashCompactHit}
-        aria-expanded={expanded}
-        onClick={onToggle}
-      >
-        <span
-          className={styles.dashCompactThumb}
-          style={thumbStyle}
-          aria-hidden={thumbSrc ? undefined : true}
-        >
-          {thumbSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={thumbSrc}
-              alt=""
-              className={styles.dashCompactThumbImg}
-              style={imgFilter}
+    <article className={cx(styles.dashCompactTile, selected && styles.dashCardSelected)}>
+      <div className={styles.dashCompactTileMedia} style={thumbStyle}>
+        {selectMode ? (
+          <label className={styles.dashCompactSelect}>
+            <span className={styles.visuallyHidden}>Select {filename}</span>
+            <input
+              type="checkbox"
+              checked={selected}
+              onChange={(e) => onSelectedChange?.(e.target.checked)}
             />
-          ) : (
-            <span className={styles.dashCompactThumbEmpty} />
-          )}
-        </span>
-        <span className={styles.dashCompactText}>
-          <span className={styles.dashCompactName} title={filename}>
-            {filename}
-          </span>
-          {metaLine ? <span className={styles.dashCompactMeta}>{metaLine}</span> : null}
-          <BoundToLine />
-          <span className={styles.dashCompactStatus}>{statusLabel}</span>
-          <span className={styles.visuallyHidden}>{thumbAlt}</span>
-        </span>
-      </button>
-      <div className={styles.dashCompactActions}>
-        <button
-          type="button"
-          className={styles.dashCompactMore}
-          aria-expanded={expanded}
-          onClick={onToggle}
-        >
-          More
-        </button>
-        <button
-          type="button"
-          className={styles.dashCompactCopy}
-          disabled={!copyEnabled}
-          aria-label={
-            copyEnabled ? `Copy link for ${filename}` : `Copy link unavailable for ${filename}`
-          }
-          title={copyEnabled ? "Copy link" : "Create a watermarked copy to share a link"}
-          onClick={(e) => {
-            e.stopPropagation();
-            onCopyLink();
-          }}
-        >
-          <LinkIcon className="h-4 w-4" aria-hidden="true" />
-          <span className={styles.dashCompactCopyLabel}>Copy link</span>
-        </button>
+          </label>
+        ) : null}
+        {thumbSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={thumbSrc}
+            alt=""
+            className={styles.dashCompactTileImg}
+            style={imgFilter}
+          />
+        ) : (
+          <span className={styles.dashCompactTileEmpty} aria-hidden="true" />
+        )}
+        <div className={styles.dashCompactTileActions}>
+          <button
+            type="button"
+            className={styles.dashCompactTileIconBtn}
+            aria-label={`More actions for ${filename}`}
+            aria-expanded={expanded}
+            title="More"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle();
+            }}
+          >
+            <MoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={styles.dashCompactTileIconBtn}
+            disabled={!copyEnabled}
+            aria-label={
+              copyEnabled ? `Copy link for ${filename}` : `Copy link unavailable for ${filename}`
+            }
+            title={copyEnabled ? "Copy link" : "Create a watermarked copy to share a link"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCopyLink();
+            }}
+          >
+            <LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+        <span className={styles.visuallyHidden}>{thumbAlt}</span>
       </div>
+      <p className={styles.dashCompactTileName} title={filename}>
+        {filename}
+      </p>
+      {onOnProfileChange ? (
+        <OnProfileSwitch
+          id={switchId}
+          compact
+          checked={onProfile}
+          onChange={onOnProfileChange}
+        />
+      ) : null}
     </article>
   );
 }

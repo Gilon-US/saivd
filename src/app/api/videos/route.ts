@@ -39,6 +39,16 @@ export async function GET(request: NextRequest) {
     const sortBy = url.searchParams.get('sortBy') || 'upload_date';
     const sortOrder = url.searchParams.get('sortOrder') || 'desc';
     const contentType = url.searchParams.get('contentType');
+    const showOnProfileParam = url.searchParams.get('show_on_profile');
+    let showOnProfile: boolean | null = null;
+    if (showOnProfileParam === 'true') showOnProfile = true;
+    else if (showOnProfileParam === 'false') showOnProfile = false;
+    else if (showOnProfileParam != null && showOnProfileParam !== '') {
+      return NextResponse.json(
+        { success: false, error: { code: 'validation_error', message: 'show_on_profile must be true or false' } },
+        { status: 400 }
+      );
+    }
     
     // Validate pagination parameters
     if (page < 1 || limit < 1 || limit > 100) {
@@ -63,6 +73,9 @@ export async function GET(request: NextRequest) {
     // Apply content type filter if provided
     if (contentType) {
       query = query.eq('content_type', contentType);
+    }
+    if (showOnProfile !== null) {
+      query = query.eq('show_on_profile', showOnProfile);
     }
     
     // Execute query

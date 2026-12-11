@@ -18,7 +18,7 @@ import { imageProcessedVerificationUrl, imageStandardizedPreviewUrl } from "@/li
 import { UploadIcon } from "lucide-react";
 import styles from "./pilot.module.css";
 import { DashboardImageCard, DashboardVideoCard } from "./DashboardMediaCard";
-import { CompactCollapseButton, DashboardCompactRow, compactStatusLabel } from "./DashboardCompactRow";
+import { CompactCollapseButton, DashboardCompactRow } from "./DashboardCompactRow";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import type { LibraryViewMode } from "./libraryViewMode";
 
@@ -50,6 +50,11 @@ type DashboardVideoGridProps = {
   onRefresh: () => void;
   onSilentRefresh: () => void;
   onOpenUploadModal: () => void;
+  isOnProfile?: (id: string) => boolean;
+  onOnProfileChange?: (id: string, next: boolean) => void;
+  selectMode?: boolean;
+  selectedIds?: ReadonlySet<string>;
+  onSelectedChange?: (id: string, next: boolean) => void;
 };
 
 export function DashboardVideoGrid({
@@ -57,11 +62,16 @@ export function DashboardVideoGrid({
   isLoading,
   error,
   detailsById,
-  compactMetaById,
+  compactMetaById: _compactMetaById,
   viewMode,
   onRefresh,
   onSilentRefresh,
   onOpenUploadModal,
+  isOnProfile,
+  onOnProfileChange,
+  selectMode = false,
+  selectedIds,
+  onSelectedChange,
 }: DashboardVideoGridProps) {
   const { toast } = useToast();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -148,28 +158,38 @@ export function DashboardVideoGrid({
     );
   }
 
-  // Compact and Full share the same responsive gallery grid (4 / 3 / 2 / 1 cols).
+  // Full: large gallery cards. Compact: dense square thumbnail wall.
   return (
     <>
-      <div className={styles.dashCardGrid}>
+      <div className={viewMode === "compact" ? styles.dashCompactGrid : styles.dashCardGrid}>
         {videos.map((video) => {
           const watermarked = hasWatermarkedCopy(video);
           const expanded = viewMode === "full" || expandedIds.has(video.id);
-          const showRow = viewMode === "compact" && !expanded;
+          const showTile = viewMode === "compact" && !expanded;
 
-          if (showRow) {
+          if (showTile) {
             return (
               <DashboardCompactRow
                 key={video.id}
                 filename={video.filename}
-                metaLine={compactMetaById[video.id] || ""}
-                statusLabel={compactStatusLabel(watermarked)}
                 thumbSrc={videoThumbSrc(video)}
                 thumbAlt={`${video.filename} thumbnail`}
                 expanded={false}
                 copyEnabled={watermarked}
                 onToggle={() => toggleExpanded(video.id)}
                 onCopyLink={() => void copyLink(video)}
+                switchId={`on-profile-video-compact-${video.id}`}
+                onProfile={isOnProfile?.(video.id) ?? false}
+                onOnProfileChange={
+                  onOnProfileChange
+                    ? (next) => onOnProfileChange(video.id, next)
+                    : undefined
+                }
+                selectMode={selectMode}
+                selected={selectedIds?.has(video.id) ?? false}
+                onSelectedChange={
+                  onSelectedChange ? (next) => onSelectedChange(video.id, next) : undefined
+                }
               />
             );
           }
@@ -189,6 +209,15 @@ export function DashboardVideoGrid({
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(video.id)} />
                 ) : null
+              }
+              onProfile={isOnProfile?.(video.id) ?? false}
+              onOnProfileChange={
+                onOnProfileChange ? (next) => onOnProfileChange(video.id, next) : undefined
+              }
+              selectMode={selectMode}
+              selected={selectedIds?.has(video.id) ?? false}
+              onSelectedChange={
+                onSelectedChange ? (next) => onSelectedChange(video.id, next) : undefined
               }
             />
           );
@@ -247,6 +276,11 @@ type DashboardImageGridProps = {
   onWatermarkRequested?: (ids: string[]) => void;
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
+  isOnProfile?: (id: string) => boolean;
+  onOnProfileChange?: (id: string, next: boolean) => void;
+  selectMode?: boolean;
+  selectedIds?: ReadonlySet<string>;
+  onSelectedChange?: (id: string, next: boolean) => void;
 };
 
 export function DashboardImageGrid({
@@ -254,12 +288,17 @@ export function DashboardImageGrid({
   isLoading,
   error,
   detailsById,
-  compactMetaById,
+  compactMetaById: _compactMetaById,
   viewMode,
   onRefresh,
   onWatermarkRequested,
   onOpenUploadModal,
   onDelete,
+  isOnProfile,
+  onOnProfileChange,
+  selectMode = false,
+  selectedIds,
+  onSelectedChange,
 }: DashboardImageGridProps) {
   const { toast } = useToast();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -332,27 +371,25 @@ export function DashboardImageGrid({
 
   const imgStyle = displayFilter ? { filter: displayFilter } : undefined;
 
-  // Compact and Full share the same responsive gallery grid (4 / 3 / 2 / 1 cols).
+  // Full: large gallery cards. Compact: dense square thumbnail wall.
   return (
     <>
-      <div className={styles.dashCardGrid}>
+      <div className={viewMode === "compact" ? styles.dashCompactGrid : styles.dashCardGrid}>
         {images.map((image) => {
           const watermarked = hasWatermarkedCopy(image);
           const expanded = viewMode === "full" || expandedIds.has(image.id);
-          const showRow = viewMode === "compact" && !expanded;
+          const showTile = viewMode === "compact" && !expanded;
           const thumbSrc = watermarked
             ? imageProcessedVerificationUrl(image.id)
             : image.original_url
               ? imageStandardizedPreviewUrl(image.id, conversionRevision)
               : null;
 
-          if (showRow) {
+          if (showTile) {
             return (
               <DashboardCompactRow
                 key={image.id}
                 filename={image.filename}
-                metaLine={compactMetaById[image.id] || ""}
-                statusLabel={compactStatusLabel(watermarked)}
                 thumbSrc={thumbSrc}
                 thumbAlt={`${image.filename} thumbnail`}
                 imgFilter={imgStyle}
@@ -360,6 +397,18 @@ export function DashboardImageGrid({
                 copyEnabled={watermarked}
                 onToggle={() => toggleExpanded(image.id)}
                 onCopyLink={() => void copyLink(image)}
+                switchId={`on-profile-image-compact-${image.id}`}
+                onProfile={isOnProfile?.(image.id) ?? false}
+                onOnProfileChange={
+                  onOnProfileChange
+                    ? (next) => onOnProfileChange(image.id, next)
+                    : undefined
+                }
+                selectMode={selectMode}
+                selected={selectedIds?.has(image.id) ?? false}
+                onSelectedChange={
+                  onSelectedChange ? (next) => onSelectedChange(image.id, next) : undefined
+                }
               />
             );
           }
@@ -381,6 +430,15 @@ export function DashboardImageGrid({
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(image.id)} />
                 ) : null
+              }
+              onProfile={isOnProfile?.(image.id) ?? false}
+              onOnProfileChange={
+                onOnProfileChange ? (next) => onOnProfileChange(image.id, next) : undefined
+              }
+              selectMode={selectMode}
+              selected={selectedIds?.has(image.id) ?? false}
+              onSelectedChange={
+                onSelectedChange ? (next) => onSelectedChange(image.id, next) : undefined
               }
             />
           );

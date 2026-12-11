@@ -7,6 +7,8 @@ type UseVideosOptions = {
   sortBy?: string;
   sortOrder?: "asc" | "desc";
   autoFetch?: boolean;
+  /** When set, filter list to featured / not featured (server-side). */
+  showOnProfile?: boolean;
 };
 
 type PaginationInfo = {
@@ -22,6 +24,7 @@ export function useVideos({
   sortBy = "upload_date",
   sortOrder = "desc",
   autoFetch = true,
+  showOnProfile,
 }: UseVideosOptions = {}) {
   const [videos, setVideos] = useState<Video[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -48,6 +51,9 @@ export function useVideos({
           sortBy,
           sortOrder,
         });
+        if (typeof showOnProfile === "boolean") {
+          queryParams.set("show_on_profile", showOnProfile ? "true" : "false");
+        }
 
         const response = await fetch(`/api/videos?${queryParams}`);
 
@@ -72,7 +78,7 @@ export function useVideos({
         }
       }
     },
-    [page, limit, sortBy, sortOrder]
+    [page, limit, sortBy, sortOrder, showOnProfile]
   );
 
   useEffect(() => {
