@@ -23,6 +23,7 @@ import { ProfileWorkVerificationModal } from "../ProfileWorkVerificationModal";
 import { useOnProfileFeatured } from "../onProfileFeatured";
 import { hasWatermarkedCopy } from "../dashLibraryUtils";
 import { formatDurationSeconds } from "../dashMediaMeta";
+import { SaivdSearchIcon } from "../Logo";
 
 type ProfileTab = "videos" | "images" | "about";
 type SortOption = "newest" | "oldest" | "title";
@@ -174,15 +175,6 @@ function ImageKindIcon() {
         stroke="#fff"
         strokeWidth="1.3"
       />
-    </svg>
-  );
-}
-
-function SearchIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-      <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }
@@ -399,7 +391,7 @@ export default function ProfileScreen() {
   }, [activeTiles, query]);
 
   const activeTotal = tab === "images" ? imageTotal : videoTotal;
-  const showTools = tab !== "about" && activeTotal >= 12;
+  const showTools = tab !== "about";
   const activePage = tab === "images" ? imagePage : videoPage;
   const activeTotalPages =
     tab === "images" ? imagesPagination.totalPages : videosPagination.totalPages;
@@ -534,7 +526,7 @@ export default function ProfileScreen() {
                   <div className={styles.tools}>
                     <label className={styles.search}>
                       <span className={styles.visuallyHidden}>{`Search ${first}'s work`}</span>
-                      <SearchIcon />
+                      <SaivdSearchIcon className={styles.searchIcon} size={18} />
                       <input
                         type="search"
                         value={query}

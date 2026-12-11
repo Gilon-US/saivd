@@ -124,9 +124,33 @@ a.btnGhost:focus {
 .section { padding: 24px 0 4px; }
 .section:last-of-type { padding-bottom: 28px; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 0 20px; }
-.search { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 220px; max-width: 320px; height: 34px; padding: 0 12px; background: var(--white); border: 1px solid var(--gray-300); border-radius: 6px; color: var(--slate-600); }
+.search { position: relative; display: inline-flex; align-items: center; gap: 8px; flex: 1 1 220px; max-width: 320px; height: 34px; padding: 0 12px 0 10px; background: var(--white); border: 1px solid var(--gray-300); border-radius: 6px; color: var(--slate-600); }
 .search:focus-within { border-color: var(--deep-steel); }
-.search input { flex: 1; min-width: 0; background: none; border: none; outline: none; font: inherit; font-size: 13px; color: var(--deep-steel); }
+.searchIcon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--deep-steel);
+  /* Hide the browser's built-in search glass so only SaivdSearchIcon shows. */
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search input::-webkit-search-decoration,
+.search input::-webkit-search-results-button,
+.search input::-webkit-search-results-decoration {
+  display: none;
+  -webkit-appearance: none;
+}
 .search input::placeholder { color: var(--slate-600); }
 .select { appearance: none; height: 34px; padding: 0 30px 0 12px; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230F2E3F' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1px solid var(--gray-300); border-radius: 6px; font: inherit; font-size: 13px; font-weight: 600; color: var(--deep-steel); cursor: pointer; }
 .select:hover { border-color: var(--deep-steel); }
