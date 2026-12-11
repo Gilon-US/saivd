@@ -4,19 +4,19 @@
 // useImages / useImageCardActions). Library header + client-side filter/sort.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import styles from "../pilot.module.css";
 import { content } from "../content";
 import { Shell, Eyebrow, cx } from "../ui";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
-import { LibraryFilterPanel } from "../LibraryFilterPanel";
+import { LibraryToolbar } from "../LibraryToolbar";
+import { useOnProfileFeatured } from "../onProfileFeatured";
 import { UploadModal } from "@/components/video/UploadModal";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
 import { useToast } from "@/hooks/useToast";
 import { useProfile } from "@/contexts/ProfileContext";
-import { LayoutGridIcon, LayoutListIcon, XIcon } from "lucide-react";
-import { SaivdSearchIcon } from "../Logo";
 import type { MediaUploadResult } from "@/components/media/MediaUploader";
 import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
 import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
@@ -86,6 +86,7 @@ export default function DashboardScreen() {
   const c = content.dashboard;
   const { toast } = useToast();
   const { profile } = useProfile();
+  const ownerId = profile?.id ?? null;
   const [tab, setTab] = useState<MediaTab>("videos");
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -96,6 +97,9 @@ export default function DashboardScreen() {
   const [pageSize, setPageSize] = useState<LibraryPageSize>(20);
   const [videoPage, setVideoPage] = useState(1);
   const [imagePage, setImagePage] = useState(1);
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   /** Image ids awaiting a watermark this session (upload or Create/Refresh watermark). */
   const [sessionWatermarkPendingIds, setSessionWatermarkPendingIds] = useState<Set<string>>(
     () => new Set(),
@@ -129,7 +133,11 @@ export default function DashboardScreen() {
     refresh,
     refreshSilently,
     pagination: videosPagination,
-  } = useVideos({ page: videoPage, limit: pageSize });
+  } = useVideos({
+    page: videoPage,
+    limit: pageSize,
+    showOnProfile: featuredOnly ? true : undefined,
+  });
   const {
     images,
     isLoading: imagesLoading,
@@ -138,7 +146,19 @@ export default function DashboardScreen() {
     refreshSilently: refreshImagesSilently,
     deleteImage,
     pagination: imagesPagination,
-  } = useImages({ page: imagePage, limit: pageSize });
+  } = useImages({
+    page: imagePage,
+    limit: pageSize,
+    showOnProfile: featuredOnly ? true : undefined,
+  });
+
+  const refreshActiveSilently = () => {
+    if (tab === "videos") void refreshSilently();
+    else void refreshImagesSilently();
+  };
+
+  const { isFeatured, setFeatured, setFeaturedBulk, revision: onProfileRevision } =
+    useOnProfileFeatured(ownerId, { onAfterWrite: refreshActiveSilently });
 
   // Vault totals from list API pagination (signed-in user), not the loaded page length.
   const videoCount = videosPagination.total;
@@ -190,8 +210,10 @@ export default function DashboardScreen() {
 
   const fileTypeOptions = tab === "videos" ? videoTypeOptions : imageTypeOptions;
 
-  const filtersOn = libraryFiltersActive({ query, panel, sort });
+  const filtersOn = libraryFiltersActive({ query, panel, sort }) || featuredOnly;
 
+  // Featured-only is applied server-side via showOnProfile on the list hooks.
+  // Client filter still covers search/sort/panel; isFeatured is for card switches.
   const filteredVideos = useMemo(
     () =>
       filterLibraryItems(videosWithExtras, {
@@ -222,9 +244,15 @@ export default function DashboardScreen() {
       }),
     [images, query, panel, sort],
   );
+  void onProfileRevision;
 
   const activeFiltered = tab === "videos" ? filteredVideos : filteredImages;
   const activeTotal = tab === "videos" ? videos.length : images.length;
+  const activeKind = tab === "videos" ? "video" : "image";
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [tab, videoPage, imagePage, pageSize]);
 
   const videoDetailsById = Object.fromEntries(
     videosWithExtras.map((video) => {
@@ -360,6 +388,42 @@ export default function DashboardScreen() {
     setPanel(EMPTY_PANEL_FILTERS);
     setSort("newest");
     setFilterOpen(false);
+    setFeaturedOnly(false);
+  };
+
+  const toggleSelectMode = () => {
+    setSelectMode((on) => {
+      if (on) setSelectedIds(new Set());
+      return !on;
+    });
+  };
+
+  const setItemSelected = (id: string, next: boolean) => {
+    setSelectedIds((prev) => {
+      const copy = new Set(prev);
+      if (next) copy.add(id);
+      else copy.delete(id);
+      return copy;
+    });
+  };
+
+  const selectVisible = () => {
+    setSelectedIds(new Set(activeFiltered.map((item) => item.id)));
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const bulkSetFeatured = (featured: boolean) => {
+    const ids = [...selectedIds];
+    if (ids.length === 0) return;
+    void setFeaturedBulk(activeKind, ids, featured).then(() => {
+      toast({
+        title: featured ? "Added to profile" : "Removed from profile",
+        description: `${ids.length} ${ids.length === 1 ? "item" : "items"}`,
+        variant: "success",
+      });
+      setSelectedIds(new Set());
+    });
   };
 
   const handleUploadComplete = (result: MediaUploadResult) => {
@@ -408,96 +472,82 @@ export default function DashboardScreen() {
             </div>
           </div>
 
-          <div className={styles.libToolbar} role="group" aria-label="Library filters">
-            <div className={styles.libToolbarRight}>
-              <label className={styles.libSearch} htmlFor="library-search">
-                <SaivdSearchIcon className={styles.libSearchIcon} size={22} />
-                <span className={styles.visuallyHidden}>Search your registered work</span>
-                <input
-                  id="library-search"
-                  type="search"
-                  className={styles.libSearchInput}
-                  placeholder="Search your registered work"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  autoComplete="off"
-                />
-                {query ? (
-                  <button
-                    type="button"
-                    className={styles.libSearchClear}
-                    onClick={() => setQuery("")}
-                    aria-label="Clear search"
-                  >
-                    <XIcon className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                ) : null}
-              </label>
-            </div>
-            <div className={styles.libToolbarLeft}>
-              <label className={styles.libField}>
-                <span className={styles.libFieldLabel}>Sort</span>
-                <select
-                  className={cx(styles.libSelect, styles.libSelectDesktop)}
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortOption)}
-                  aria-label="Sort"
+          <LibraryToolbar
+            searchId="library-search"
+            query={query}
+            onQueryChange={setQuery}
+            sort={sort}
+            onSortChange={setSort}
+            filterOpen={filterOpen}
+            onFilterOpenChange={setFilterOpen}
+            panel={panel}
+            onPanelChange={setPanel}
+            onClearPanel={clearPanelFilters}
+            fileTypeOptions={fileTypeOptions}
+            showLength={showLengthFilter}
+            viewMode={viewMode}
+            onViewModeChange={setAndStoreViewMode}
+          />
+
+          <div className={styles.onProfileToolbar} role="group" aria-label="Profile featuring">
+            <button
+              type="button"
+              className={cx(styles.onProfileFilterBtn, featuredOnly && styles.onProfileFilterBtnOn)}
+              aria-pressed={featuredOnly}
+              onClick={() => {
+                setFeaturedOnly((v) => !v);
+                setVideoPage(1);
+                setImagePage(1);
+              }}
+            >
+              Featured
+            </button>
+            <button
+              type="button"
+              className={cx(styles.onProfileFilterBtn, selectMode && styles.onProfileFilterBtnOn)}
+              aria-pressed={selectMode}
+              onClick={toggleSelectMode}
+            >
+              {selectMode ? "Done selecting" : "Select"}
+            </button>
+            {selectMode ? (
+              <div className={styles.onProfileBulk}>
+                <button type="button" className={styles.libClearAll} onClick={selectVisible}>
+                  Select page
+                </button>
+                <button
+                  type="button"
+                  className={styles.libClearAll}
+                  onClick={clearSelection}
+                  disabled={selectedIds.size === 0}
                 >
-                  <option value="newest">Newest first</option>
-                  <option value="oldest">Oldest first</option>
-                  <option value="name_asc">Name A to Z</option>
-                  <option value="name_desc">Name Z to A</option>
-                </select>
-                <select
-                  className={cx(styles.libSelect, styles.libSelectMobile)}
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortOption)}
-                  aria-label="Sort"
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  className={styles.onProfileBulkBtn}
+                  disabled={selectedIds.size === 0}
+                  onClick={() => bulkSetFeatured(true)}
                 >
-                  <option value="newest">Newest</option>
-                  <option value="oldest">Oldest</option>
-                  <option value="name_asc">A to Z</option>
-                  <option value="name_desc">Z to A</option>
-                </select>
-              </label>
-              <div className={styles.libField}>
-                <span className={styles.libFieldLabel}>Filter</span>
-                <LibraryFilterPanel
-                  open={filterOpen}
-                  onOpenChange={setFilterOpen}
-                  panel={panel}
-                  onChange={setPanel}
-                  onClear={clearPanelFilters}
-                  fileTypeOptions={fileTypeOptions}
-                  showLength={showLengthFilter}
-                />
+                  Add to profile
+                </button>
+                <button
+                  type="button"
+                  className={styles.onProfileBulkBtn}
+                  disabled={selectedIds.size === 0}
+                  onClick={() => bulkSetFeatured(false)}
+                >
+                  Remove from profile
+                </button>
+                <span className={styles.onProfileBulkCount}>
+                  {selectedIds.size} selected
+                </span>
               </div>
-              <div className={styles.libField}>
-                <span className={styles.libFieldLabel}>View</span>
-                <div className={styles.libViewSwitch} role="group" aria-label="Library view">
-                  <button
-                    type="button"
-                    className={cx(styles.libViewBtn, viewMode === "compact" && styles.libViewBtnOn)}
-                    aria-label="Compact"
-                    aria-pressed={viewMode === "compact"}
-                    onClick={() => setAndStoreViewMode("compact")}
-                  >
-                    <LayoutListIcon className="h-4 w-4" aria-hidden="true" />
-                    <span className={styles.libViewBtnText}>Compact</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={cx(styles.libViewBtn, viewMode === "full" && styles.libViewBtnOn)}
-                    aria-label="Full"
-                    aria-pressed={viewMode === "full"}
-                    onClick={() => setAndStoreViewMode("full")}
-                  >
-                    <LayoutGridIcon className="h-4 w-4" aria-hidden="true" />
-                    <span className={styles.libViewBtnText}>Full</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            ) : (
+              <Link href="/artists/profile" className={styles.onProfilePreviewLink}>
+                View profile
+              </Link>
+            )}
           </div>
 
           {filtersOn ? (
@@ -557,7 +607,11 @@ export default function DashboardScreen() {
             <div className={styles.dashMedia}>
               {showFilteredEmpty ? (
                 <div className={styles.libEmpty}>
-                  <p className={styles.p}>No registered work matches.</p>
+                  <p className={styles.p}>
+                    {featuredOnly
+                      ? "No featured work on this page. Turn on On profile on a card, or clear Featured."
+                      : "No registered work matches."}
+                  </p>
                   <button type="button" className={styles.libClearAll} onClick={clearAllFilters}>
                     Clear filters
                   </button>
@@ -573,6 +627,16 @@ export default function DashboardScreen() {
                   onRefresh={refresh}
                   onSilentRefresh={refreshSilently}
                   onOpenUploadModal={openUpload}
+                  isOnProfile={(id) => {
+                    const row = videosWithExtras.find((v) => v.id === id);
+                    return row ? isFeatured(row, "video") : false;
+                  }}
+                  onOnProfileChange={(id, next) => {
+                    void setFeatured("video", id, next);
+                  }}
+                  selectMode={selectMode}
+                  selectedIds={selectedIds}
+                  onSelectedChange={setItemSelected}
                 />
               ) : (
                 <DashboardImageGrid
@@ -590,6 +654,16 @@ export default function DashboardScreen() {
                     toast({ title: "Image deleted", variant: "success" });
                     void refreshImagesSilently();
                   }}
+                  isOnProfile={(id) => {
+                    const row = images.find((img) => img.id === id);
+                    return row ? isFeatured(row, "image") : false;
+                  }}
+                  onOnProfileChange={(id, next) => {
+                    void setFeatured("image", id, next);
+                  }}
+                  selectMode={selectMode}
+                  selectedIds={selectedIds}
+                  onSelectedChange={setItemSelected}
                 />
               )}
             </div>

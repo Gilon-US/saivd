@@ -19,11 +19,21 @@ export type ImageRecord = {
   status: string;
   created_at: string;
   updated_at: string;
+  /** When true, this item is featured on the artist's discoverable profile. */
+  show_on_profile?: boolean;
 };
 
 type PaginationInfo = {page: number; limit: number; total: number; totalPages: number};
 
-export function useImages({page = 1, limit = 20, autoFetch = true} = {}) {
+type UseImagesOptions = {
+  page?: number;
+  limit?: number;
+  autoFetch?: boolean;
+  /** When set, filter list to featured / not featured (server-side). */
+  showOnProfile?: boolean;
+};
+
+export function useImages({page = 1, limit = 20, autoFetch = true, showOnProfile}: UseImagesOptions = {}) {
   const [images, setImages] = useState<ImageRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +44,14 @@ export function useImages({page = 1, limit = 20, autoFetch = true} = {}) {
       if (!options?.silent) setIsLoading(true);
       setError(null);
       try {
-        const res = await fetch(`/api/images?page=${page}&limit=${limit}`, {
+        const queryParams = new URLSearchParams({
+          page: page.toString(),
+          limit: limit.toString(),
+        });
+        if (typeof showOnProfile === "boolean") {
+          queryParams.set("show_on_profile", showOnProfile ? "true" : "false");
+        }
+        const res = await fetch(`/api/images?${queryParams}`, {
           credentials: "include",
         });
         if (!res.ok) {
@@ -54,7 +71,7 @@ export function useImages({page = 1, limit = 20, autoFetch = true} = {}) {
         if (!options?.silent) setIsLoading(false);
       }
     },
-    [page, limit]
+    [page, limit, showOnProfile]
   );
 
   useEffect(() => {
