@@ -9,6 +9,7 @@ import {
   getPublicWatchUrl,
   type PublicMediaKind,
 } from "@/lib/public-media-urls";
+import { cx } from "./ui";
 
 type MediaSharePanelProps = {
   mediaKind: PublicMediaKind;
@@ -16,7 +17,7 @@ type MediaSharePanelProps = {
   filename: string;
   /** Same gate as the card's Copy public link menu item. */
   publicLinksEnabled: boolean;
-  /** Library downloads / More — rendered under share buttons, above embed. */
+  /** Library downloads / More — rendered inside the on-demand share panel. */
   libraryActions?: ReactNode;
 };
 
@@ -47,8 +48,9 @@ function buildCaption(filename: string, watchUrl: string): string {
 }
 
 /**
- * Dashboard-only share controls for the watermarked public link.
- * Does not touch the shared MediaShareDropdown / Share to viewer flow.
+ * Dashboard share: card face shows Copy link + Share; details open on demand.
+ * Working actions kept (X / LinkedIn / Facebook, caption, embed, library actions).
+ * Disabled Instagram / TikTok / YouTube and "Not live yet" removed from the face.
  */
 export function MediaSharePanel({
   mediaKind,
@@ -60,6 +62,7 @@ export function MediaSharePanel({
   const { toast } = useToast();
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCaption, setCopiedCaption] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [embedOpen, setEmbedOpen] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const watchUrl = getPublicWatchUrl(mediaKind, mediaId);
@@ -112,9 +115,7 @@ export function MediaSharePanel({
   return (
     <aside className={styles.dashSharePanel} aria-label="Share your watermarked content">
       <div className={styles.dashSharePanelInner}>
-        <h4 className={styles.dashShareHeading}>Share your watermarked content</h4>
-
-        <div className={styles.dashShareActions}>
+        <div className={styles.dashSharePrimaryRow}>
           <button
             type="button"
             className={styles.dashShareCopyBtn}
@@ -123,126 +124,116 @@ export function MediaSharePanel({
           >
             {copiedLink ? "Copied" : "Copy link"}
           </button>
-
-          <div className={styles.dashShareSocial} role="group" aria-label="Post to">
-            <button
-              type="button"
-              className={styles.dashShareSocialBtn}
-              disabled={!publicLinksEnabled}
-              onClick={() => openSocial("x")}
-            >
-              Post to X
-            </button>
-            <button
-              type="button"
-              className={styles.dashShareSocialBtn}
-              disabled={!publicLinksEnabled}
-              onClick={() => openSocial("linkedin")}
-            >
-              Post to LinkedIn
-            </button>
-            <button
-              type="button"
-              className={styles.dashShareSocialBtn}
-              disabled={!publicLinksEnabled}
-              onClick={() => openSocial("facebook")}
-            >
-              Post to Facebook
-            </button>
-          </div>
-          {!publicLinksEnabled ? (
-            <p className={styles.dashShareNote}>Watermark this first to share it.</p>
-          ) : null}
-
-          <div className={styles.dashShareSocial} role="group" aria-label="Coming soon">
-            <button type="button" className={styles.dashShareSocialBtnSoon} disabled>
-              Instagram
-            </button>
-            <button type="button" className={styles.dashShareSocialBtnSoon} disabled>
-              TikTok
-            </button>
-            <button type="button" className={styles.dashShareSocialBtnSoon} disabled>
-              YouTube
-            </button>
-          </div>
-          <p className={styles.dashShareNote}>Not live yet.</p>
-
           <button
             type="button"
-            className={styles.dashShareSocialBtn}
+            className={cx(styles.dashShareMoreBtn, shareOpen && styles.dashShareMoreBtnOn)}
+            aria-expanded={shareOpen}
             disabled={!publicLinksEnabled}
-            onClick={() => void handleCopyCaption()}
+            onClick={() => setShareOpen((open) => !open)}
           >
-            {copiedCaption ? "Copied" : "Copy caption with link"}
+            {shareOpen ? "Hide" : "More"}
           </button>
+        </div>
 
-          {libraryActions ? (
-            <div className={styles.dashShareLibraryActions}>{libraryActions}</div>
-          ) : null}
+        {!publicLinksEnabled ? (
+          <p className={styles.dashShareNote}>Watermark this first to share it.</p>
+        ) : null}
 
-          <div className={styles.dashShareEmbed}>
-            <div className={styles.dashShareToggleRow}>
+        {shareOpen && publicLinksEnabled ? (
+          <div className={styles.dashShareDetails}>
+            <div className={styles.dashShareSocial} role="group" aria-label="Post to">
               <button
                 type="button"
-                className={styles.dashShareEmbedToggle}
-                aria-expanded={embedOpen}
-                onClick={() => setEmbedOpen((open) => !open)}
+                className={styles.dashShareSocialBtn}
+                onClick={() => openSocial("x")}
               >
-                {embedOpen ? "Hide embed code" : "Show embed code"}
+                Post to X
               </button>
               <button
                 type="button"
-                className={styles.dashShareEmbedToggle}
-                aria-expanded={howOpen}
-                onClick={() => setHowOpen((open) => !open)}
+                className={styles.dashShareSocialBtn}
+                onClick={() => openSocial("linkedin")}
               >
-                {howOpen ? "Hide how sharing works" : "How sharing works"}
+                Post to LinkedIn
+              </button>
+              <button
+                type="button"
+                className={styles.dashShareSocialBtn}
+                onClick={() => openSocial("facebook")}
+              >
+                Post to Facebook
               </button>
             </div>
-            {embedOpen ? (
-              <>
-                <label className={styles.visuallyHidden} htmlFor={`embed-${mediaId}`}>
-                  Embed code
-                </label>
-                <textarea
-                  id={`embed-${mediaId}`}
-                  className={styles.dashShareEmbedBox}
-                  readOnly
-                  rows={4}
-                  value={embedSample}
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-                <button type="button" className={styles.dashShareSocialBtn} disabled>
-                  Copy
+
+            <button
+              type="button"
+              className={styles.dashShareSocialBtn}
+              onClick={() => void handleCopyCaption()}
+            >
+              {copiedCaption ? "Copied" : "Copy caption with link"}
+            </button>
+
+            {libraryActions ? (
+              <div className={styles.dashShareLibraryActions}>{libraryActions}</div>
+            ) : null}
+
+            <div className={styles.dashShareEmbed}>
+              <div className={styles.dashShareToggleRow}>
+                <button
+                  type="button"
+                  className={styles.dashShareEmbedToggle}
+                  aria-expanded={embedOpen}
+                  onClick={() => setEmbedOpen((open) => !open)}
+                >
+                  {embedOpen ? "Hide embed code" : "Show embed code"}
                 </button>
-                <p className={styles.dashShareNote}>Embedding is not live yet.</p>
-              </>
-            ) : null}
-            {howOpen ? (
-              <div className={styles.dashShareHow}>
-                <p className={styles.dashShareHowP}>
-                  Copy link and the X, LinkedIn and Facebook buttons share a link to your Saivd page.
-                  People who open it watch the Saivd-registered copy. For now, posts show the link
-                  without a picture.
-                </p>
-                <p className={styles.dashShareHowP}>
-                  Instagram, TikTok and YouTube only accept the video file, not a link. A file posted
-                  there leaves Saivd and can&apos;t be checked against your registration. Direct
-                  posting isn&apos;t live yet.
-                </p>
-                <p className={styles.dashShareHowP}>
-                  Until then, use Copy caption with link and paste it into your bio or video
-                  description, so people can find the registered copy.
-                </p>
+                <button
+                  type="button"
+                  className={styles.dashShareEmbedToggle}
+                  aria-expanded={howOpen}
+                  onClick={() => setHowOpen((open) => !open)}
+                >
+                  {howOpen ? "Hide how sharing works" : "How sharing works"}
+                </button>
               </div>
-            ) : null}
+              {embedOpen ? (
+                <>
+                  <label className={styles.visuallyHidden} htmlFor={`embed-${mediaId}`}>
+                    Embed code
+                  </label>
+                  <textarea
+                    id={`embed-${mediaId}`}
+                    className={styles.dashShareEmbedBox}
+                    readOnly
+                    rows={4}
+                    value={embedSample}
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                </>
+              ) : null}
+              {howOpen ? (
+                <div className={styles.dashShareHow}>
+                  <p className={styles.dashShareHowP}>
+                    Copy link and the X, LinkedIn and Facebook buttons share a link to your Saivd
+                    page. People who open it watch the Saivd-registered copy. For now, posts show
+                    the link without a picture.
+                  </p>
+                  <p className={styles.dashShareHowP}>
+                    A file posted on Instagram, TikTok or YouTube leaves Saivd and can&apos;t be
+                    checked against your registration. Prefer Copy caption with link in a bio or
+                    description so people can find the registered copy.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
+            <p className={styles.dashShareFoot}>
+              A copy posted elsewhere isn&apos;t a Saivd-registered copy. Share your link so people
+              can check it.
+            </p>
           </div>
-        </div>
+        ) : null}
       </div>
-      <p className={styles.dashShareFoot}>
-        A copy posted elsewhere isn&apos;t a Saivd-registered copy. Share your link so people can
-        check it.
-      </p>
     </aside>
   );
 }

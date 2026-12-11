@@ -5,6 +5,8 @@ import type { CSSProperties, ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
 import { OnProfileSwitch } from "./OnProfileSwitch";
+import { DashStatusChip } from "./DashStatusChip";
+import type { DashMediaStatus } from "./dashMediaStatus";
 
 type DashboardCompactTileProps = {
   filename: string;
@@ -16,6 +18,7 @@ type DashboardCompactTileProps = {
   copyEnabled: boolean;
   onToggle: () => void;
   onCopyLink: () => void;
+  status: DashMediaStatus;
   onProfile?: boolean;
   onOnProfileChange?: (next: boolean) => void;
   selectMode?: boolean;
@@ -35,6 +38,7 @@ export function DashboardCompactRow({
   copyEnabled,
   onToggle,
   onCopyLink,
+  status,
   onProfile = false,
   onOnProfileChange,
   selectMode = false,
@@ -66,6 +70,9 @@ export function DashboardCompactRow({
         ) : (
           <span className={styles.dashCompactTileEmpty} aria-hidden="true" />
         )}
+        <div className={styles.dashCompactStatus}>
+          <DashStatusChip status={status} compact />
+        </div>
         <div className={styles.dashCompactTileActions}>
           <button
             type="button"
@@ -111,10 +118,6 @@ export function DashboardCompactRow({
       ) : null}
     </article>
   );
-}
-
-export function compactStatusLabel(hasWatermarked: boolean): string {
-  return hasWatermarked ? "Watermarked" : "Not watermarked yet";
 }
 
 export function CompactCollapseButton({ onClick }: { onClick: () => void }): ReactNode {

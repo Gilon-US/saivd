@@ -32,7 +32,6 @@ import * as Dialog from "@radix-ui/react-dialog";
 import type { Video } from "@/components/video/VideoGrid";
 import type { ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
-import { useProfile } from "@/contexts/ProfileContext";
 import { useToast } from "@/hooks/useToast";
 import {
   imageOriginalDownloadUrl,
@@ -41,14 +40,8 @@ import {
 } from "@/lib/image-verification-url";
 import { TrashIcon, XIcon } from "lucide-react";
 import { OnProfileSwitch } from "./OnProfileSwitch";
-
-/** Bottom-left frame credit from the signed-in profile display name. */
-function BoundToLabel() {
-  const { profile } = useProfile();
-  const name = profile?.display_name?.trim();
-  if (!name) return null;
-  return <span className={styles.dashBoundTo}>Bound to {name}</span>;
-}
+import { DashStatusChip } from "./DashStatusChip";
+import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
 
 function OriginalPreviewLightbox({
   open,
@@ -332,6 +325,7 @@ export function DashboardVideoCard({
   const watermarkedSrc =
     video.processed_thumbnail_url || video.preview_thumbnail_data || null;
   const primarySrc = hasWatermarked ? watermarkedSrc : originalSrc;
+  const status = videoDashStatus(video);
 
   return (
     <article className={cx(styles.dashCard, selected && styles.dashCardSelected)}>
@@ -376,6 +370,9 @@ export function DashboardVideoCard({
       />
 
       <div className={styles.dashWmShare}>
+        <div className={styles.dashStatusRow}>
+          <DashStatusChip status={status} />
+        </div>
         <div className={styles.dashWmEqualPair}>
           <button
             type="button"
@@ -443,7 +440,6 @@ export function DashboardVideoCard({
         </div>
 
         <div className={styles.dashWmBelow}>
-          <BoundToLabel />
           {!hasWatermarked ? (
             <div className={styles.dashThumbActions}>
               <OutlineButton
@@ -520,6 +516,7 @@ export function DashboardImageCard({
   const [downloadingOriginal, setDownloadingOriginal] = useState(false);
 
   const hasWatermarked = hasWatermarkedCopy(image) && !isWatermarking;
+  const status = imageDashStatus(image, isWatermarking || isProcessing);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [originalOpen, setOriginalOpen] = useState(false);
   const [originalLightboxSrc, setOriginalLightboxSrc] = useState(() =>
@@ -628,6 +625,9 @@ export function DashboardImageCard({
       />
 
       <div className={styles.dashWmShare}>
+        <div className={styles.dashStatusRow}>
+          <DashStatusChip status={status} />
+        </div>
         <div className={styles.dashWmEqualPair}>
           <button
             type="button"
@@ -705,7 +705,6 @@ export function DashboardImageCard({
         </div>
 
         <div className={styles.dashWmBelow}>
-          <BoundToLabel />
           {!hasWatermarked ? (
             <div className={styles.dashThumbActions}>
               <OutlineButton
