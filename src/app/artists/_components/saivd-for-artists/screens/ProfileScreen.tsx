@@ -18,9 +18,11 @@ import { LibraryToolbar } from "../LibraryToolbar";
 import { LibraryPagination, type LibraryPageSize } from "../LibraryPagination";
 import {
   ProfilePublicWorkGrid,
+  type ProfilePublicWorkItem,
   imageToPublicWorkItem,
   videoToPublicWorkItem,
 } from "../ProfilePublicWorkGrid";
+import { ProfileWorkVerificationModal } from "../ProfileWorkVerificationModal";
 import { useOnProfileFeatured } from "../onProfileFeatured";
 import {
   EMPTY_PANEL_FILTERS,
@@ -65,7 +67,6 @@ export default function ProfileScreen() {
   const { profile, loading: profileLoading } = useProfile();
   const ownerId = profile?.id ?? null;
   const { isFeatured, revision: onProfileRevision } = useOnProfileFeatured(ownerId);
-  const [statementOpen, setStatementOpen] = useState(false);
   const [tab, setTab] = useState<MediaTab>("videos");
   const [query, setQuery] = useState("");
   const [panel, setPanel] = useState<PanelFilters>(EMPTY_PANEL_FILTERS);
@@ -74,6 +75,7 @@ export default function ProfileScreen() {
   const [pageSize, setPageSize] = useState<LibraryPageSize>(20);
   const [videoPage, setVideoPage] = useState(1);
   const [imagePage, setImagePage] = useState(1);
+  const [activeWork, setActiveWork] = useState<ProfilePublicWorkItem | null>(null);
 
   const {
     videos,
@@ -97,9 +99,6 @@ export default function ProfileScreen() {
   const displayName = profile?.display_name?.trim() || profile?.email?.trim() || "Artist";
   const avatarSrc = profile?.avatar_url || profile?.photo || null;
   const bio = profile?.bio?.trim() || null;
-  // Profile type has no cv_url / statement / about fields today.
-  const artistStatement: string | null = null;
-  const cvUrl: string | null = null;
 
   const socials = useMemo(() => {
     const links: SocialLink[] = [];
@@ -259,43 +258,6 @@ export default function ProfileScreen() {
                   </Link>
                 </p>
               )}
-              <div className={styles.profileStatement}>
-                <button
-                  type="button"
-                  className={styles.profileStatementToggle}
-                  aria-expanded={statementOpen}
-                  onClick={() => setStatementOpen((open) => !open)}
-                >
-                  {statementOpen ? "Hide artist statement" : "Artist statement"}
-                </button>
-                {statementOpen ? (
-                  artistStatement ? (
-                    <div className={styles.profileStatementBody}>
-                      <p className={styles.profileStatementText}>{artistStatement}</p>
-                      {cvUrl ? (
-                        <a
-                          href={cvUrl}
-                          className={styles.profileCvLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Download CV
-                        </a>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <div className={styles.profileStatementBody}>
-                      <p className={styles.profileEmptyHint}>
-                        No artist statement or CV is on this profile yet. The edit screen
-                        does not offer those fields today.{" "}
-                        <Link href="/artists/profile/edit" className={styles.profileEmptyLink}>
-                          Edit profile
-                        </Link>
-                      </p>
-                    </div>
-                  )
-                ) : null}
-              </div>
             </div>
 
             <div className={styles.profileText}>
@@ -435,6 +397,7 @@ export default function ProfileScreen() {
                 items={publicItems}
                 isLoading={tab === "videos" ? videosLoading : imagesLoading}
                 error={tab === "videos" ? videosError : imagesError}
+                onOpenItem={setActiveWork}
                 emptyMessage={
                   <>
                     <p className={styles.p} style={{ margin: 0 }}>
@@ -457,6 +420,8 @@ export default function ProfileScreen() {
           </div>
         </div>
       </section>
+
+      <ProfileWorkVerificationModal item={activeWork} onClose={() => setActiveWork(null)} />
     </Shell>
   );
 }
