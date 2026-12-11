@@ -380,6 +380,13 @@
   flex-direction: column;
   gap: 8px;
 }
+.progressStatus {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--deep-steel);
+}
 .progressTrack {
   height: 4px;
   background: #e1e6ea;

@@ -42,6 +42,46 @@ type ReceiptState = {
 
 const STEP_LABELS = ["Choose a file", "Add details", "Register"] as const;
 
+/** Friendly phase copy — maps hook phases without inventing pipeline steps. */
+function registerPhaseMessage(
+  kind: MediaKind | null,
+  phase: string | null,
+): string {
+  if (!phase) return "Starting your Saivd record…";
+  if (kind === "image") {
+    switch (phase) {
+      case "requesting-url":
+        return "Opening a private slot for this still…";
+      case "uploading":
+        return "Locking in the exact pixels you'll publish…";
+      case "confirming":
+        return "Stamping your name and the time onto the record…";
+      case "complete":
+        return "Bound — watermarking your copy now…";
+      case "error":
+        return "Something went wrong while registering.";
+      default:
+        return "Saivd is binding this clip…";
+    }
+  }
+  switch (phase) {
+    case "preparing":
+      return "Taking a first look at your clip…";
+    case "requesting-url":
+      return "Opening a private vault for this file…";
+    case "uploading":
+      return "Sending the exact file you'll publish…";
+    case "confirming":
+      return "Writing your name and the time onto the record…";
+    case "complete":
+      return "Bound — preparing your watermarked copy…";
+    case "error":
+      return "Something went wrong while registering.";
+    default:
+      return "Saivd is binding this clip…";
+  }
+}
+
 /** Same defaults as MediaUploader when limits API is not called from artists UI. */
 const LIMITS = {
   video: {
@@ -165,14 +205,38 @@ export default function RegisterClipScreen() {
   const { uploadVideos, uploads: videoUploads } = useVideoUpload();
   const { uploadImages, uploads: imageUploads } = useImageUpload();
 
+  const activeBatch = useMemo(() => {
+    if (!activeBatchId || !mediaKind) return [];
+    const source = mediaKind === "video" ? videoUploads : imageUploads;
+    return Object.values(source).filter((u) => u.batchId === activeBatchId);
+  }, [activeBatchId, mediaKind, videoUploads, imageUploads]);
+
   const progress = useMemo(() => {
     if (!activeBatchId || !mediaKind) return null;
-    const source = mediaKind === "video" ? videoUploads : imageUploads;
-    const batch = Object.values(source).filter((u) => u.batchId === activeBatchId);
-    if (batch.length === 0) return 0;
-    const sum = batch.reduce((acc, u) => acc + (u.progress ?? 0), 0);
-    return Math.round(sum / batch.length);
-  }, [activeBatchId, mediaKind, videoUploads, imageUploads]);
+    if (activeBatch.length === 0) return 0;
+    const sum = activeBatch.reduce((acc, u) => acc + (u.progress ?? 0), 0);
+    return Math.round(sum / activeBatch.length);
+  }, [activeBatchId, mediaKind, activeBatch]);
+
+  const activePhase = useMemo(() => {
+    if (activeBatch.length === 0) return null;
+    // Prefer the least-advanced phase so copy matches what's running.
+    const order = ["preparing", "requesting-url", "uploading", "confirming", "complete", "error"];
+    let best: string | null = null;
+    let bestIdx = Number.POSITIVE_INFINITY;
+    for (const u of activeBatch) {
+      const idx = order.indexOf(u.phase);
+      if (idx >= 0 && idx < bestIdx) {
+        bestIdx = idx;
+        best = u.phase;
+      }
+    }
+    return best;
+  }, [activeBatch]);
+
+  const progressStatus = registering
+    ? registerPhaseMessage(mediaKind, activePhase)
+    : null;
 
   useEffect(() => {
     if (!receipt) return;
@@ -449,7 +513,7 @@ export default function RegisterClipScreen() {
               )}
 
               <div className={styles.actions}>
-                <Link href="/artists" className={cx(styles.btn, styles.btnPrimary)}>
+                <Link href="/artists/dashboard" className={cx(styles.btn, styles.btnPrimary)}>
                   Go to dashboard
                 </Link>
                 <button type="button" className={cx(styles.btn, styles.btnOutline)} onClick={resetAll}>
@@ -670,13 +734,18 @@ export default function RegisterClipScreen() {
 
                   {registering && progress !== null ? (
                     <div className={styles.progressWrap}>
+                      {progressStatus ? (
+                        <p className={styles.progressStatus} aria-live="polite">
+                          {progressStatus}
+                        </p>
+                      ) : null}
                       <div
                         className={styles.progressTrack}
                         role="progressbar"
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={progress}
-                        aria-label="Upload progress"
+                        aria-label={progressStatus ?? "Registration progress"}
                       >
                         <div className={styles.progressBar} style={{ width: `${progress}%` }} />
                       </div>
