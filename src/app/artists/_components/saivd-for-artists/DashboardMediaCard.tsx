@@ -344,9 +344,9 @@ export function DashboardVideoCard({
     video.source_display_aspect > 0
       ? video.source_display_aspect
       : 16 / 9;
-  const thumbStyle: CSSProperties | undefined = compactExpand
-    ? ({ ["--dash-thumb-ar" as string]: String(thumbAr) } as CSSProperties)
-    : undefined;
+  const thumbStyle = {
+    ["--dash-thumb-ar" as string]: String(thumbAr),
+  } as CSSProperties;
 
   return (
     <article
@@ -568,9 +568,9 @@ export function DashboardImageCard({
     imgNatural.height > 0
       ? imgNatural.width / imgNatural.height
       : 1;
-  const thumbStyle: CSSProperties | undefined = compactExpand
-    ? ({ ["--dash-thumb-ar" as string]: String(thumbAr) } as CSSProperties)
-    : undefined;
+  const thumbStyle = {
+    ["--dash-thumb-ar" as string]: String(thumbAr),
+  } as CSSProperties;
 
   const openWatermarkedViewer = () => {
     if (!hasWatermarked) return;
