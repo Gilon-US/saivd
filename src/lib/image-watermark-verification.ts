@@ -182,7 +182,9 @@ export async function verifyImageRegions(
   }
 
   const messageChars: number[] = [];
-  for (let i = 0; i < SIGNED_MESSAGE_LENGTH; i++) {
+  // Backend signs rightSide[:100], which is only H-256 rows when H < 356.
+  const messageLen = Math.min(SIGNED_MESSAGE_LENGTH, rightSide.length);
+  for (let i = 0; i < messageLen; i++) {
     messageChars.push(rightSide[i]);
   }
   const messageBuf = new TextEncoder().encode(String.fromCharCode(...messageChars));
