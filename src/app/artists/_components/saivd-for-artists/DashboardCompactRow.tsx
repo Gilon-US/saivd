@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { LinkIcon, MoreHorizontalIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
 import { OnProfileSwitch } from "./OnProfileSwitch";
@@ -14,9 +15,9 @@ type DashboardCompactTileProps = {
   thumbAlt: string;
   thumbStyle?: CSSProperties;
   imgFilter?: CSSProperties;
-  expanded: boolean;
+  /** Work / certificate page for this item (More). */
+  moreHref: string;
   copyEnabled: boolean;
-  onToggle: () => void;
   onCopyLink: () => void;
   status: DashMediaStatus;
   onProfile?: boolean;
@@ -34,9 +35,8 @@ export function DashboardCompactRow({
   thumbAlt,
   thumbStyle,
   imgFilter,
-  expanded,
+  moreHref,
   copyEnabled,
-  onToggle,
   onCopyLink,
   status,
   onProfile = false,
@@ -74,19 +74,15 @@ export function DashboardCompactRow({
           <DashStatusChip status={status} compact />
         </div>
         <div className={styles.dashCompactTileActions}>
-          <button
-            type="button"
+          <Link
+            href={moreHref}
             className={styles.dashCompactTileIconBtn}
-            aria-label={`More actions for ${filename}`}
-            aria-expanded={expanded}
-            title="More"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggle();
-            }}
+            aria-label={`Open registration for ${filename}`}
+            title="Open"
+            onClick={(e) => e.stopPropagation()}
           >
             <MoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          </Link>
           <button
             type="button"
             className={styles.dashCompactTileIconBtn}
@@ -117,13 +113,5 @@ export function DashboardCompactRow({
         />
       ) : null}
     </article>
-  );
-}
-
-export function CompactCollapseButton({ onClick }: { onClick: () => void }): ReactNode {
-  return (
-    <button type="button" className={styles.dashCollapseBtn} onClick={onClick}>
-      Collapse
-    </button>
   );
 }

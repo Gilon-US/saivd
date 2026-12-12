@@ -2048,6 +2048,7 @@ textarea.input {
   border-radius: var(--radius-sm);
   background: rgba(15, 46, 63, 0.82);
   color: var(--white);
+  text-decoration: none;
   cursor: pointer;
 }
 .dashCompactTileIconBtn:hover:not(:disabled) {

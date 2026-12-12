@@ -231,14 +231,12 @@ function CardHead({
   filename,
   detailLine,
   deleteControl,
-  collapseControl,
   onProfileControl,
   selectControl,
 }: {
   filename: string;
   detailLine: string;
   deleteControl: ReactNode;
-  collapseControl?: ReactNode;
   onProfileControl?: ReactNode;
   selectControl?: ReactNode;
 }) {
@@ -254,10 +252,7 @@ function CardHead({
           {onProfileControl}
         </div>
       </div>
-      <div className={styles.dashCardHeadActions}>
-        {collapseControl}
-        {deleteControl}
-      </div>
+      <div className={styles.dashCardHeadActions}>{deleteControl}</div>
     </div>
   );
 }
@@ -294,7 +289,6 @@ export type DashboardVideoCardProps = {
   onCreateWatermark: (video: Video) => void;
   onDeleteWatermarked: (video: Video) => void;
   onDelete: (video: Video) => void;
-  collapseControl?: ReactNode;
   onProfile?: boolean;
   onOnProfileChange?: (next: boolean) => void;
   selectMode?: boolean;
@@ -311,7 +305,6 @@ export function DashboardVideoCard({
   onCreateWatermark,
   onDeleteWatermarked,
   onDelete,
-  collapseControl,
   onProfile = false,
   onOnProfileChange,
   selectMode = false,
@@ -341,7 +334,6 @@ export function DashboardVideoCard({
       <CardHead
         filename={video.filename}
         detailLine={detailLine}
-        collapseControl={collapseControl}
         selectControl={
           selectMode ? (
             <label className={styles.dashSelectCheck}>
@@ -486,7 +478,6 @@ export type DashboardImageCardProps = {
   onDeleteWatermarked: (image: ImageRecord) => void;
   displayFilter?: string;
   conversionRevision?: string;
-  collapseControl?: ReactNode;
   onProfile?: boolean;
   onOnProfileChange?: (next: boolean) => void;
   selectMode?: boolean;
@@ -503,7 +494,6 @@ export function DashboardImageCard({
   onDeleteWatermarked,
   displayFilter,
   conversionRevision,
-  collapseControl,
   onProfile = false,
   onOnProfileChange,
   selectMode = false,
@@ -576,7 +566,6 @@ export function DashboardImageCard({
       <CardHead
         filename={image.filename}
         detailLine={detailLine}
-        collapseControl={collapseControl}
         selectControl={
           selectMode ? (
             <label className={styles.dashSelectCheck}>
