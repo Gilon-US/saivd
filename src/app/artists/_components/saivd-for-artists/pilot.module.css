@@ -1888,20 +1888,20 @@ textarea.input {
 .dashMedia {
   width: 100%;
 }
-/* Gallery (Full view): ~3–4 cols at 1280, 2 on tablet, 1 on narrow phones. */
+/* Gallery (Full view): fewer, wider cards so the square thumb stays large. */
 .dashCardGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem;
   width: 100%;
   align-items: start;
 }
 /*
- * Gallery cards are column-narrow: always stack media → Bound to → Share
- * (same flow as the mobile single-column card) so Share can grow in-card.
+ * Gallery cards stack media → Bound to → Share (same as mobile).
+ * Square thumb fills the card width so Full never looks smaller than Compact.
  */
 .dashCardGrid .dashWmShare {
-  gap: 12px;
+  gap: 10px;
 }
 .dashCardGrid .dashWmEqualPair {
   display: contents;
@@ -1910,7 +1910,7 @@ textarea.input {
   order: 1;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   align-self: stretch;
 }
 .dashCardGrid .dashWmBelow {
@@ -1937,6 +1937,9 @@ textarea.input {
 .dashCardGrid .dashCard {
   min-width: 0;
   height: auto;
+  /* Tighter chrome so the square media dominates the panel. */
+  gap: 10px;
+  padding: 12px;
 }
 /* Keep titles one line so card interiors align across a gallery row. */
 .dashCardGrid .dashCardTitle {
@@ -2454,7 +2457,7 @@ textarea.input {
 @media (max-width: 720px) {
   .dashWmThumb {
     height: auto;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1 / 1;
   }
 }
 .dashOriginalThumb {
