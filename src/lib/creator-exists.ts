@@ -11,6 +11,11 @@ export function creatorExistsSync(id: number): boolean {
   return cache.get(id) === true;
 }
 
+/** Prefer when the caller already fetched the public key (e.g. PEM override / warm path). */
+export function markCreatorExists(id: number, exists: boolean): void {
+  cache.set(id, exists);
+}
+
 export async function creatorExists(id: number): Promise<boolean> {
   if (cache.has(id)) return cache.get(id)!;
   const pending = inflight.get(id);
