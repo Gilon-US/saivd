@@ -1,5 +1,6 @@
 import {generateKeyPairSync} from "crypto";
 import {createServiceRoleClient} from "@/utils/supabase/service";
+import {getWatermarkFormatVersion} from "@/lib/app-settings";
 import {WASABI_BUCKET} from "@/lib/wasabi";
 
 type EnqueueResult =
@@ -187,6 +188,7 @@ export async function enqueueWatermarkForVideo(videoId: string): Promise<Enqueue
     };
   }
 
+  const formatVersion = await getWatermarkFormatVersion();
   const requestBody: Record<string, unknown> = {
     video_id: video.id.trim(),
     input_location: inputLocation,
@@ -198,7 +200,13 @@ export async function enqueueWatermarkForVideo(videoId: string): Promise<Enqueue
     stream: true,
     callback_url: callbackUrl,
     callback_hmac_secret: callbackHmacSecret,
+    format_version: formatVersion,
   };
+  console.log("[enqueueWatermark] Watermark format for job", {
+    requestId,
+    videoId: video.id,
+    format_version: formatVersion,
+  });
 
   const timeoutMsEnv = process.env.WATERMARK_TIMEOUT_MS;
   const timeoutMs =
