@@ -18,6 +18,7 @@ import {
 } from "@/lib/presentation-qr/position";
 import {cn} from "@/lib/utils";
 import {watermarkedPlaybackScaleX} from "@/lib/video-display-aspect";
+import {verificationBlockMessage} from "@/lib/verification-messages";
 
 const CREATOR_APP_ORIGIN =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -72,12 +73,11 @@ export function VideoPlayer({
   const [verificationProgress, setVerificationProgress] = useState<VerificationProgress | null>(null);
   const [microcopyIndex, setMicrocopyIndex] = useState(0);
 
-  // Allow playback while verification runs. Public watch and embed block after a
-  // failed check. The owner player keeps the video up.
+  // Allow playback while verification runs. Any layout blocks when verification fails.
   const isVerificationInProgress = verificationStatus === "verifying";
-  const isPlaybackBlocked = isPublicLayout && verificationStatus === "failed";
+  const isPlaybackBlocked = verificationStatus === "failed";
 
-  // Frontend watermark verification: decode frame 0, fetch public key, verify; then verify frames 10, 20, ...
+  // Frontend watermark verification: decode → decide (v3 / v2 / legacy).
   const verificationEnabled =
     Boolean(enableFrameAnalysis && verificationStatus === "verifying" && videoUrl) && isOpen;
   console.log("[VideoPlayer] Render with verification state", {
@@ -88,14 +88,15 @@ export function VideoPlayer({
     hasVideoUrl: !!videoUrl,
     verifiedUserId,
   });
-  const ownerFallbackUserId =
-    !isPublicLayout && profile?.numeric_user_id != null ? String(profile.numeric_user_id) : null;
-  useWatermarkVerification(videoRef, videoUrl ?? null, {
+  const {verdict} = useWatermarkVerification(videoRef, videoUrl ?? null, {
     enabled: verificationEnabled,
     onVerificationComplete,
     onVerificationProgress: setVerificationProgress,
-    ownerFallbackUserId,
   });
+  const blockMessage = verificationBlockMessage(
+    verdict?.reason,
+    verdict?.creatorNumericId != null ? String(verdict.creatorNumericId) : null,
+  );
 
   const playbackPlan = getVideoElementPlaybackPlan({
     videoUrl,
@@ -209,11 +210,8 @@ export function VideoPlayer({
     : dashboardQrOverlayPosition;
   const creatorLogoUrl = isPublicLayout ? publicQrOverlay.logoUrl : profile?.logo;
 
-  const ownerQrUserId =
-    !isPublicLayout && verificationStatus === "failed" ? ownerFallbackUserId : null;
   const extractedUserId =
     verifiedUserId ??
-    ownerQrUserId ??
     (!isPublicLayout ? extractNumericUserIdFromQrUrl(frameAnalysisQrUrl) : null);
   const creatorProfileUrl = extractedUserId ? `${CREATOR_APP_ORIGIN}/profile/${extractedUserId}` : null;
   const dashboardPresentationNumericId = extractedUserId ? Number(extractedUserId) : null;
@@ -222,7 +220,7 @@ export function VideoPlayer({
     : Boolean(
         dashboardPresentationNumericId &&
           videoId &&
-          (verifiedUserId || ownerQrUserId) &&
+          verifiedUserId &&
           !isPlaybackBlocked,
       );
   const showLegacyQr =
@@ -255,10 +253,10 @@ export function VideoPlayer({
   }, [isOpen]);
 
   useEffect(() => {
-    if (isPublicLayout && verificationStatus === "failed") {
+    if (verificationStatus === "failed") {
       setIsPlaying(false);
     }
-  }, [isPublicLayout, verificationStatus]);
+  }, [verificationStatus]);
 
   const togglePlay = () => {
     if (isPlaybackBlocked) {
@@ -489,9 +487,7 @@ export function VideoPlayer({
           {isPlaybackBlocked && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-20">
               <div className="bg-red-500/20 border border-red-500 rounded-lg p-6 max-w-md mx-4">
-                <p className="text-white text-center text-lg font-medium">
-                  This video is not authentic, viewing not allowed
-                </p>
+                <p className="text-white text-center text-lg font-medium">{blockMessage}</p>
               </div>
             </div>
           )}

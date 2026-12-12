@@ -16,6 +16,7 @@ import { useImageWatermarkVerification } from "@/hooks/useImageWatermarkVerifica
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import { parseQrOverlayPosition } from "@/lib/presentation-qr/position";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
+import { verificationBlockMessage } from "@/lib/verification-messages";
 
 type DashboardImageViewerProps = {
   image: ImageRecord;
@@ -75,23 +76,15 @@ export function DashboardImageViewer({
         )}
 
         {verification.isVerificationFailed && (
-          <div className="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-4 z-20 rounded-md bg-amber-600/90 px-3 py-2 text-xs text-white">
-            <div className="font-medium">Watermark verification failed</div>
-            <div className="opacity-90">
-              {verification.failReason === "invalid_signature"
-                ? "Signature does not match the public key."
-                : verification.failReason === "fetch_failed"
-                  ? verification.result &&
-                    !verification.result.ok &&
-                    verification.result.detail?.startsWith("image_fetch_failed")
-                    ? "Could not load the watermarked image for verification."
-                    : "Could not fetch the public key."
-                  : verification.failReason === "no_watermark"
-                    ? "No watermark detected."
-                    : verification.result && !verification.result.ok
-                      ? (verification.result.detail ?? "Image could not be decoded.")
-                      : "Image could not be decoded."}
-            </div>
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-lg bg-black/80 p-6">
+            <p className="max-w-md text-center text-lg font-medium text-white">
+              {verificationBlockMessage(
+                verification.verdict?.reason,
+                verification.verdict?.creatorNumericId != null
+                  ? String(verification.verdict.creatorNumericId)
+                  : null,
+              )}
+            </p>
           </div>
         )}
       </div>

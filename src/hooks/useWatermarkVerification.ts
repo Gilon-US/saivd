@@ -3,7 +3,6 @@
 import {useEffect, useRef, useState} from "react";
 import {
   decodeNumericUserIdDiagnosticsFromLuma,
-  decodeAndVerifyFrameFromLuma,
   fetchPublicKeyPem,
   importPublicKeyFromPem,
 } from "@/lib/watermark-verification";
@@ -20,10 +19,13 @@ import {
 import {acceptV3Reading, type AcceptedV3} from "@/lib/v3-recognition";
 import {readFrameV3, verifyV3Signature, type V3FrameReading} from "@/lib/watermark-v3";
 import {sampleKeyframesPerWindow} from "@/lib/keyframe-sampling";
+import {decide, v2Running, type Verdict} from "@/lib/media-verification-core";
+import {creatorExists, creatorExistsSync} from "@/lib/creator-exists";
+import {decodeLegacyUserIdFromLuma} from "@/lib/watermark-legacy";
 
 export type WatermarkVerificationStatus = "idle" | "verifying" | "verified" | "failed";
-/** Detected per video at bootstrap: a valid U/V user-ID block means v3, otherwise v2. */
-export type WatermarkFormat = "v2" | "v3";
+/** Detected per video at bootstrap: v3 U/V block, else v2 Y, else legacy Y. */
+export type WatermarkFormat = "v2" | "v3" | "legacy";
 type KeyframeCheckResult = "verified" | "failed" | "error";
 
 /** A keyframe the playhead has reached must be verified within this much wall-clock *playing* time. */
@@ -54,11 +56,6 @@ type UseWatermarkVerificationOptions = {
   /** Callback when verification completes (success or failure). */
   onVerificationComplete?: (status: "verified" | "failed", userId: string | null) => void;
   onVerificationProgress?: (progress: VerificationProgress) => void;
-  /**
-   * Owner player only. When the watermark id cannot be read, verify as this id
-   * so playback continues and the QR can show. A failed signature still fails.
-   */
-  ownerFallbackUserId?: string | null;
 };
 
 const SESSION_KEEPALIVE_TTL_MS = 45000;
@@ -79,11 +76,10 @@ export function useWatermarkVerification(
   videoUrl: string | null,
   options: UseWatermarkVerificationOptions
 ) {
-  const {enabled, onVerificationComplete, onVerificationProgress, ownerFallbackUserId} = options;
-  const ownerFallbackUserIdRef = useRef<string | null>(ownerFallbackUserId ?? null);
-  ownerFallbackUserIdRef.current = ownerFallbackUserId ?? null;
+  const {enabled, onVerificationComplete, onVerificationProgress} = options;
   const [status, setStatus] = useState<WatermarkVerificationStatus>("idle");
   const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
   const publicKeyRef = useRef<CryptoKey | null>(null);
   const callbackFiredRef = useRef(false);
   const verifiedFrameIndicesRef = useRef<Set<number>>(new Set());
@@ -98,12 +94,16 @@ export function useWatermarkVerification(
   const programmaticPauseForDiagRef = useRef(false);
   const [watermarkFormat, setWatermarkFormat] = useState<WatermarkFormat | null>(null);
   const watermarkFormatRef = useRef<WatermarkFormat | null>(null);
-  /** User id decoded at bootstrap; every later keyframe must carry the same one. */
+  /** User id decoded at bootstrap (v3 creator id / v2–legacy leader seed). */
   const bootstrapUserIdRef = useRef<number | null>(null);
   /** Refetch of the public key before blocking on a signature mismatch is allowed once per video. */
   const keyRefreshUsedRef = useRef(false);
   /** Per-keyframe decode budget (larger for 4K), set at bootstrap. */
   const followupDecodeTimeoutRef = useRef(FOLLOWUP_FRAME_DECODE_TIMEOUT_MS);
+  /** v2 / legacy ids accumulated across bootstrap + keyframes for decide / v2Running. */
+  const v2IdsRef = useRef<(number | null)[]>([]);
+  /** v3 signatureOk flags collected so far (bootstrap + checked keyframes). */
+  const v3SigOkRef = useRef<boolean[]>([]);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const debugLog = (...args: any[]) => {
@@ -152,6 +152,7 @@ export function useWatermarkVerification(
     if (!videoUrl) {
       setStatus("idle");
       setVerifiedUserId(null);
+      setVerdict(null);
       callbackFiredRef.current = false;
       verificationStartedRef.current = false;
       verificationSessionKeyRef.current = null;
@@ -164,6 +165,8 @@ export function useWatermarkVerification(
       setWatermarkFormat(null);
       bootstrapUserIdRef.current = null;
       keyRefreshUsedRef.current = false;
+      v2IdsRef.current = [];
+      v3SigOkRef.current = [];
       scheduleDisposeWasmVerificationSession(SESSION_KEEPALIVE_TTL_MS);
       return;
     }
@@ -183,6 +186,9 @@ export function useWatermarkVerification(
       setWatermarkFormat(null);
       bootstrapUserIdRef.current = null;
       keyRefreshUsedRef.current = false;
+      v2IdsRef.current = [];
+      v3SigOkRef.current = [];
+      setVerdict(null);
     }
     if (verificationStartedRef.current) {
       debugLog("Skipping duplicate bootstrap verification in same session", {sessionKey});
@@ -198,24 +204,34 @@ export function useWatermarkVerification(
     setStatus("verifying");
     let mounted = true;
 
-    const reportUnreadable = (reason: string) => {
-      const fallback = ownerFallbackUserIdRef.current;
-      debugLog("Watermark id unreadable", {reason, hasOwnerFallback: Boolean(fallback)});
+    const applyFail = (v: Verdict) => {
       if (!mounted) return;
-      if (fallback) {
-        setVerifiedUserId(fallback);
-        setStatus("verified");
-        if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
-          callbackFiredRef.current = true;
-          onVerificationCompleteRef.current("verified", fallback);
-        }
-        return;
-      }
+      setVerdict(v);
+      setVerifiedUserId(v.creatorNumericId != null ? String(v.creatorNumericId) : null);
       setStatus("failed");
       if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
         callbackFiredRef.current = true;
         onVerificationCompleteRef.current("failed", null);
       }
+    };
+
+    const applyVerified = (v: Verdict) => {
+      if (!mounted) return;
+      setVerdict(v);
+      setVerifiedUserId(v.creatorNumericId != null ? String(v.creatorNumericId) : null);
+      setStatus("verified");
+      if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
+        callbackFiredRef.current = true;
+        onVerificationCompleteRef.current(
+          "verified",
+          v.creatorNumericId != null ? String(v.creatorNumericId) : null,
+        );
+      }
+    };
+
+    const reportUnreadable = (reason: string) => {
+      debugLog("Watermark id unreadable", {reason});
+      applyFail({verified: false, reason: "not_authentic", creatorNumericId: null});
     };
 
     const runVerification = async () => {
@@ -426,75 +442,53 @@ export function useWatermarkVerification(
         return;
       }
 
-      const numericUserId = selected.numericUserId;
+      // v2 RSA is never used for a decision (real v2 outputs never pass it). Existence + majority only.
+      let format: WatermarkFormat = "v2";
+      let numericUserId = selected.numericUserId;
+      const exists = await creatorExists(numericUserId);
+      if (!exists) {
+        // Try legacy layout on the same bootstrap planes when v2 id is not an existing creator.
+        const legacyIds: (number | null)[] = [];
+        for (const c of candidates) {
+          legacyIds.push(decodeLegacyUserIdFromLuma(c.yPlane, c.width, c.height));
+        }
+        if (legacyIds.length === 0) {
+          legacyIds.push(decodeLegacyUserIdFromLuma(selected.yPlane, selected.width, selected.height));
+        }
+        const legacyLeader = legacyIds.find((id) => id != null && id > 0) ?? null;
+        if (legacyLeader != null && (await creatorExists(legacyLeader))) {
+          format = "legacy";
+          numericUserId = legacyLeader;
+          v2IdsRef.current = legacyIds;
+        } else {
+          applyFail({verified: false, reason: "not_authentic", creatorNumericId: null});
+          return;
+        }
+      } else {
+        v2IdsRef.current = candidates.map((c) => c.numericUserId);
+      }
+
       console.log("[Frame0Decode] Decode phase timing", {
         frameDecodeMs: Math.round(performance.now() - decodeStart),
+        format,
       });
-      const keyFetchStart = performance.now();
-      emitProgress("key_fetch", "Retrieving signer key");
-      let pem: string | null = null;
-      try {
-        debugLog("Fetching public key PEM", {numericUserId});
-        pem = await fetchPublicKeyPem(numericUserId);
-        debugLog("Fetched public key PEM length", {length: pem.length});
-      } catch (e) {
-        debugLog("Fetch public key failed (non-blocking)", e);
-      }
-      console.log("[Frame0Decode] Key fetch timing", {
-        keyFetchMs: Math.round(performance.now() - keyFetchStart),
-      });
-
-      let key: CryptoKey | null = null;
-      if (pem) {
-        try {
-          key = await importPublicKeyFromPem(pem);
-          debugLog("Imported public key");
-        } catch (e) {
-          debugLog("Import key failed (non-blocking)", e);
-        }
-      }
-      publicKeyRef.current = key;
-
-      if (key) {
-        emitProgress("rsa_verify", "Validating authenticity signature");
-        try {
-          const result = await decodeAndVerifyFrameFromLuma(
-            key,
-            selected.yPlane,
-            selected.width,
-            selected.height
-          );
-          debugLog("Bootstrap RSA verification result (WASM Y plane)", {
-            verified: result.verified,
-            numericUserId: result.numericUserId,
-            frameIndex: selected.frameIndex,
-          });
-          if (!result.verified && result.numericUserId !== null) {
-            if (!mounted) return;
-            setStatus("failed");
-            if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
-              callbackFiredRef.current = true;
-              onVerificationCompleteRef.current("failed", null);
-            }
-            return;
-          }
-        } catch (e) {
-          debugLog("RSA verification threw (non-blocking)", e);
-        }
-      }
-
       if (!mounted) return;
       emitProgress("finalizing", "Final checks");
       const elapsed = Math.round(performance.now() - verifyStartTime);
-      console.log("[Frame0Decode] Verification finished", { status: "verified", elapsedMs: elapsed });
-      console.log("[Frame0Decode] Full video loads only after this (when <video> src is set). Verification used Range requests + WASM decode.");
+      console.log("[Frame0Decode] Verification finished", {status: "verified", elapsedMs: elapsed, format});
       verifiedFrameIndicesRef.current = new Set([0]);
-      watermarkFormatRef.current = "v2";
-      setWatermarkFormat("v2");
+      watermarkFormatRef.current = format;
+      setWatermarkFormat(format);
       bootstrapUserIdRef.current = numericUserId;
+      // Tentative allow-play while keyframes accumulate; end/running rules may still fail later.
+      const tentative = decide(
+        {version: format, ids: v2IdsRef.current},
+        {existingCreatorIds: creatorExistsSync, keyAvailable: false},
+      );
+      setVerdict(tentative);
       setVerifiedUserId(String(numericUserId));
       setStatus("verified");
-      debugLog("Verification succeeded for frame 0 (user ID decoded)", {numericUserId, format: "v2"});
+      debugLog("Bootstrap Y path (no RSA decision)", {numericUserId, format, tentative});
       if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
         callbackFiredRef.current = true;
         onVerificationCompleteRef.current("verified", String(numericUserId));
@@ -502,9 +496,7 @@ export function useWatermarkVerification(
     };
 
     /**
-     * v3 bootstrap: the user id comes from the CRC-checked U/V block. By policy the bootstrap frame's RSA
-     * result is logged but ignored, so playback starts without waiting on it; later keyframes are
-     * enforced by the keyframe queue.
+     * v3 bootstrap: creator id from Fix B; signature on the bootstrap frame is enforced via decide.
      */
     const finishV3Bootstrap = async (
       frameIndex: number,
@@ -530,27 +522,36 @@ export function useWatermarkVerification(
       });
       emitProgress("key_fetch", "Retrieving signer key");
       let key: CryptoKey | null = null;
+      let keyAvailable = false;
       try {
         key = await importPublicKeyFromPem(await fetchPublicKeyPem(numericUserId));
+        keyAvailable = true;
+        await creatorExists(numericUserId);
       } catch (e) {
-        debugLog("Fetch/import public key failed (non-blocking at bootstrap)", e);
+        debugLog("Fetch/import public key failed at v3 bootstrap", e);
       }
       if (!mounted) return;
       publicKeyRef.current = key;
+      let sigOk = false;
       if (key && reading.signature) {
         emitProgress("rsa_verify", "Validating authenticity signature");
         try {
-          const verified = await verifyV3Signature(key, reading.signature, frameCount, numericUserId);
-          debugLog("Bootstrap v3 RSA result (informational; not enforced on the bootstrap frame)", {
-            verified,
-            frameIndex,
-            frameCount,
-          });
+          sigOk = await verifyV3Signature(key, reading.signature, frameCount, numericUserId);
+          debugLog("Bootstrap v3 RSA result", {sigOk, frameIndex, frameCount});
         } catch (e) {
-          debugLog("Bootstrap v3 RSA threw (non-blocking)", e);
+          debugLog("Bootstrap v3 RSA threw", e);
+          sigOk = false;
         }
       }
-      if (!mounted) return;
+      v3SigOkRef.current = [sigOk];
+      const v = decide(
+        {version: "v3", creatorId: numericUserId, signatureOk: v3SigOkRef.current},
+        {existingCreatorIds: creatorExistsSync, keyAvailable},
+      );
+      if (!v.verified) {
+        applyFail(v);
+        return;
+      }
       emitProgress("finalizing", "Final checks");
       console.log("[Frame0Decode] Verification finished", {
         status: "verified",
@@ -561,12 +562,7 @@ export function useWatermarkVerification(
       watermarkFormatRef.current = "v3";
       setWatermarkFormat("v3");
       bootstrapUserIdRef.current = numericUserId;
-      setVerifiedUserId(String(numericUserId));
-      setStatus("verified");
-      if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
-        callbackFiredRef.current = true;
-        onVerificationCompleteRef.current("verified", String(numericUserId));
-      }
+      applyVerified(v);
     };
 
     void Promise.race([
@@ -591,20 +587,11 @@ export function useWatermarkVerification(
   }, [enabled, videoUrl]);
 
   /**
-   * Ongoing verification: a verify-ahead queue over the MP4's keyframes (the watermarked frames).
-   * - Keyframe 0 is skipped by policy (playback starts without waiting on its RSA result).
-   * - Keyframes are checked in time order, up to KEYFRAME_VERIFY_LOOKAHEAD_S ahead of the playhead.
-   *   v3 checks one random keyframe per ~0.5 s window (keyframe-sampling.ts), so every-frame-watermarked
-   *   videos (all frames are keyframes) stay at ~2 checks/s; the deadline and the seek floor below apply to
-   *   those sampled keyframes only. v2 checks every keyframe.
-   * - v3: a failed or uncorrectable (RS) signature, or a user id different from bootstrap, blocks playback.
-   * - v2: only the Y-payload user id is checked (the v2 RSA can't pass on real outputs); a different
-   *   user id blocks playback.
-   * - Decode / network errors use the one-skip allowance: the next error blocks; a success resets it.
-   * - A keyframe the playhead has reached must be verified within KEYFRAME_VERIFY_DEADLINE_MS of
-   *   wall-clock playing time (paused, seeking and buffering time don't count), or playback is blocked.
-   * - The playhead comes from requestVideoFrameCallback media times; seeks move the queue's floor to the
-   *   keyframe at or before the new position. currentTime is read only where rVFC is unavailable.
+   * Ongoing verification: verify-ahead queue over MP4 keyframes.
+   * - v3: sampled keyframes; each signature feeds decide; failure → block.
+   * - v2/legacy: every keyframe id feeds v2Running; block only when running share &lt; 60% after ≥10
+   *   valid reads; at end of checked keyframes, decide (≥3 / ≥60%).
+   * - v3 decode errors keep a one-skip allowance. No owner fallback.
    */
   useEffect(() => {
     if (!enabled || status !== "verified" || !videoUrl) return;
@@ -641,10 +628,18 @@ export function useWatermarkVerification(
       video.pause();
     };
 
-    const fail = (reason: string, detail?: Record<string, unknown>) => {
+    const fail = (reason: string, detail?: Record<string, unknown>, v?: Verdict) => {
       if (stopped) return;
       stopped = true;
       console.warn("[WatermarkVerify] Ongoing verification failed", {reason, format, ...detail});
+      if (v) setVerdict(v);
+      else {
+        setVerdict({
+          verified: false,
+          reason: reason === "public_key_unavailable" ? "service_unavailable" : "modified_copy",
+          creatorNumericId: expectedUserId,
+        });
+      }
       setStatus("failed");
       pauseFromVerification(reason);
       if (!callbackFiredRef.current && onVerificationCompleteRef.current) {
@@ -718,25 +713,22 @@ export function useWatermarkVerification(
       return {result: "failed", reason: "signature_mismatch"};
     };
 
-    /**
-     * v2 keyframes: the Y-payload user id must match the bootstrap user id. The legacy v2 RSA
-     * (decodeAndVerifyFrameFromLuma, 5-pixel groups) is not used here: it fails on every keyframe of real
-     * v2 outputs (2026-11-23), so v2 checks user-id consistency only.
-     */
-    const checkKeyframeV2 = async (index: number): Promise<CheckOutcome> => {
+    /** v2/legacy: read Y id (null if unreadable); never use RSA for a decision. */
+    const readKeyframeV2OrLegacyId = async (index: number): Promise<number | null> => {
       const wasmFrame = await withDecodeTimeout(getFrameYFromWasm(videoUrl, index));
-      if (!wasmFrame) return {result: "error", reason: "frame_decode_failed"};
+      if (!wasmFrame) return null;
+      if (format === "legacy") {
+        return decodeLegacyUserIdFromLuma(wasmFrame.yPlane, wasmFrame.width, wasmFrame.height);
+      }
       const {numericUserId} = decodeNumericUserIdDiagnosticsFromLuma(
         wasmFrame.yPlane,
         wasmFrame.width,
-        wasmFrame.height
+        wasmFrame.height,
       );
-      if (numericUserId === null) return {result: "error", reason: "user_id_unreadable"};
-      if (numericUserId !== expectedUserId) return {result: "failed", reason: "user_id_changed"};
-      return {result: "verified", reason: "ok"};
+      return numericUserId;
     };
 
-    const applyOutcome = (kf: WasmKeyframe, outcome: CheckOutcome, checkMs: number) => {
+    const applyV3Outcome = (kf: WasmKeyframe, outcome: CheckOutcome, checkMs: number) => {
       debugLog("playback: keyframe check", {
         format,
         index: kf.index,
@@ -748,19 +740,14 @@ export function useWatermarkVerification(
       });
       if (outcome.result === "verified") {
         inconclusiveGraceUsedRef.current = false;
+        v3SigOkRef.current = [...v3SigOkRef.current, true];
         done.add(kf.index);
         overdueMs.delete(kf.index);
-        return;
-      }
-      // Owner player: a keyframe that can't be decoded or read doesn't block (same rule as the bootstrap's
-      // owner fallback). A readable keyframe that fails (bad signature, different user id) still blocks.
-      if (outcome.result === "error" && ownerFallbackUserIdRef.current) {
-        done.add(kf.index);
-        overdueMs.delete(kf.index);
-        debugLog("Keyframe check inconclusive; owner fallback, not counted against the allowance", {
-          index: kf.index,
-          reason: outcome.reason,
-        });
+        const v = decide(
+          {version: "v3", creatorId: expectedUserId, signatureOk: v3SigOkRef.current},
+          {existingCreatorIds: creatorExistsSync, keyAvailable: true},
+        );
+        setVerdict(v);
         return;
       }
       if (outcome.result === "error" && !inconclusiveGraceUsedRef.current) {
@@ -770,7 +757,47 @@ export function useWatermarkVerification(
         debugLog("Keyframe check inconclusive; one-skip allowance used", {index: kf.index, reason: outcome.reason});
         return;
       }
+      if (outcome.result === "failed") {
+        v3SigOkRef.current = [...v3SigOkRef.current, false];
+        const v = decide(
+          {version: "v3", creatorId: expectedUserId, signatureOk: v3SigOkRef.current},
+          {existingCreatorIds: creatorExistsSync, keyAvailable: outcome.reason !== "public_key_unavailable"},
+        );
+        fail(outcome.reason, {index: kf.index}, v);
+        return;
+      }
       fail(outcome.reason, {index: kf.index});
+    };
+
+    const applyV2OrLegacyId = async (kf: WasmKeyframe, id: number | null, checkMs: number) => {
+      if (id != null) await creatorExists(id);
+      v2IdsRef.current = [...v2IdsRef.current, id];
+      const running = v2Running(v2IdsRef.current, creatorExistsSync);
+      debugLog("playback: keyframe check", {
+        format,
+        index: kf.index,
+        time: kf.time,
+        id,
+        checkMs,
+        mediaTime,
+        running,
+      });
+      done.add(kf.index);
+      overdueMs.delete(kf.index);
+      if (running.block) {
+        const v = decide(
+          {version: format === "legacy" ? "legacy" : "v2", ids: v2IdsRef.current},
+          {existingCreatorIds: creatorExistsSync, keyAvailable: false},
+        );
+        fail("v2_running_majority", {index: kf.index, share: running.share}, v);
+        return;
+      }
+      setVerdict(
+        decide(
+          {version: format === "legacy" ? "legacy" : "v2", ids: v2IdsRef.current},
+          {existingCreatorIds: creatorExistsSync, keyAvailable: false},
+        ),
+      );
     };
 
     /** Earliest unverified keyframe in scope and within the look-ahead window. */
@@ -808,8 +835,7 @@ export function useWatermarkVerification(
       }
       frameCount = info.nbSamples;
       const allKeyframes = info.keyframes.filter((kf) => kf.index !== 0).sort((a, b) => a.time - b.time);
-      // v3: one random keyframe per ~0.5 s window (every-frame watermarking makes every frame a keyframe).
-      // v2: every keyframe, as before.
+      // v3: one random keyframe per ~0.5 s window. v2/legacy: every keyframe.
       keyframes = format === "v3" ? sampleKeyframesPerWindow(allKeyframes) : allKeyframes;
       debugLog("Keyframe queue started", {
         format,
@@ -817,16 +843,47 @@ export function useWatermarkVerification(
         keyframes: keyframes.length,
         totalKeyframes: allKeyframes.length,
       });
+      if (keyframes.length === 0) {
+        if (format === "v2" || format === "legacy") {
+          const v = decide(
+            {version: format, ids: v2IdsRef.current},
+            {existingCreatorIds: creatorExistsSync, keyAvailable: false},
+          );
+          setVerdict(v);
+          if (!v.verified) fail("v2_end_majority", {ids: v2IdsRef.current.length}, v);
+        }
+        return;
+      }
       while (!stopped) {
+        const allDone = keyframes.every((k) => done.has(k.index));
+        if (allDone) {
+          if (format === "v2" || format === "legacy") {
+            const v = decide(
+              {version: format, ids: v2IdsRef.current},
+              {existingCreatorIds: creatorExistsSync, keyAvailable: false},
+            );
+            setVerdict(v);
+            if (!v.verified) {
+              fail("v2_end_majority", {ids: v2IdsRef.current.length}, v);
+            }
+          }
+          return;
+        }
         const kf = seekPending ? null : nextTarget();
         if (!kf) {
           await sleep(QUEUE_IDLE_POLL_MS);
           continue;
         }
         const checkStart = performance.now();
-        const outcome = format === "v3" ? await checkKeyframeV3(kf.index) : await checkKeyframeV2(kf.index);
-        if (stopped) return;
-        applyOutcome(kf, outcome, Math.round(performance.now() - checkStart));
+        if (format === "v3") {
+          const outcome = await checkKeyframeV3(kf.index);
+          if (stopped) return;
+          applyV3Outcome(kf, outcome, Math.round(performance.now() - checkStart));
+        } else {
+          const id = await readKeyframeV2OrLegacyId(kf.index);
+          if (stopped) return;
+          await applyV2OrLegacyId(kf, id, Math.round(performance.now() - checkStart));
+        }
       }
     };
 
@@ -906,5 +963,5 @@ export function useWatermarkVerification(
     };
   }, [enabled, status, videoRef, videoUrl]);
 
-  return {status, verifiedUserId, watermarkFormat};
+  return {status, verifiedUserId, watermarkFormat, verdict};
 }
