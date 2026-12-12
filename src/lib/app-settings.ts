@@ -24,8 +24,8 @@ const DEFAULTS: Record<string, string> = {
   image_display_contrast: "1.0",
   image_display_saturation: "1.0",
   image_display_warmth: "0",
-  /** Video watermark layout: 2 = luma-only V2 (default); 3 = signed Y/U/V V3. */
-  watermark_format_version: "2",
+  /** Video watermark layout: 2 = luma-only V2; 3 = signed Y/U/V V3 (default). */
+  watermark_format_version: "3",
 };
 
 export const WATERMARK_FORMAT_VERSIONS = ["2", "3"] as const;

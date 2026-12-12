@@ -44,7 +44,7 @@ export default function SettingsGeneralPage() {
 
   const [settings, setSettings] = useState<SettingRow[]>([]);
   const [maxSizeMb, setMaxSizeMb] = useState<string>("");
-  const [watermarkFormatVersion, setWatermarkFormatVersion] = useState<string>("2");
+  const [watermarkFormatVersion, setWatermarkFormatVersion] = useState<string>("3");
   const [selectedTypes, setSelectedTypes] = useState<Set<string>>(new Set());
   const [maxImageSizeMb, setMaxImageSizeMb] = useState<string>("");
   const [selectedImageTypes, setSelectedImageTypes] = useState<Set<string>>(new Set());
