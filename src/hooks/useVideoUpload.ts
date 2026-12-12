@@ -172,18 +172,17 @@ export function useVideoUpload() {
           };
         });
 
-        const [thumbnail, displayAspect] = await Promise.all([
-          generateVideoThumbnail(file).catch((err) => {
-            console.warn("Failed to generate thumbnail:", err);
-            return null;
-          }),
-          probeDisplayAspectFromFile(file).catch((err) => {
-            console.warn("Failed to probe display aspect:", err);
-            return null;
-          }),
-        ]);
-        previewThumbnail = thumbnail;
-        sourceDisplayAspect = displayAspect;
+        // Probe first so thumbnail bake can apply the same display-aspect correction as playback
+        sourceDisplayAspect = await probeDisplayAspectFromFile(file).catch((err) => {
+          console.warn("Failed to probe display aspect:", err);
+          return null;
+        });
+        previewThumbnail = await generateVideoThumbnail(file, {
+          sourceDisplayAspect,
+        }).catch((err) => {
+          console.warn("Failed to generate thumbnail:", err);
+          return null;
+        });
         console.log("Prepared upload metadata for", file.name, {sourceDisplayAspect});
       } catch (thumbnailError) {
         console.warn("Failed to prepare upload metadata:", thumbnailError);
