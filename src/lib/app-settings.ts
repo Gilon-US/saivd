@@ -24,7 +24,11 @@ const DEFAULTS: Record<string, string> = {
   image_display_contrast: "1.0",
   image_display_saturation: "1.0",
   image_display_warmth: "0",
+  /** Video watermark layout: 2 = luma-only V2; 3 = signed Y/U/V V3 (default). */
+  watermark_format_version: "3",
 };
+
+export const WATERMARK_FORMAT_VERSIONS = ["2", "3"] as const;
 
 export const IMAGE_COLOR_STANDARDIZE_MODES = [
   "legacy",
@@ -83,6 +87,13 @@ export const SETTING_DEFS: SettingDef[] = [
     label: "Allowed video types",
     description: "Video MIME types accepted for upload. At least one must be selected.",
     type: "csv",
+  },
+  {
+    key: "watermark_format_version",
+    label: "Video watermark format",
+    description:
+      "Format used when creating new video watermarks. 2 = luma-only (legacy/current). 3 = signed Y/U/V (detects cut/added frames). Videos under 854×480 always fall back to 2.",
+    type: "select",
   },
   {
     key: "max_image_size_mb",
@@ -264,6 +275,12 @@ export function validateSettingValue(key: string, value: string): string | null 
     }
   }
 
+  if (def.type === "select" && key === "watermark_format_version") {
+    if (!WATERMARK_FORMAT_VERSIONS.includes(trimmed as (typeof WATERMARK_FORMAT_VERSIONS)[number])) {
+      return `Watermark format must be one of: ${WATERMARK_FORMAT_VERSIONS.join(", ")}`;
+    }
+  }
+
   if (def.type === "url" && !HTTPS_URL_PATTERN.test(trimmed)) {
     return `${def.label} must be a valid https URL`;
   }
@@ -302,6 +319,12 @@ export async function getAllowedVideoTypes(): Promise<string[]> {
   const raw = await getSetting("allowed_video_types");
   const types = raw.split(",").map((t) => t.trim()).filter(Boolean);
   return types.length > 0 ? types : DEFAULTS.allowed_video_types.split(",");
+}
+
+/** Video watermark format for new jobs: 2 or 3 (default 2). */
+export async function getWatermarkFormatVersion(): Promise<2 | 3> {
+  const raw = (await getSetting("watermark_format_version")).trim();
+  return raw === "3" ? 3 : 2;
 }
 
 /** Convenience: returns max image size in bytes, falling back to 10 MB. */
