@@ -106,7 +106,7 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
               </Link>
               <Link href="/artists/upload" className={styles.navUploadBtn}>
                 <UploadIcon className="h-4 w-4" aria-hidden="true" />
-                Upload
+                Register
               </Link>
               <Link href="/artists/profile" className={navLinkClass(pathname, "/artists/profile")}>
                 Profile
@@ -137,7 +137,7 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
 
             <div className={styles.navMobileActions} ref={menuWrapRef}>
               <Link href="/artists/upload" className={styles.navUploadBtn}>
-                Upload
+                Register
               </Link>
               <button
                 type="button"

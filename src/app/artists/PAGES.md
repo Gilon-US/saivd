@@ -8,7 +8,7 @@ Use these names exactly in reports, plans, branch descriptions, and commit messa
    The artist's home. A grid of everything they've registered. Replaces Old My Media.
 
 2. **Register page** — `/artists/upload`  
-   Three steps to register a clip or image, ending on the receipt on the same page. The nav link for it still says “Upload” on main (Header nav polish renames it to “Register” locally).
+   Three steps to register a clip or image, ending on the receipt on the same page. The nav link says “Register”.
 
 3. **Work page** — `/artists/work/video/[id]` and `/artists/work/image/[id]`  
    One piece, for its owner only, signed in: player, Copy link, Download, the registration record, and a License button that only opens a preview note. Visitors never see it.
@@ -19,7 +19,7 @@ Use these names exactly in reports, plans, branch descriptions, and commit messa
 5. **Profile editor** — `/artists/profile/edit`  
    The form for the Profile fields. Owner only.
 
-6. **Header nav** — the bar at the top of every artist page (Dashboard, Upload/Register, Profile, Settings, Discover).
+6. **Header nav** — the bar at the top of every artist page (Dashboard, Register, Profile, Settings, Discover).
 
 ## B. Old and sample pages in `src/app/artists` (don't build on these)
 
@@ -83,7 +83,7 @@ Also present in code (same bucket — don't build on these):
 |---|---|
 | Saivd Artists (logo) | `/artists` → Old My Media |
 | Dashboard | Dashboard `/artists/dashboard` |
-| Upload | Register page `/artists/upload` |
+| Register | Register page `/artists/upload` |
 | Profile | Profile `/artists/profile` |
 | Settings | Settings `/artists/settings` (artist admin only) |
 | Discover | Discover mock `/artists/discover` (artist admin only) |
