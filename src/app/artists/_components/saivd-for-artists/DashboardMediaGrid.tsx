@@ -207,6 +207,7 @@ export function DashboardVideoGrid({
               onCreateWatermark={handleCreateWatermark}
               onDeleteWatermarked={handleDeleteWatermarkedClick}
               onDelete={handleDeleteClick}
+              compactExpand={viewMode === "compact"}
               collapseControl={
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(video.id)} />
@@ -432,6 +433,7 @@ export function DashboardImageGrid({
               onDeleteWatermarked={handleDeleteWatermarkedClick}
               displayFilter={displayFilter}
               conversionRevision={conversionRevision}
+              compactExpand={viewMode === "compact"}
               collapseControl={
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(image.id)} />
