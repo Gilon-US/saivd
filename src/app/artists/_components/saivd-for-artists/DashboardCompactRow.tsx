@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { LinkIcon, MoreHorizontalIcon } from "lucide-react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
 import { OnProfileSwitch } from "./OnProfileSwitch";
@@ -15,9 +14,9 @@ type DashboardCompactTileProps = {
   thumbAlt: string;
   thumbStyle?: CSSProperties;
   imgFilter?: CSSProperties;
-  /** Work / certificate page for this item (More). */
-  moreHref: string;
+  expanded: boolean;
   copyEnabled: boolean;
+  onToggle: () => void;
   onCopyLink: () => void;
   status: DashMediaStatus;
   onProfile?: boolean;
@@ -35,8 +34,9 @@ export function DashboardCompactRow({
   thumbAlt,
   thumbStyle,
   imgFilter,
-  moreHref,
+  expanded,
   copyEnabled,
+  onToggle,
   onCopyLink,
   status,
   onProfile = false,
@@ -48,9 +48,27 @@ export function DashboardCompactRow({
 }: DashboardCompactTileProps) {
   return (
     <article className={cx(styles.dashCompactTile, selected && styles.dashCardSelected)}>
-      <div className={styles.dashCompactTileMedia} style={thumbStyle}>
+      <div
+        className={styles.dashCompactTileMedia}
+        style={thumbStyle}
+        role="button"
+        tabIndex={0}
+        aria-label={`Expand ${filename}`}
+        aria-expanded={expanded}
+        onClick={() => onToggle()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onToggle();
+          }
+        }}
+      >
         {selectMode ? (
-          <label className={styles.dashCompactSelect}>
+          <label
+            className={styles.dashCompactSelect}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
             <span className={styles.visuallyHidden}>Select {filename}</span>
             <input
               type="checkbox"
@@ -74,15 +92,19 @@ export function DashboardCompactRow({
           <DashStatusChip status={status} compact />
         </div>
         <div className={styles.dashCompactTileActions}>
-          <Link
-            href={moreHref}
+          <button
+            type="button"
             className={styles.dashCompactTileIconBtn}
-            aria-label={`Open registration for ${filename}`}
-            title="Open"
-            onClick={(e) => e.stopPropagation()}
+            aria-label={`More actions for ${filename}`}
+            aria-expanded={expanded}
+            title="More"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle();
+            }}
           >
             <MoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+          </button>
           <button
             type="button"
             className={styles.dashCompactTileIconBtn}
@@ -113,5 +135,13 @@ export function DashboardCompactRow({
         />
       ) : null}
     </article>
+  );
+}
+
+export function CompactCollapseButton({ onClick }: { onClick: () => void }): ReactNode {
+  return (
+    <button type="button" className={styles.dashCollapseBtn} onClick={onClick}>
+      Collapse
+    </button>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DeleteConfirmDialog } from "@/components/video/DeleteConfirmDialog";
 import { DeleteWatermarkedConfirmDialog } from "@/components/video/DeleteWatermarkedConfirmDialog";
@@ -17,11 +18,10 @@ import { imageProcessedVerificationUrl, imageStandardizedPreviewUrl } from "@/li
 import { UploadIcon } from "lucide-react";
 import styles from "./pilot.module.css";
 import { DashboardImageCard, DashboardVideoCard } from "./DashboardMediaCard";
-import { DashboardCompactRow } from "./DashboardCompactRow";
+import { CompactCollapseButton, DashboardCompactRow } from "./DashboardCompactRow";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
 import type { LibraryViewMode } from "./libraryViewMode";
-import { workPageHref } from "./screens/WorkPieceScreen";
 
 /** Compact-row thumb: watermarked when present; otherwise original so the row is not blank. */
 function videoThumbSrc(video: Video): string | null {
@@ -75,6 +75,7 @@ export function DashboardVideoGrid({
   onSelectedChange,
 }: DashboardVideoGridProps) {
   const { toast } = useToast();
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const {
     deleteDialog,
     deleteWatermarkedDialog,
@@ -98,6 +99,19 @@ export function DashboardVideoGrid({
     onRefresh,
     onSilentRefresh,
   });
+
+  useEffect(() => {
+    if (viewMode === "full") setExpandedIds(new Set());
+  }, [viewMode]);
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const copyLink = async (video: Video) => {
     if (!hasWatermarkedCopy(video)) return;
@@ -145,23 +159,26 @@ export function DashboardVideoGrid({
     );
   }
 
-  // Full: large gallery cards. Compact: dense square thumbnail wall (no in-place expand).
+  // Full: large gallery cards. Compact: dense wall; More/thumb expands one square card.
   return (
     <>
       <div className={viewMode === "compact" ? styles.dashCompactGrid : styles.dashCardGrid}>
         {videos.map((video) => {
           const watermarked = hasWatermarkedCopy(video);
+          const expanded = viewMode === "full" || expandedIds.has(video.id);
+          const showTile = viewMode === "compact" && !expanded;
 
-          if (viewMode === "compact") {
+          if (showTile) {
             return (
               <DashboardCompactRow
                 key={video.id}
                 filename={video.filename}
                 thumbSrc={videoThumbSrc(video)}
                 thumbAlt={`${video.filename} thumbnail`}
-                moreHref={workPageHref("video", video.id)}
+                expanded={false}
                 copyEnabled={watermarked}
                 status={videoDashStatus(video)}
+                onToggle={() => toggleExpanded(video.id)}
                 onCopyLink={() => void copyLink(video)}
                 switchId={`on-profile-video-compact-${video.id}`}
                 onProfile={isOnProfile?.(video.id) ?? false}
@@ -190,6 +207,11 @@ export function DashboardVideoGrid({
               onCreateWatermark={handleCreateWatermark}
               onDeleteWatermarked={handleDeleteWatermarkedClick}
               onDelete={handleDeleteClick}
+              collapseControl={
+                viewMode === "compact" ? (
+                  <CompactCollapseButton onClick={() => toggleExpanded(video.id)} />
+                ) : null
+              }
               onProfile={isOnProfile?.(video.id) ?? false}
               onOnProfileChange={
                 onOnProfileChange ? (next) => onOnProfileChange(video.id, next) : undefined
@@ -284,6 +306,7 @@ export function DashboardImageGrid({
   onSelectedChange,
 }: DashboardImageGridProps) {
   const { toast } = useToast();
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const { displayFilter, conversionRevision } = useImageDisplayPreferences();
   const {
     deleteWatermarkedDialog,
@@ -291,6 +314,19 @@ export function DashboardImageGrid({
     handleDeleteWatermarkedCancel,
     handleDeleteWatermarkedConfirm,
   } = useImageWatermarkDelete(onRefresh);
+
+  useEffect(() => {
+    if (viewMode === "full") setExpandedIds(new Set());
+  }, [viewMode]);
+
+  const toggleExpanded = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const copyLink = async (image: ImageRecord) => {
     if (!hasWatermarkedCopy(image)) return;
@@ -340,19 +376,21 @@ export function DashboardImageGrid({
 
   const imgStyle = displayFilter ? { filter: displayFilter } : undefined;
 
-  // Full: large gallery cards. Compact: dense square thumbnail wall (no in-place expand).
+  // Full: large gallery cards. Compact: dense wall; More/thumb expands one square card.
   return (
     <>
       <div className={viewMode === "compact" ? styles.dashCompactGrid : styles.dashCardGrid}>
         {images.map((image) => {
           const watermarked = hasWatermarkedCopy(image);
+          const expanded = viewMode === "full" || expandedIds.has(image.id);
+          const showTile = viewMode === "compact" && !expanded;
           const thumbSrc = watermarked
             ? imageProcessedVerificationUrl(image.id)
             : image.original_url
               ? imageStandardizedPreviewUrl(image.id, conversionRevision)
               : null;
 
-          if (viewMode === "compact") {
+          if (showTile) {
             return (
               <DashboardCompactRow
                 key={image.id}
@@ -360,9 +398,10 @@ export function DashboardImageGrid({
                 thumbSrc={thumbSrc}
                 thumbAlt={`${image.filename} thumbnail`}
                 imgFilter={imgStyle}
-                moreHref={workPageHref("image", image.id)}
+                expanded={false}
                 copyEnabled={watermarked}
                 status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}
+                onToggle={() => toggleExpanded(image.id)}
                 onCopyLink={() => void copyLink(image)}
                 switchId={`on-profile-image-compact-${image.id}`}
                 onProfile={isOnProfile?.(image.id) ?? false}
@@ -393,6 +432,11 @@ export function DashboardImageGrid({
               onDeleteWatermarked={handleDeleteWatermarkedClick}
               displayFilter={displayFilter}
               conversionRevision={conversionRevision}
+              collapseControl={
+                viewMode === "compact" ? (
+                  <CompactCollapseButton onClick={() => toggleExpanded(image.id)} />
+                ) : null
+              }
               onProfile={isOnProfile?.(image.id) ?? false}
               onOnProfileChange={
                 onOnProfileChange ? (next) => onOnProfileChange(image.id, next) : undefined

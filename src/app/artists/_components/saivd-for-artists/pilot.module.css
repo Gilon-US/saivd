@@ -1897,30 +1897,36 @@ textarea.input {
   align-items: start;
 }
 /*
- * Gallery cards stack media → Bound to → Share (same as mobile).
- * Square thumb fills the card width so Full never looks smaller than Compact.
+ * Gallery + compact-expand cards: stack media → Bound to → Share.
+ * Square thumb fills the card width so expand never looks smaller than Compact.
  */
-.dashCardGrid .dashWmShare {
+.dashCardGrid .dashWmShare,
+.dashCompactGrid > .dashCard .dashWmShare {
   gap: 10px;
 }
-.dashCardGrid .dashWmEqualPair {
+.dashCardGrid .dashWmEqualPair,
+.dashCompactGrid > .dashCard .dashWmEqualPair {
   display: contents;
 }
-.dashCardGrid .dashWmThumb {
+.dashCardGrid .dashWmThumb,
+.dashCompactGrid > .dashCard .dashWmThumb {
   order: 1;
   width: 100%;
   height: auto;
   aspect-ratio: 1 / 1;
   align-self: stretch;
 }
-.dashCardGrid .dashWmThumb .dashThumbImg {
+.dashCardGrid .dashWmThumb .dashThumbImg,
+.dashCompactGrid > .dashCard .dashWmThumb .dashThumbImg {
   object-fit: cover;
 }
-.dashCardGrid .dashWmBelow {
+.dashCardGrid .dashWmBelow,
+.dashCompactGrid > .dashCard .dashWmBelow {
   order: 2;
   width: 100%;
 }
-.dashCardGrid .dashShareHost {
+.dashCardGrid .dashShareHost,
+.dashCompactGrid > .dashCard .dashShareHost {
   order: 3;
   width: 100%;
   height: auto;
@@ -1928,16 +1934,19 @@ textarea.input {
   align-self: stretch;
   aspect-ratio: auto;
 }
-.dashCardGrid .dashSharePanel {
+.dashCardGrid .dashSharePanel,
+.dashCompactGrid > .dashCard .dashSharePanel {
   height: auto;
   min-height: 0;
   flex: 0 0 auto;
 }
-.dashCardGrid .dashSharePanelInner {
+.dashCardGrid .dashSharePanelInner,
+.dashCompactGrid > .dashCard .dashSharePanelInner {
   min-height: 0;
   overflow: visible;
 }
-.dashCardGrid .dashCard {
+.dashCardGrid .dashCard,
+.dashCompactGrid > .dashCard {
   min-width: 0;
   height: auto;
   /* Tighter chrome so the square media dominates the panel. */
@@ -1945,7 +1954,8 @@ textarea.input {
   padding: 12px;
 }
 /* Keep titles one line so card interiors align across a gallery row. */
-.dashCardGrid .dashCardTitle {
+.dashCardGrid .dashCardTitle,
+.dashCompactGrid > .dashCard .dashCardTitle {
   display: block;
   min-width: 0;
   max-width: 100%;
@@ -1984,9 +1994,27 @@ textarea.input {
     gap: 4px;
   }
 }
-/* Expanded full card inside compact wall spans the row. */
+/*
+ * Expanded card in the compact wall: span a few columns (not the full row)
+ * so the panel stays roughly square with a large thumb.
+ */
 .dashCompactGrid > .dashCard {
-  grid-column: 1 / -1;
+  grid-column: span 3;
+}
+@media (max-width: 1199px) {
+  .dashCompactGrid > .dashCard {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 768px) {
+  .dashCompactGrid > .dashCard {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 420px) {
+  .dashCompactGrid > .dashCard {
+    grid-column: 1 / -1;
+  }
 }
 .dashCompactTile {
   display: flex;
@@ -2007,6 +2035,11 @@ textarea.input {
   border-radius: var(--radius-sm);
   border: 1px solid var(--steel-600);
   background: var(--steel-800);
+  cursor: pointer;
+}
+.dashCompactTileMedia:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
 }
 .dashCompactTileImg {
   display: block;
