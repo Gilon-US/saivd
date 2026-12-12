@@ -88,7 +88,7 @@ export function VideoPlayer({
     hasVideoUrl: !!videoUrl,
     verifiedUserId,
   });
-  const {verdict} = useWatermarkVerification(videoRef, videoUrl ?? null, {
+  const {verdict, checkingPause} = useWatermarkVerification(videoRef, videoUrl ?? null, {
     enabled: verificationEnabled,
     onVerificationComplete,
     onVerificationProgress: setVerificationProgress,
@@ -481,6 +481,13 @@ export function VideoPlayer({
               <p className="mt-2 text-white/80 text-center px-4 max-w-lg text-sm">
                 {phaseMicrocopy(verificationProgress?.phase, microcopyIndex)}
               </p>
+            </div>
+          )}
+
+          {checkingPause && !isPlaybackBlocked && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 z-20 pointer-events-none">
+              <LoadingSpinner size="lg" />
+              <p className="mt-4 text-white text-center text-lg font-medium">Checking…</p>
             </div>
           )}
 

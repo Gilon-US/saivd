@@ -1,10 +1,12 @@
 # Cursor build plan – SAIVD media verification, per watermark version
 
-**Plan version: v2** (2026-12-12)
+**Plan version: v3** (2026-12-12)
 
 Updates:
 1. **v1** – per-version verification plan with the baseline ratchet (Stages 0–2 were completed under v1).
 2. **v2** – Stage 3 legacy check is report-only (scope: V2, V3 and images); V1 is read on every 10th frame; viewer rows use the viewer's play URL.
+
+3. **v3** – Stage 5b: a V3 keyframe that cannot be decoded is "not checked yet", never a failure (iOS Safari); new acceptance case 11.
 
 Each future update gets the next number here.
 
@@ -175,6 +177,22 @@ Gate 5: tests per verdict; parity test passes; full lint, `npx tsc --noEmit`, te
 
 ---
 
+## Stage 5b – V3 decode failures are not failures (both apps)
+
+Reason: on slow devices (iOS Safari) the WASM decoder can time out or fail on a keyframe. That says nothing about authenticity. Today the V3 queue allows one such error and blocks on the second, which can stop a genuine V3 video.
+
+Steps (creator and viewer, `useWatermarkVerification.ts` and the V3 queue):
+1. A decode error or timeout (`frame_decode_failed`, decode timeout, WASM session error) is not a check result. Put the keyframe back in the queue and retry it with backoff (1 s, 2 s, 4 s); reset the WASM session after 2 consecutive errors. Remove the one-skip allowance (`inconclusiveGraceUsedRef`) from the V3 path.
+2. Only these block a V3 video: a signature that fails on a decoded frame (`modified_copy`), a creator ID that changes (`modified_copy`), the creator's public key unavailable (`service_unavailable`).
+3. If no keyframe could be checked for 30 seconds of playback, pause and show "Checking…" (not a failure) while retrying; resume when a keyframe verifies. The overdue-keyframe timer (`overdueMs`) likewise pauses and never fails the video. Apply the same to V2/legacy: an overdue or undecodable keyframe pauses, never fails.
+4. "Checking…" is a pause state, not a verdict; it never shows "Not authentic" or "Modified copy".
+
+Gate 5b:
+- Unit tests in both apps: (a) V3 video with 3 undecodable keyframes followed by valid ones → Verified; (b) a decoded keyframe with a bad signature → blocked, `modified_copy`; (c) decode errors for 30 s of playback → paused with "Checking…", then resumes and verifies when frames decode; (d) an overdue keyframe pauses and never fails.
+- §0a rules 1–3 hold in both apps; `npm run build` passes in both.
+
+---
+
 ## Stage 6 – Staging – **HUMAN GATE**
 
 Owner/Ido, on staging:
@@ -195,6 +213,7 @@ Owner/Ido, on staging:
 | 8 | Video or image with no SAIVD watermark | Not authentic |
 | 9 | Creator public key endpoint down | Verification service unavailable |
 | 10 | Transfer claimed into the viewer; `.saivd` opened in the viewer | Verified |
+| 11 | V3 video longer than 5 minutes on iPhone Safari, played to the end | Verified, no false stop (a "Checking…" pause is allowed) |
 
 Any mismatch → STOP REPORT with case, application and browser.
 

@@ -25,6 +25,7 @@ jest.mock('@/hooks/useWatermarkVerification', () => ({
     verifiedUserId: null,
     watermarkFormat: null,
     verdict: null,
+    checkingPause: false,
   })),
 }));
 
