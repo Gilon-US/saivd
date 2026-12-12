@@ -2009,7 +2009,7 @@ textarea.input {
 .dashCompactGrid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 6px;
+  gap: 10px;
   width: 100%;
   align-items: start;
 }
@@ -2021,13 +2021,13 @@ textarea.input {
 @media (max-width: 768px) {
   .dashCompactGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    gap: 8px;
   }
 }
 @media (max-width: 420px) {
   .dashCompactGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
+    gap: 6px;
   }
 }
 /*
