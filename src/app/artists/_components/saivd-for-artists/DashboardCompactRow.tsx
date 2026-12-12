@@ -48,9 +48,27 @@ export function DashboardCompactRow({
 }: DashboardCompactTileProps) {
   return (
     <article className={cx(styles.dashCompactTile, selected && styles.dashCardSelected)}>
-      <div className={styles.dashCompactTileMedia} style={thumbStyle}>
+      <div
+        className={styles.dashCompactTileMedia}
+        style={thumbStyle}
+        role="button"
+        tabIndex={0}
+        aria-label={`Expand ${filename}`}
+        aria-expanded={expanded}
+        onClick={() => onToggle()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onToggle();
+          }
+        }}
+      >
         {selectMode ? (
-          <label className={styles.dashCompactSelect}>
+          <label
+            className={styles.dashCompactSelect}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
             <span className={styles.visuallyHidden}>Select {filename}</span>
             <input
               type="checkbox"

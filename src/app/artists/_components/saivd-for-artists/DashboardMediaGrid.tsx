@@ -159,7 +159,7 @@ export function DashboardVideoGrid({
     );
   }
 
-  // Full: large gallery cards. Compact: dense square thumbnail wall.
+  // Full: large gallery cards. Compact: dense wall; More/thumb expands one square card.
   return (
     <>
       <div className={viewMode === "compact" ? styles.dashCompactGrid : styles.dashCardGrid}>
@@ -207,6 +207,7 @@ export function DashboardVideoGrid({
               onCreateWatermark={handleCreateWatermark}
               onDeleteWatermarked={handleDeleteWatermarkedClick}
               onDelete={handleDeleteClick}
+              compactExpand={viewMode === "compact"}
               collapseControl={
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(video.id)} />
@@ -376,7 +377,7 @@ export function DashboardImageGrid({
 
   const imgStyle = displayFilter ? { filter: displayFilter } : undefined;
 
-  // Full: large gallery cards. Compact: dense square thumbnail wall.
+  // Full: large gallery cards. Compact: dense wall; More/thumb expands one square card.
   return (
     <>
       <div className={viewMode === "compact" ? styles.dashCompactGrid : styles.dashCardGrid}>
@@ -432,6 +433,7 @@ export function DashboardImageGrid({
               onDeleteWatermarked={handleDeleteWatermarkedClick}
               displayFilter={displayFilter}
               conversionRevision={conversionRevision}
+              compactExpand={viewMode === "compact"}
               collapseControl={
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(image.id)} />

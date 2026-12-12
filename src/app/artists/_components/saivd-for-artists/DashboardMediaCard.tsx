@@ -295,6 +295,8 @@ export type DashboardVideoCardProps = {
   onDeleteWatermarked: (video: Video) => void;
   onDelete: (video: Video) => void;
   collapseControl?: ReactNode;
+  /** Compact-wall expand: modest true-aspect thumb beside share. */
+  compactExpand?: boolean;
   onProfile?: boolean;
   onOnProfileChange?: (next: boolean) => void;
   selectMode?: boolean;
@@ -312,6 +314,7 @@ export function DashboardVideoCard({
   onDeleteWatermarked,
   onDelete,
   collapseControl,
+  compactExpand = false,
   onProfile = false,
   onOnProfileChange,
   selectMode = false,
@@ -335,9 +338,24 @@ export function DashboardVideoCard({
     video.processed_thumbnail_url || video.preview_thumbnail_data || null;
   const primarySrc = hasWatermarked ? watermarkedSrc : originalSrc;
   const status = videoDashStatus(video);
+  const thumbAr =
+    typeof video.source_display_aspect === "number" &&
+    Number.isFinite(video.source_display_aspect) &&
+    video.source_display_aspect > 0
+      ? video.source_display_aspect
+      : 16 / 9;
+  const thumbStyle: CSSProperties | undefined = compactExpand
+    ? ({ ["--dash-thumb-ar" as string]: String(thumbAr) } as CSSProperties)
+    : undefined;
 
   return (
-    <article className={cx(styles.dashCard, selected && styles.dashCardSelected)}>
+    <article
+      className={cx(
+        styles.dashCard,
+        compactExpand && styles.dashCardCompactExpand,
+        selected && styles.dashCardSelected,
+      )}
+    >
       <CardHead
         filename={video.filename}
         detailLine={detailLine}
@@ -386,6 +404,7 @@ export function DashboardVideoCard({
           <button
             type="button"
             className={styles.dashWmThumb}
+            style={thumbStyle}
             onClick={() => onPlay(video, "watermarked")}
             disabled={!hasWatermarked || isOpening}
             aria-label={
@@ -487,6 +506,8 @@ export type DashboardImageCardProps = {
   displayFilter?: string;
   conversionRevision?: string;
   collapseControl?: ReactNode;
+  /** Compact-wall expand: modest true-aspect thumb beside share. */
+  compactExpand?: boolean;
   onProfile?: boolean;
   onOnProfileChange?: (next: boolean) => void;
   selectMode?: boolean;
@@ -504,6 +525,7 @@ export function DashboardImageCard({
   displayFilter,
   conversionRevision,
   collapseControl,
+  compactExpand = false,
   onProfile = false,
   onOnProfileChange,
   selectMode = false,
@@ -539,6 +561,16 @@ export function DashboardImageCard({
   const imgStyle: CSSProperties | undefined = displayFilter ? { filter: displayFilter } : undefined;
   const watermarkedPreview = imageProcessedVerificationUrl(image.id);
   const hasOriginal = Boolean(image.original_url);
+  const thumbAr =
+    imgNatural.width &&
+    imgNatural.height &&
+    imgNatural.width > 0 &&
+    imgNatural.height > 0
+      ? imgNatural.width / imgNatural.height
+      : 1;
+  const thumbStyle: CSSProperties | undefined = compactExpand
+    ? ({ ["--dash-thumb-ar" as string]: String(thumbAr) } as CSSProperties)
+    : undefined;
 
   const openWatermarkedViewer = () => {
     if (!hasWatermarked) return;
@@ -572,7 +604,13 @@ export function DashboardImageCard({
   };
 
   return (
-    <article className={cx(styles.dashCard, selected && styles.dashCardSelected)}>
+    <article
+      className={cx(
+        styles.dashCard,
+        compactExpand && styles.dashCardCompactExpand,
+        selected && styles.dashCardSelected,
+      )}
+    >
       <CardHead
         filename={image.filename}
         detailLine={detailLine}
@@ -643,6 +681,7 @@ export function DashboardImageCard({
           <button
             type="button"
             className={styles.dashWmThumb}
+            style={thumbStyle}
             onClick={openWatermarkedViewer}
             disabled={!hasWatermarked}
             aria-label={

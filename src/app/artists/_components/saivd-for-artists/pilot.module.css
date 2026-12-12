@@ -1888,20 +1888,20 @@ textarea.input {
 .dashMedia {
   width: 100%;
 }
-/* Gallery (Full view): ~3–4 cols at 1280, 2 on tablet, 1 on narrow phones. */
+/* Gallery (Full view): fewer, wider cards so the square thumb stays large. */
 .dashCardGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem;
   width: 100%;
   align-items: start;
 }
 /*
- * Gallery cards are column-narrow: always stack media → Bound to → Share
- * (same flow as the mobile single-column card) so Share can grow in-card.
+ * Full gallery cards: stack media → Bound to → Share.
+ * Square cover thumb fills the card width.
  */
 .dashCardGrid .dashWmShare {
-  gap: 12px;
+  gap: 10px;
 }
 .dashCardGrid .dashWmEqualPair {
   display: contents;
@@ -1910,8 +1910,11 @@ textarea.input {
   order: 1;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   align-self: stretch;
+}
+.dashCardGrid .dashWmThumb .dashThumbImg {
+  object-fit: cover;
 }
 .dashCardGrid .dashWmBelow {
   order: 2;
@@ -1937,8 +1940,9 @@ textarea.input {
 .dashCardGrid .dashCard {
   min-width: 0;
   height: auto;
+  gap: 10px;
+  padding: 12px;
 }
-/* Keep titles one line so card interiors align across a gallery row. */
 .dashCardGrid .dashCardTitle {
   display: block;
   min-width: 0;
@@ -1978,9 +1982,81 @@ textarea.input {
     gap: 4px;
   }
 }
-/* Expanded full card inside compact wall spans the row. */
-.dashCompactGrid > .dashCard {
-  grid-column: 1 / -1;
+/*
+ * Compact expand: modest panel. Thumb is only slightly larger than a compact
+ * tile, at the media's true aspect ratio (no share-row height stretch).
+ */
+.dashCompactGrid > .dashCardCompactExpand {
+  grid-column: span 4;
+  max-width: 36rem;
+  min-width: 0;
+  height: auto;
+  gap: 8px;
+  padding: 10px;
+}
+@media (max-width: 1199px) {
+  .dashCompactGrid > .dashCardCompactExpand {
+    grid-column: span 4;
+  }
+}
+@media (max-width: 768px) {
+  .dashCompactGrid > .dashCardCompactExpand {
+    grid-column: span 4;
+    max-width: none;
+  }
+}
+@media (max-width: 420px) {
+  .dashCompactGrid > .dashCardCompactExpand {
+    grid-column: 1 / -1;
+  }
+}
+.dashCardCompactExpand .dashWmShare {
+  gap: 8px;
+}
+.dashCardCompactExpand .dashWmEqualPair {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+}
+.dashCardCompactExpand .dashWmThumb {
+  flex: 0 0 auto;
+  /* ~1.25× a typical compact tile (~7rem) — slight bump, not a hero. */
+  width: 8.75rem;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: var(--dash-thumb-ar, 16 / 9);
+  align-self: flex-start;
+  min-height: 0;
+}
+.dashCardCompactExpand .dashWmThumb .dashThumbImg {
+  object-fit: contain;
+  object-position: center;
+}
+.dashCardCompactExpand .dashShareHost {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  align-self: stretch;
+}
+.dashCardCompactExpand .dashSharePanel {
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+}
+.dashCardCompactExpand .dashWmBelow {
+  width: 100%;
+}
+.dashCardCompactExpand .dashCardTitle {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dashCompactTile {
   display: flex;
@@ -2001,6 +2077,11 @@ textarea.input {
   border-radius: var(--radius-sm);
   border: 1px solid var(--steel-600);
   background: var(--steel-800);
+  cursor: pointer;
+}
+.dashCompactTileMedia:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
 }
 .dashCompactTileImg {
   display: block;
@@ -2048,6 +2129,7 @@ textarea.input {
   border-radius: var(--radius-sm);
   background: rgba(15, 46, 63, 0.82);
   color: var(--white);
+  text-decoration: none;
   cursor: pointer;
 }
 .dashCompactTileIconBtn:hover:not(:disabled) {
@@ -2453,7 +2535,7 @@ textarea.input {
 @media (max-width: 720px) {
   .dashWmThumb {
     height: auto;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1 / 1;
   }
 }
 .dashOriginalThumb {
