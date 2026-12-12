@@ -18,9 +18,15 @@ jest.mock('@/hooks/useFrameAnalysis', () => ({
   useFrameAnalysis: jest.fn(() => ({ qrUrl: null })),
 }));
 
-// Mock useWatermarkVerification hook (frontend decode + RSA verify)
+// Mock useWatermarkVerification hook (frontend decode + decide)
 jest.mock('@/hooks/useWatermarkVerification', () => ({
-  useWatermarkVerification: jest.fn(),
+  useWatermarkVerification: jest.fn(() => ({
+    status: 'idle',
+    verifiedUserId: null,
+    watermarkFormat: null,
+    verdict: null,
+    checkingPause: false,
+  })),
 }));
 
 jest.mock('@/contexts/ProfileContext', () => ({
@@ -191,7 +197,7 @@ describe('VideoPlayer', () => {
     expect(screen.getByLabelText('Play')).toBeInTheDocument();
   });
 
-  it('keeps owner playback and shows the profile QR when verification fails', () => {
+  it('blocks owner playback when verification fails (no owner fallback)', () => {
     render(
       <VideoPlayer
         {...defaultProps}
@@ -201,9 +207,8 @@ describe('VideoPlayer', () => {
       />
     );
 
-    expect(screen.queryByText(/not authentic|viewing not allowed/i)).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Play')).toBeInTheDocument();
-    expect(screen.getByTestId('presentation-qr')).toBeInTheDocument();
+    expect(screen.getByText(/This media is not authentic/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Play')).not.toBeInTheDocument();
   });
 
   it('blocks playback controls when public verification fails', () => {
@@ -216,7 +221,7 @@ describe('VideoPlayer', () => {
       />
     );
 
-    expect(screen.getByText(/not authentic|viewing not allowed/i)).toBeInTheDocument();
+    expect(screen.getByText(/This media is not authentic/i)).toBeInTheDocument();
     expect(screen.queryByLabelText('Play')).not.toBeInTheDocument();
   });
 
