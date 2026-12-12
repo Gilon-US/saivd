@@ -120,8 +120,9 @@ Data facts to respect
 ## Build order
 
 ### 0. Housekeeping (check first; may already be done)
-- [ ] 0a. Wording on the Work page. Quote every visible line and fix any banned word. If PR 40's header
+- [~] 0a. Wording on the Work page. Quote every visible line and fix any banned word. If PR 40's header
       text says "certificate" or "official", change it to "Registered with Saivd" wording.
+      Draft PR #47. Built, not merged.
 - [ ] 0b. Header nav polish: the "Artists" tag 11px to 14px, Upload renamed Register (still /artists/upload).
       Branch artists/nav-polish may already exist in worktree saivd-register-design; check before redoing.
 - [ ] 0c. Delete the sample pages: /artists/register, /artists/register/receipt/[id], /artists/by/[handle],
