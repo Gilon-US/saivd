@@ -1,0 +1,786 @@
+{
+  "plan": "CURSOR_VERIFICATION_PLAN rev 6",
+  "capturedAt": "2026-12-12",
+  "note": "Failures on origin/main + restored v3-real/test_public_key.pem only. Keys: lint {file,rule}, typecheck {file,line,code}, tests {file,testName}.",
+  "creator": {
+    "commit": "2077fa5",
+    "branch": "feat/per-version-verification",
+    "lint": [
+      {
+        "file": "public/ffmpeg/ffmpeg-core.js",
+        "rule": "@typescript-eslint/no-this-alias"
+      }
+    ],
+    "typecheck": [
+      {
+        "file": "src/app/api/profile/__tests__/profile-api.test.ts",
+        "line": 52,
+        "code": "TS2554"
+      },
+      {
+        "file": "src/app/api/profile/__tests__/profile-api.test.ts",
+        "line": 91,
+        "code": "TS2554"
+      },
+      {
+        "file": "src/app/api/profile/__tests__/profile-api.test.ts",
+        "line": 120,
+        "code": "TS2554"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 14,
+        "code": "TS2614"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 61,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 68,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 81,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 97,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 115,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 152,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "line": 68,
+        "code": "TS2339"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "line": 101,
+        "code": "TS2339"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "line": 124,
+        "code": "TS2345"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "line": 134,
+        "code": "TS2339"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 98,
+        "code": "TS2345"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 105,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 105,
+        "code": "TS2493"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 114,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 198,
+        "code": "TS2345"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 207,
+        "code": "TS2345"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 257,
+        "code": "TS2345"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 263,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 263,
+        "code": "TS2493"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 270,
+        "code": "TS2345"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 276,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "line": 276,
+        "code": "TS2493"
+      },
+      {
+        "file": "src/hooks/__tests__/useVideoUpload.test.ts",
+        "line": 11,
+        "code": "TS2307"
+      },
+      {
+        "file": "src/lib/__tests__/image-watermark-verification.test.ts",
+        "line": 15,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/lib/__tests__/watermark-verification.test.ts",
+        "line": 25,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/lib/__tests__/watermark-verification.test.ts",
+        "line": 34,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "line": 127,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "line": 145,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "line": 204,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "line": 239,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "line": 252,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "line": 264,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "line": 274,
+        "code": "TS2352"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "line": 284,
+        "code": "TS2352"
+      }
+    ],
+    "tests": [
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a GET /api/videos \u203a returns videos for authenticated user"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a GET /api/videos \u203a returns 401 when user is not authenticated"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a GET /api/videos/[id] \u203a returns a specific video for authenticated user"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a GET /api/videos/[id] \u203a returns 404 when video is not found"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a DELETE /api/videos/[id] \u203a deletes a video and its file"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a DELETE /api/videos/[id] \u203a returns 404 when video is not found"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a POST /api/videos/confirm \u203a stores video metadata in the database"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a POST /api/videos/confirm \u203a returns 404 when file is not found in Wasabi"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a POST /api/videos/confirm \u203a returns 400 when required fields are missing"
+      },
+      {
+        "file": "src/components/profile/__tests__/ProfilePhoto.test.tsx",
+        "testName": "ProfilePhoto \u203a handles whitespace-only display name"
+      },
+      {
+        "file": "src/components/profile/__tests__/ProfilePhoto.test.tsx",
+        "testName": "ProfilePhoto \u203a sets priority for large images"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a initializes with showOverlay as false"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a does not start analysis when video is not playing"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a starts analysis when video is playing"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a creates canvas with correct dimensions"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a calls analysis function with frame data"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a updates showOverlay based on analysis function result"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a handles analysis function errors gracefully"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a stops analysis when video is paused"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a resets overlay when video stops playing"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a cleans up animation frame on unmount"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a does not analyze if video element is null"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a does not analyze if video is ended"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a uses default analysis function when none provided"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a draws video frame to canvas"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a gets image data from canvas"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a includes correct video time in frame data"
+      },
+      {
+        "file": "src/hooks/__tests__/useFrameAnalysis.test.ts",
+        "testName": "useFrameAnalysis \u203a includes performance timestamp in frame data"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a AuthGuard Component \u203a redirects unauthenticated users"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a AuthGuard Component \u203a renders children for authenticated users"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a Next.js Middleware \u203a allows authenticated users to access protected routes"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a Next.js Middleware \u203a redirects unauthenticated users from protected routes"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a Next.js Middleware \u203a returns 401 for unauthenticated API requests"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a displays selected files"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a shows error for invalid file type"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a shows error for file too large"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a allows removing a selected file"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a allows clearing all selected files"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "testName": "Watermarking Service Client \u203a requestWatermarking \u203a should successfully request watermarking"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "testName": "Watermarking Service Client \u203a requestWatermarking \u203a should handle authentication errors"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "testName": "Watermarking Service Client \u203a requestWatermarking \u203a should handle network errors"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "testName": "Watermarking Service Client \u203a checkWatermarkingStatus \u203a should successfully check watermarking status"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "testName": "Watermarking Service Client \u203a checkWatermarkingStatus \u203a should throw error for missing job ID"
+      },
+      {
+        "file": "src/lib/__tests__/watermark.test.ts",
+        "testName": "Watermarking Service Client \u203a checkWatermarkingStatus \u203a should handle job not found errors"
+      },
+      {
+        "file": "src/app/api/profile/__tests__/profile-api.test.ts",
+        "testName": "Profile API \u203a GET /api/profile \u203a returns 401 when user is not authenticated"
+      },
+      {
+        "file": "src/app/api/profile/__tests__/profile-api.test.ts",
+        "testName": "Profile API \u203a GET /api/profile \u203a returns profile data when user is authenticated"
+      },
+      {
+        "file": "src/app/api/profile/__tests__/profile-api.test.ts",
+        "testName": "Profile API \u203a GET /api/profile \u203a handles database errors"
+      },
+      {
+        "file": "src/app/api/profile/__tests__/profile-api.test.ts",
+        "testName": "Profile API \u203a PUT /api/profile \u203a validates input data"
+      },
+      {
+        "file": "src/app/api/profile/__tests__/profile-api.test.ts",
+        "testName": "Profile API \u203a PUT /api/profile \u203a updates profile successfully"
+      },
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a returns a pre-signed URL for valid input"
+      },
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a returns 401 when user is not authenticated"
+      },
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a validates required fields"
+      },
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a validates file type"
+      },
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a validates file size"
+      },
+      {
+        "file": "src/components/profile/__tests__/PublicProfileCard.test.tsx",
+        "testName": "PublicProfileCard \u203a preserves bio formatting with whitespace"
+      },
+      {
+        "file": "src/components/profile/__tests__/PublicProfileCard.test.tsx",
+        "testName": "PublicProfileCard \u203a applies responsive classes correctly"
+      },
+      {
+        "file": "src/app/api/videos/confirm/__tests__/confirm-api.test.ts",
+        "testName": "Upload Confirmation API \u203a confirms a successful upload"
+      },
+      {
+        "file": "src/app/api/videos/confirm/__tests__/confirm-api.test.ts",
+        "testName": "Upload Confirmation API \u203a returns 401 when user is not authenticated"
+      },
+      {
+        "file": "src/app/api/videos/confirm/__tests__/confirm-api.test.ts",
+        "testName": "Upload Confirmation API \u203a validates required fields"
+      },
+      {
+        "file": "src/app/api/videos/confirm/__tests__/confirm-api.test.ts",
+        "testName": "Upload Confirmation API \u203a handles file not found in Wasabi"
+      },
+      {
+        "file": "src/utils/__tests__/validation.test.ts",
+        "testName": "Validation Utilities \u203a isValidUUID \u203a should return true for valid UUIDs"
+      },
+      {
+        "file": "src/utils/__tests__/validation.test.ts",
+        "testName": "Validation Utilities \u203a isValidURL \u203a should return false for invalid URLs"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "testName": "Videos Schema \u203a creates the videos table and security policies"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "testName": "Videos Schema \u203a handles errors when setting up the schema"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "testName": "Videos Schema \u203a handles database errors gracefully"
+      },
+      {
+        "file": "src/components/video/__tests__/DeleteConfirmDialog.test.tsx",
+        "testName": "DeleteConfirmDialog \u203a renders dialog when isOpen is true"
+      },
+      {
+        "file": "src/components/video/__tests__/DeleteConfirmDialog.test.tsx",
+        "testName": "DeleteConfirmDialog \u203a calls onConfirm when delete button is clicked"
+      },
+      {
+        "file": "src/components/video/__tests__/DeleteConfirmDialog.test.tsx",
+        "testName": "DeleteConfirmDialog \u203a displays alert triangle icon"
+      },
+      {
+        "file": "src/app/profile/[userId]/__tests__/page.test.tsx",
+        "testName": "PublicProfilePage \u203a makes API call with correct userId"
+      },
+      {
+        "file": "src/app/profile/[userId]/__tests__/page.test.tsx",
+        "testName": "PublicProfilePage \u203a refetches profile when userId changes"
+      },
+      {
+        "file": "src/components/auth/__tests__/user-profile.test.tsx",
+        "testName": "UserProfile Component \u203a shows loading state when profile is loading"
+      },
+      {
+        "file": "src/components/auth/__tests__/user-profile.test.tsx",
+        "testName": "UserProfile Component \u203a validates display name on submit"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoGrid.test.tsx",
+        "testName": "VideoGrid \u203a Delete functionality \u203a shows error message on failed deletion"
+      },
+      {
+        "file": "src/components/auth/__tests__/logout-button.test.tsx",
+        "testName": "LogoutButton Component \u203a calls signOut and redirects on click"
+      },
+      {
+        "file": "src/components/auth/__tests__/logout-button.test.tsx",
+        "testName": "LogoutButton Component \u203a shows error toast when logout fails"
+      },
+      {
+        "file": "src/components/auth/__tests__/logout-button.test.tsx",
+        "testName": "LogoutButton Component \u203a disables button during logout process"
+      },
+      {
+        "file": "src/app/api/videos/watermark-path.test.ts",
+        "testName": "Test suite failed to run"
+      },
+      {
+        "file": "src/hooks/__tests__/useVideoUpload.test.ts",
+        "testName": "Test suite failed to run"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "testName": "Test suite failed to run"
+      }
+    ]
+  },
+  "viewer": {
+    "commit": "67bce35",
+    "branch": "feat/per-version-verification",
+    "lint": [
+      {
+        "file": "public/ffmpeg/ffmpeg-core.js",
+        "rule": "@typescript-eslint/no-this-alias"
+      }
+    ],
+    "typecheck": [
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 14,
+        "code": "TS2614"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 66,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 73,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 88,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 104,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 122,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "line": 159,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "line": 68,
+        "code": "TS2339"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "line": 101,
+        "code": "TS2339"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "line": 124,
+        "code": "TS2345"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "line": 134,
+        "code": "TS2339"
+      },
+      {
+        "file": "src/hooks/__tests__/useVideoUpload.test.ts",
+        "line": 11,
+        "code": "TS2307"
+      },
+      {
+        "file": "src/lib/__tests__/library-duplicates.test.ts",
+        "line": 8,
+        "code": "TS2353"
+      },
+      {
+        "file": "src/lib/__tests__/watermark-verification.test.ts",
+        "line": 24,
+        "code": "TS2322"
+      },
+      {
+        "file": "src/lib/__tests__/watermark-verification.test.ts",
+        "line": 33,
+        "code": "TS2322"
+      }
+    ],
+    "tests": [
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a returns a pre-signed URL for valid input"
+      },
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a returns 401 when user is not authenticated"
+      },
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a validates required fields"
+      },
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a validates file type"
+      },
+      {
+        "file": "src/app/api/videos/upload/__tests__/upload-api.test.ts",
+        "testName": "Upload API Endpoint \u203a validates file size"
+      },
+      {
+        "file": "src/app/api/videos/confirm/__tests__/confirm-api.test.ts",
+        "testName": "Upload Confirmation API \u203a confirms a successful upload"
+      },
+      {
+        "file": "src/app/api/videos/confirm/__tests__/confirm-api.test.ts",
+        "testName": "Upload Confirmation API \u203a returns 401 when user is not authenticated"
+      },
+      {
+        "file": "src/app/api/videos/confirm/__tests__/confirm-api.test.ts",
+        "testName": "Upload Confirmation API \u203a validates required fields"
+      },
+      {
+        "file": "src/app/api/videos/confirm/__tests__/confirm-api.test.ts",
+        "testName": "Upload Confirmation API \u203a handles file not found in Wasabi"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a GET /api/videos \u203a returns videos for authenticated user"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a GET /api/videos \u203a returns 401 when user is not authenticated"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a GET /api/videos/[id] \u203a returns a specific video for authenticated user"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a GET /api/videos/[id] \u203a returns 404 when video is not found"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a DELETE /api/videos/[id] \u203a deletes a video and its file"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a DELETE /api/videos/[id] \u203a returns 404 when video is not found"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a POST /api/videos/confirm \u203a stores video metadata in the database"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a POST /api/videos/confirm \u203a returns 404 when file is not found in Wasabi"
+      },
+      {
+        "file": "src/app/api/videos/__tests__/videos-api.test.ts",
+        "testName": "Videos API \u203a POST /api/videos/confirm \u203a returns 400 when required fields are missing"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a AuthGuard Component \u203a redirects unauthenticated users"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a AuthGuard Component \u203a renders children for authenticated users"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a Next.js Middleware \u203a allows authenticated users to access protected routes"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a Next.js Middleware \u203a redirects unauthenticated users from protected routes"
+      },
+      {
+        "file": "src/components/auth/__tests__/route-protection.test.tsx",
+        "testName": "Route Protection \u203a Next.js Middleware \u203a returns 401 for unauthenticated API requests"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "testName": "Videos Schema \u203a creates the videos table and security policies"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "testName": "Videos Schema \u203a handles errors when setting up the schema"
+      },
+      {
+        "file": "src/db/__tests__/videos-schema.test.ts",
+        "testName": "Videos Schema \u203a handles database errors gracefully"
+      },
+      {
+        "file": "src/utils/__tests__/validation.test.ts",
+        "testName": "Validation Utilities \u203a isValidUUID \u203a should return true for valid UUIDs"
+      },
+      {
+        "file": "src/utils/__tests__/validation.test.ts",
+        "testName": "Validation Utilities \u203a isValidURL \u203a should return false for invalid URLs"
+      },
+      {
+        "file": "src/components/video/__tests__/DeleteConfirmDialog.test.tsx",
+        "testName": "DeleteConfirmDialog \u203a renders dialog when isOpen is true"
+      },
+      {
+        "file": "src/components/video/__tests__/DeleteConfirmDialog.test.tsx",
+        "testName": "DeleteConfirmDialog \u203a calls onConfirm when delete button is clicked"
+      },
+      {
+        "file": "src/components/video/__tests__/DeleteConfirmDialog.test.tsx",
+        "testName": "DeleteConfirmDialog \u203a displays alert triangle icon"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a displays selected files"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a shows error for invalid file type"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a shows error for file too large"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a allows removing a selected file"
+      },
+      {
+        "file": "src/components/__tests__/FileUploader.test.tsx",
+        "testName": "FileUploader Component \u203a allows clearing all selected files"
+      },
+      {
+        "file": "src/components/auth/__tests__/auth-flow.test.tsx",
+        "testName": "Authentication Flow \u203a LoginForm \u203a validates email format"
+      },
+      {
+        "file": "src/components/auth/__tests__/logout-button.test.tsx",
+        "testName": "LogoutButton Component \u203a calls signOut and redirects on click"
+      },
+      {
+        "file": "src/components/auth/__tests__/logout-button.test.tsx",
+        "testName": "LogoutButton Component \u203a shows error toast when logout fails"
+      },
+      {
+        "file": "src/components/auth/__tests__/logout-button.test.tsx",
+        "testName": "LogoutButton Component \u203a disables button during logout process"
+      },
+      {
+        "file": "src/components/video/__tests__/VideoUploader.test.tsx",
+        "testName": "Test suite failed to run"
+      },
+      {
+        "file": "src/hooks/__tests__/useVideoUpload.test.ts",
+        "testName": "Test suite failed to run"
+      },
+      {
+        "file": "src/components/video/__tests__/UploadModal.test.tsx",
+        "testName": "Test suite failed to run"
+      }
+    ]
+  }
+}
