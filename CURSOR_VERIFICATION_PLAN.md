@@ -1,6 +1,13 @@
 # Cursor build plan – SAIVD media verification, per watermark version
 
-Version 2026-12-12 rev 6 (baseline ratchet: `origin/main` is red on unrelated suites; gates now forbid new failures instead of requiring a green repo). Replaces rev 1–3 (registry, release gate, re-watermark: all dropped).
+**Plan version: v2** (2026-12-12)
+
+Updates:
+1. **v1** – per-version verification plan with the baseline ratchet (Stages 0–2 were completed under v1).
+2. **v2** – Stage 3 legacy check is report-only (scope: V2, V3 and images); V1 is read on every 10th frame; viewer rows use the viewer's play URL.
+
+Each future update gets the next number here.
+
 Repos: `Code/saivd` (creator), `Code/saivd-viewer` (viewer), `Code/saivd-infra`.
 Fixtures: `Code/saivd/docs/verification/fixtures/` (`expected.json`).
 Production expectations: `Code/saivd/docs/verification/expected_production_results.csv` (every real video and image, measured 2026-12-11).
@@ -129,10 +136,16 @@ Gate 2:
 2. If the layout cannot be determined from the code → **STOP** and ask Ido for the format and the exact cut-over date.
 3. Implement `decodeLegacyUserIdFromLuma` in `src/lib/watermark-legacy.ts` (creator; copy byte-identical to the viewer; add to `parity.json`). Try it only when v3 and v2 give no existing account.
 
+Scope note (owner, 2026-12-12): media from before 2026-03-20 includes development cases and may be inconsistent. **The plan must guarantee V2, V3 and images; legacy is best effort.**
+
+Hints for the decoder and the live check:
+- V1 marks every 10th frame (0, 10, 20, …), not keyframes. Read those frames (e.g. ffmpeg `select=not(mod(n\,10))`), first 8.
+- Viewer rows are viewer IDs: fetch them from `https://viewer.saivd.io/api/public/videos/{id}/play?variant=watermarked`; creator rows from `https://creator.saivd.io/...`.
+
 Gate 3:
-- For every row of `expected_production_results.csv` with `expected = "Verified after legacy decoder"` (24 rows: 13 creator, 11 viewer), decode the real file's first 8 keyframes (fetch via the public play API in a script, not in unit tests) and get the owner's ID by the v2 rule. For creator rows the ID must equal `owner_numeric_id`. Record per-ID results in `docs/verification/legacy-check.csv`. Any row that does not verify → STOP REPORT with the IDs read.
-- Unit test with 2–3 legacy frames saved as fixtures from that script (Y plane only, small crops are fine).
-- Full lint, type check, tests pass in both apps.
+- Unit tests for `watermark-legacy.ts` pass; §0a rules 1–3 hold.
+- The live check over the 24 legacy rows of `expected_production_results.csv` runs and writes `docs/verification/legacy-check.csv` (per row: IDs read, verdict). **It is reported, not asserted**: a row that does not verify is not a STOP.
+- In `decide`, a legacy reading that does not verify gives Not verified (`not_authentic` if no existing creator reads), the same as any other unverified file.
 
 ---
 
@@ -176,7 +189,7 @@ Owner/Ido, on staging:
 | 2 | v3 video with one frame cut | Modified copy |
 | 3 | Existing v2 video (e.g. `e4a0de7e`, `1ff07bdb`) | Verified |
 | 4 | Existing v2 video with occasional misread keyframes (`2126549f`, `8cfc3e19`) | Verified |
-| 5 | Legacy video (e.g. `d2f54a04`, `bfe26c89`) | Verified |
+| 5 | Legacy video (before 2026-03-20) | Reported, not asserted |
 | 6 | Image 280 px high (`857f2f6f`) | Verified |
 | 7 | Image with one byte changed | Modified copy |
 | 8 | Video or image with no SAIVD watermark | Not authentic |
@@ -187,7 +200,7 @@ Any mismatch → STOP REPORT with case, application and browser.
 
 ## Stage 7 – Production – **HUMAN GATE**
 
-Only after Stage 6 passes and the owner says go: deploy both apps; set `WATERMARK_FORMAT_VERSION=3` on the production manager and record it in `saivd-infra/terraform` (rollback: 2); spot-check cases 3–6 and 8 on production. Rollback of the apps: redeploy the previous release.
+Only after Stage 6 passes and the owner says go: deploy both apps; set `WATERMARK_FORMAT_VERSION=3` on the production manager and record it in `saivd-infra/terraform` (rollback: 2); spot-check cases 3, 4, 6 and 8 on production. Rollback of the apps: redeploy the previous release.
 
 ---
 
@@ -214,5 +227,5 @@ Files changed since the last passing gate:
 ## 10. Not in scope
 
 - Any change in `saivd-backend`.
-- Hash registry, release gate, re-watermarking existing media (dropped in rev 4).
+- Hash registry, release gate, re-watermarking existing media (dropped before v1).
 - Changing `watermark-v3.ts` (called as it is). `image-watermark-verification.ts` changes only by Fix A.

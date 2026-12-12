@@ -1,3 +1,5 @@
 # STOP REPORT
 
-Superseded. Stage 0 Gate 0 failed under plan rev 5 (full green required). Plan rev 6 baseline ratchet applied; Gate 0 passed 2026-12-12. See BASELINE.md.
+No active STOP.
+
+Gate 3 (plan v2) completed: legacy decoder + unit tests + §0a ratchet PASS; live check wrote `legacy-check.csv` (report-only; non-verified rows are not a STOP).

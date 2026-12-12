@@ -1,4 +1,5 @@
 {
   "media-verification-core.ts": "d876076d326c908447af6e25a1952061add16bfab591f926e8c25a4755d9fd24",
-  "watermark-v3.ts": "149729240a3364144ae4e0ac5611cff9699929ad137307b2b037ce38b47fd77c"
+  "watermark-v3.ts": "149729240a3364144ae4e0ac5611cff9699929ad137307b2b037ce38b47fd77c",
+  "watermark-legacy.ts": "c7c338ca1b51f76dc36d37ebfa6d8b7cdeff328c0018599eb59255f07490292b"
 }
