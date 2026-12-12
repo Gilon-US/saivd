@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Signed-in owner work page for one video or image.
- * Data from useVideos / useImages; playback via useVideoActions + VideoPlayer;
- * images via same-origin processed URL used by the dashboard viewer.
+ * Signed-in owner Work page — official Saivd registration record.
+ * Left: certificate (seal, artist, statement, registry details).
+ * Right: registered content evidence (smaller panel).
  */
 
 import Link from "next/link";
@@ -24,6 +24,7 @@ import {
   videoDashStatus,
 } from "../dashMediaStatus";
 import { hasWatermarkedCopy } from "../dashLibraryUtils";
+import SaivdStamp from "../../SaivdStamp";
 import { Shell, cx } from "../ui";
 
 export type WorkKind = "video" | "image";
@@ -61,36 +62,30 @@ function formatRegisteredLine(date: Date): string {
   }).formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((p) => p.type === type)?.value ?? "";
-  const month = get("month");
-  const day = get("day");
-  const year = get("year");
-  const hour = get("hour");
-  const minute = get("minute");
   const dayPeriod = get("dayPeriod");
-  const tz = get("timeZoneName");
-  const time = dayPeriod ? `${hour}:${minute} ${dayPeriod}` : `${hour}:${minute}`;
-  return `${month} ${day}, ${year} at ${time} ${tz}`.replace(/\s+/g, " ").trim();
+  const time = dayPeriod
+    ? `${get("hour")}:${get("minute")} ${dayPeriod}`
+    : `${get("hour")}:${get("minute")}`;
+  return `${get("month")} ${get("day")}, ${get("year")} at ${time} ${get("timeZoneName")}`
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-function StampIcon() {
-  return (
-    <svg viewBox="0 0 100 100" width="16" height="16" aria-hidden="true">
-      <circle cx="50" cy="50" r="48" fill="#C9EA6E" />
-      <path
-        d="M27 52l15 15 32-34"
-        fill="none"
-        stroke="#0F2E3F"
-        strokeWidth="13"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+function formatShortDate(date: Date): string {
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+function firstName(full: string): string {
+  return full.trim().split(/\s+/)[0] || full;
 }
 
 function PlayIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path d="M8 5.5v13l11-6.5L8 5.5z" fill="currentColor" />
     </svg>
   );
@@ -103,6 +98,9 @@ export function workPageHref(kind: WorkKind, id: string): string {
 export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
   const { profile } = useProfile();
   const artistName = profile?.display_name?.trim() || profile?.email || "You";
+  const shortName = firstName(artistName);
+  const avatarSrc = profile?.photo || profile?.avatar_url || null;
+  const initial = artistName.trim().charAt(0).toUpperCase() || "A";
 
   const {
     videos,
@@ -135,6 +133,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
 
   const [copied, setCopied] = useState(false);
   const [licenseOpen, setLicenseOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(true);
 
   const loading = kind === "video" ? videosLoading : imagesLoading;
   const found = kind === "video" ? Boolean(video) : Boolean(image);
@@ -143,6 +142,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
   const createdRaw = video?.upload_date ?? image?.created_at ?? null;
   const createdAt = createdRaw ? new Date(createdRaw) : null;
   const registeredLine = createdAt ? formatRegisteredLine(createdAt) : null;
+  const shortDate = createdAt ? formatShortDate(createdAt) : null;
 
   const statusLabel = video
     ? dashMediaStatusMeta(videoDashStatus(video)).label
@@ -157,7 +157,6 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
       : false;
 
   const onProfile = Boolean(video?.show_on_profile ?? image?.show_on_profile ?? false);
-
   const shareUrl = found ? getPublicWatchUrl(kind, id) : "";
 
   const videoThumb =
@@ -170,44 +169,6 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
         : null));
 
   const imageSrc = image && ready ? imageProcessedVerificationUrl(image.id) : null;
-
-  const moreItems = useMemo(() => {
-    type MoreItem = {
-      kind: WorkKind;
-      id: string;
-      filename: string;
-      date: string;
-      thumb: string | null;
-    };
-    const items: MoreItem[] = [];
-    for (const v of videos) {
-      if (kind === "video" && v.id === id) continue;
-      items.push({
-        kind: "video",
-        id: v.id,
-        filename: v.filename,
-        date: v.upload_date,
-        thumb:
-          v.processed_thumbnail_url ||
-          v.preview_thumbnail_data ||
-          (v.original_thumbnail_url &&
-          !v.original_thumbnail_url.includes("placeholder-video-thumbnail")
-            ? v.original_thumbnail_url
-            : null),
-      });
-    }
-    for (const img of images) {
-      if (kind === "image" && img.id === id) continue;
-      items.push({
-        kind: "image",
-        id: img.id,
-        filename: img.filename,
-        date: img.created_at,
-        thumb: hasWatermarkedCopy(img) ? imageProcessedVerificationUrl(img.id) : null,
-      });
-    }
-    return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
-  }, [videos, images, kind, id]);
 
   const copyLink = async () => {
     if (!shareUrl) return;
@@ -236,8 +197,8 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
       <Shell showMockBanner={false}>
         <div className={styles.page}>
           <div className={cx(styles.container, styles.notFound)}>
-            <p>We couldn&apos;t find this piece.</p>
-            <Link href="/artists/dashboard" className={cx(styles.btn, styles.btnOutline)}>
+            <p>We couldn&apos;t find this registration record.</p>
+            <Link href="/artists/dashboard" className={cx(styles.btn, styles.btnPaper)}>
               Back to dashboard
             </Link>
           </div>
@@ -249,173 +210,195 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
   return (
     <Shell showMockBanner={false}>
       <div className={styles.page}>
-        <header className={styles.head}>
-          <div className={styles.container}>
-            <nav className={styles.crumb} aria-label="Breadcrumb">
-              <Link href="/artists/dashboard">Dashboard</Link>
-              <span className={styles.crumbSep} aria-hidden="true">
-                /
-              </span>
-              <span className={styles.crumbCurrent}>{filename || "…"}</span>
-            </nav>
-            <h1 className={styles.title}>{loading ? "Loading…" : filename}</h1>
-            {registeredLine ? (
-              <p className={styles.regLine}>
-                <StampIcon />
-                <span>{`Registered by ${artistName} on ${registeredLine}`}</span>
-              </p>
-            ) : null}
-          </div>
-        </header>
-
         <div className={styles.body}>
-          <div className={cx(styles.container, styles.layout)}>
-            <div className={styles.stageCol}>
-              <div className={styles.stage}>
-                {loading ? (
-                  <div className={styles.stagePlaceholder}>Loading…</div>
-                ) : !ready ? (
-                  <div className={styles.stagePlaceholder}>
-                    <span>{statusLabel}</span>
+          <div className={styles.container}>
+            <div className={styles.layout}>
+              <div className={styles.sideCol}>
+                <aside className={styles.record} aria-label="Saivd registration certificate">
+                  <div className={styles.certTop}>
+                    <div className={styles.certHeading}>
+                      <p className={styles.eyebrow}>Saivd</p>
+                      <h1 className={styles.certDocTitle}>Registration certificate</h1>
+                      <p className={styles.certDocMeta}>
+                        {kind === "video" ? "Video" : "Image"}
+                        {shortDate ? ` · Registered ${shortDate}` : ""}
+                      </p>
+                    </div>
+                    <span className={styles.stampWrap}>
+                      <SaivdStamp size={72} />
+                      <span className={styles.stampLabel}>Registered</span>
+                    </span>
                   </div>
-                ) : kind === "image" && imageSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={imageSrc} alt={filename} className={styles.stageMedia} />
-                ) : kind === "video" ? (
-                  <>
-                    {videoThumb ? (
+
+                  <Link href="/artists/profile" className={styles.identity}>
+                    {avatarSrc ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={videoThumb} alt="" className={styles.stageMedia} />
+                      <img src={avatarSrc} alt="" className={styles.photo} />
                     ) : (
-                      <div className={styles.stagePlaceholder} aria-hidden="true" />
+                      <span className={cx(styles.photo, styles.photoFallback)} aria-hidden="true">
+                        {initial}
+                      </span>
                     )}
+                    <span className={styles.identityText}>
+                      <span className={styles.artistName}>{artistName}</span>
+                      {shortDate ? (
+                        <span className={styles.artistSub}>Registrant · {shortDate}</span>
+                      ) : (
+                        <span className={styles.artistSub}>Registrant</span>
+                      )}
+                    </span>
+                  </Link>
+
+                  <p className={styles.statement}>
+                    {shortDate
+                      ? `This file was registered by ${artistName} on ${shortDate}.`
+                      : `This file was registered by ${artistName}.`}
+                  </p>
+                  <p className={styles.note}>
+                    Saivd records the registrant and the time of registration for this exact file.
+                    An edited or re-encoded copy will not match this record.
+                  </p>
+
+                  <hr className={styles.rule} />
+
+                  <Link href="/artists/profile" className={styles.profileLink}>
+                    All work by {artistName} →
+                  </Link>
+
+                  <div className={styles.certActions}>
                     <button
                       type="button"
-                      className={styles.playHit}
-                      onClick={playVideo}
-                      disabled={videoActions.isOpeningVideo === id}
-                      aria-label={`Play ${filename}`}
+                      className={cx(styles.btn, styles.btnGhost, styles.btnBlock)}
+                      aria-expanded={licenseOpen}
+                      aria-controls="license-preview-panel"
+                      onClick={() => setLicenseOpen((v) => !v)}
                     >
-                      <span className={styles.playDisc}>
-                        <PlayIcon />
-                      </span>
+                      {kind === "video" ? "License this clip" : "License this image"}
                     </button>
-                  </>
-                ) : (
-                  <div className={styles.stagePlaceholder}>{statusLabel}</div>
-                )}
-              </div>
-
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  className={cx(styles.btn, styles.btnOutline)}
-                  onClick={() => void copyLink()}
-                  disabled={!found}
-                >
-                  {copied ? "Copied" : "Copy link"}
-                </button>
-                {ready ? (
-                  <button
-                    type="button"
-                    className={cx(styles.btn, styles.btnOutline)}
-                    onClick={download}
-                  >
-                    Download
-                  </button>
-                ) : null}
-              </div>
-
-              {moreItems.length > 0 ? (
-                <section className={styles.moreSection} aria-label="More of your work">
-                  <h2 className={styles.moreTitle}>More of your work</h2>
-                  <ul className={styles.moreGrid}>
-                    {moreItems.map((item) => (
-                      <li key={`${item.kind}-${item.id}`}>
-                        <Link
-                          href={workPageHref(item.kind, item.id)}
-                          className={styles.moreCard}
+                    {licenseOpen ? (
+                      <div
+                        id="license-preview-panel"
+                        className={styles.licensePanel}
+                        role="region"
+                        aria-label="License preview"
+                      >
+                        <p className={styles.note}>
+                          Licensing is not open yet. When it is, requests will start here. Nothing
+                          is charged until you accept.
+                        </p>
+                        <p className={styles.previewNote}>Not live</p>
+                        <button
+                          type="button"
+                          className={styles.textBtn}
+                          onClick={() => setLicenseOpen(false)}
                         >
-                          <span className={styles.moreThumbWrap}>
-                            {item.thumb ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={item.thumb}
-                                alt={item.filename}
-                                className={styles.moreThumb}
-                              />
-                            ) : (
-                              <span className={styles.moreThumbEmpty} aria-hidden="true" />
-                            )}
-                          </span>
-                          <p className={styles.moreName}>{item.filename}</p>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-            </div>
-
-            <aside className={styles.record}>
-              <p className={styles.eyebrow}>Registration record</p>
-              <dl className={styles.records}>
-                {(
-                  [
-                    ["Registered by", artistName],
-                    ["Registered on", registeredLine ?? "—"],
-                    ["File", filename || "—"],
-                    ["Type", kind === "video" ? "Video" : "Image"],
-                    ["Status", statusLabel],
-                    ["On profile", onProfile ? "Yes" : "No"],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label} className={styles.recordRow}>
-                    <dt className={styles.recordLabel}>{label}</dt>
-                    <dd className={styles.recordValue}>{value}</dd>
+                          Close
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
-                ))}
-              </dl>
-              <p className={styles.note}>
-                This record shows who registered this exact file, and when. An edited or
-                re-encoded copy won&apos;t match it.
-              </p>
-              <Link href="/artists/profile" className={styles.profileLink}>
-                See your profile
-              </Link>
-              <hr className={styles.divider} />
-              <button
-                type="button"
-                className={cx(styles.btn, styles.btnOutline, styles.btnBlock)}
-                aria-expanded={licenseOpen}
-                aria-controls="license-preview-panel"
-                onClick={() => setLicenseOpen((v) => !v)}
-              >
-                {kind === "video" ? "License this clip" : "License this image"}
-              </button>
-              {licenseOpen ? (
-                <div
-                  id="license-preview-panel"
-                  className={styles.licensePanel}
-                  role="region"
-                  aria-label="License preview"
-                >
-                  <p className={styles.note}>
-                    License requests aren&apos;t open yet. When they are, visitors will be able
-                    to ask to license this piece from here, and nothing is charged until you
-                    accept.
-                  </p>
-                  <p className={styles.previewNote}>Preview: licensing isn&apos;t live yet.</p>
-                  <button
-                    type="button"
-                    className={styles.textBtn}
-                    onClick={() => setLicenseOpen(false)}
+
+                  <details
+                    className={styles.details}
+                    open={detailsOpen}
+                    onToggle={(e) => setDetailsOpen((e.target as HTMLDetailsElement).open)}
                   >
-                    Close
-                  </button>
-                </div>
-              ) : null}
-            </aside>
+                    <summary>Record details</summary>
+                    <dl className={styles.records}>
+                      {(
+                        [
+                          ["Registered by", artistName],
+                          ["Registered on", registeredLine ?? "—"],
+                          ["File", filename || "—"],
+                          ["Type", kind === "video" ? "Video" : "Image"],
+                          ["Status", statusLabel],
+                          ["On profile", onProfile ? "Yes" : "No"],
+                        ] as const
+                      ).map(([label, value]) => (
+                        <div key={label} className={styles.recordRow}>
+                          <dt className={styles.recordLabel}>{label}</dt>
+                          <dd className={styles.recordValue}>{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </details>
+                </aside>
+              </div>
+
+              <div className={styles.stageCol}>
+                <section className={styles.evidence} aria-label="Registered content">
+                  <p className={styles.evidenceLabel}>Registered content</p>
+
+                  <div
+                    className={cx(
+                      styles.stage,
+                      (loading || !ready || (kind === "video" && !videoThumb)) &&
+                        styles.stageStripes,
+                    )}
+                  >
+                    {filename ? <span className={styles.playerFile}>{filename}</span> : null}
+                    {loading ? (
+                      <div className={styles.stagePlaceholder}>Loading…</div>
+                    ) : !ready ? (
+                      <div className={styles.stagePlaceholder}>{statusLabel}</div>
+                    ) : kind === "image" && imageSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={imageSrc} alt={filename} className={styles.stageMedia} />
+                    ) : kind === "video" ? (
+                      <>
+                        {videoThumb ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={videoThumb} alt="" className={styles.stageMedia} />
+                        ) : (
+                          <div className={styles.stagePlaceholder} aria-hidden="true" />
+                        )}
+                        <button
+                          type="button"
+                          className={styles.playHit}
+                          onClick={playVideo}
+                          disabled={videoActions.isOpeningVideo === id}
+                          aria-label={`Play ${filename}`}
+                        >
+                          <span className={styles.playDisc}>
+                            <PlayIcon />
+                          </span>
+                        </button>
+                      </>
+                    ) : (
+                      <div className={styles.stagePlaceholder}>{statusLabel}</div>
+                    )}
+                  </div>
+
+                  <div className={styles.fileMeta}>
+                    <p className={styles.fileName}>{loading ? "…" : filename || "—"}</p>
+                    <p className={styles.fileKind}>
+                      {kind === "video" ? "Video" : "Image"} · {shortName} / Saivd
+                      {ready ? " · Watermarked copy" : statusLabel ? ` · ${statusLabel}` : ""}
+                    </p>
+                  </div>
+
+                  <div className={styles.evidenceActions}>
+                    <button
+                      type="button"
+                      className={cx(styles.btn, styles.btnPaper)}
+                      onClick={() => void copyLink()}
+                      disabled={!found}
+                    >
+                      {copied ? "Copied" : "Copy link"}
+                    </button>
+                    {ready ? (
+                      <button
+                        type="button"
+                        className={cx(styles.btn, styles.btnPaper)}
+                        onClick={download}
+                      >
+                        Download
+                      </button>
+                    ) : null}
+                  </div>
+                </section>
+              </div>
+            </div>
           </div>
         </div>
       </div>
