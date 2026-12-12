@@ -2,11 +2,75 @@
  * Utility functions for generating video thumbnails in the browser
  */
 
+import {watermarkedPlaybackScaleX} from "@/lib/video-display-aspect";
+
 export interface ThumbnailOptions {
   width?: number;
   height?: number;
   quality?: number;
   seekTime?: number; // Time in seconds to seek to, or percentage if < 1
+  /** When set, bake SAR/display aspect into the JPEG (same correction as playback). */
+  sourceDisplayAspect?: number | null;
+}
+
+/**
+ * Fit a canvas inside maxWidth/maxHeight while preserving aspectRatio (width/height).
+ */
+export function fitThumbnailCanvasSize(
+  aspectRatio: number,
+  maxWidth: number,
+  maxHeight: number,
+): {width: number; height: number} {
+  if (!(aspectRatio > 0) || !(maxWidth > 0) || !(maxHeight > 0)) {
+    return {width: Math.max(1, Math.round(maxWidth) || 1), height: Math.max(1, Math.round(maxHeight) || 1)};
+  }
+
+  const isPortrait = aspectRatio < 1;
+  let canvasWidth: number;
+  let canvasHeight: number;
+
+  if (isPortrait) {
+    canvasHeight = maxHeight;
+    canvasWidth = maxHeight * aspectRatio;
+    if (canvasWidth > maxWidth) {
+      canvasWidth = maxWidth;
+      canvasHeight = maxWidth / aspectRatio;
+    }
+  } else {
+    canvasWidth = maxWidth;
+    canvasHeight = maxWidth / aspectRatio;
+    if (canvasHeight > maxHeight) {
+      canvasHeight = maxHeight;
+      canvasWidth = maxHeight * aspectRatio;
+    }
+  }
+
+  return {
+    width: Math.round(Math.max(1, canvasWidth)),
+    height: Math.round(Math.max(1, canvasHeight)),
+  };
+}
+
+/**
+ * Effective thumbnail aspect: coded pixels, optionally corrected via playback scaleX.
+ * Respects the same ~2% drift threshold as the player.
+ */
+export function thumbnailAspectRatio(
+  codedWidth: number,
+  codedHeight: number,
+  sourceDisplayAspect?: number | null,
+): number {
+  if (codedWidth <= 0 || codedHeight <= 0) return 1;
+  const codedAspect = codedWidth / codedHeight;
+  if (
+    typeof sourceDisplayAspect === "number" &&
+    Number.isFinite(sourceDisplayAspect) &&
+    sourceDisplayAspect > 0
+  ) {
+    const scaleX = watermarkedPlaybackScaleX(codedWidth, codedHeight, sourceDisplayAspect);
+    return codedAspect * scaleX;
+  }
+  return codedAspect;
 }
 
 /**
@@ -16,28 +80,29 @@ export interface ThumbnailOptions {
  * @returns Promise that resolves to base64 data URL of the thumbnail
  */
 export function generateVideoThumbnail(
-  videoFile: File, 
-  options: ThumbnailOptions = {}
+  videoFile: File,
+  options: ThumbnailOptions = {},
 ): Promise<string> {
   const {
     width: maxWidth = 240,
     height: maxHeight = 135, // Default max dimensions (16:9)
     quality = 0.8,
-    seekTime = 0.1 // Default to 10% of video duration
+    seekTime = 0.1, // Default to 10% of video duration
+    sourceDisplayAspect = null,
   } = options;
 
   return new Promise((resolve, reject) => {
-    const video = document.createElement('video');
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
+    const video = document.createElement("video");
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
 
     if (!ctx) {
-      reject(new Error('Could not get canvas context'));
+      reject(new Error("Could not get canvas context"));
       return;
     }
 
     // Set video attributes for better compatibility with MOV files
-    video.preload = 'metadata';
+    video.preload = "metadata";
     video.muted = true;
     video.playsInline = true;
 
@@ -45,11 +110,11 @@ export function generateVideoThumbnail(
     let objectUrl: string | null = null;
 
     // Handle video loading errors
-    video.onerror = (_e) => {
+    video.onerror = () => {
       const error = video.error;
-      const errorMsg = error 
+      const errorMsg = error
         ? `Failed to load video file: ${error.message || `Error code ${error.code}`}`
-        : 'Failed to load video file';
+        : "Failed to load video file";
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       reject(new Error(errorMsg));
     };
@@ -59,18 +124,19 @@ export function generateVideoThumbnail(
       try {
         // Calculate seek time - use at least 0.5 seconds to avoid keyframe issues
         // (MOV files and some MP4 files have keyframes that may not be at the very start)
-        let targetTime = seekTime < 1 
-          ? video.duration * seekTime  // Percentage of duration
-          : Math.min(seekTime, video.duration); // Absolute time in seconds
-        
+        let targetTime =
+          seekTime < 1
+            ? video.duration * seekTime // Percentage of duration
+            : Math.min(seekTime, video.duration); // Absolute time in seconds
+
         // Ensure minimum seek time of 0.5 seconds for better keyframe compatibility
         // But don't exceed video duration
         targetTime = Math.max(0.5, Math.min(targetTime, video.duration - 0.1));
 
         video.currentTime = targetTime;
-      } catch (_err) {
+      } catch {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
-        reject(new Error('Failed to seek video'));
+        reject(new Error("Failed to seek video"));
       }
     };
 
@@ -84,78 +150,57 @@ export function generateVideoThumbnail(
         // Ensure video dimensions are valid before drawing
         if (video.videoWidth <= 0 || video.videoHeight <= 0) {
           if (objectUrl) URL.revokeObjectURL(objectUrl);
-          reject(new Error('Video dimensions are invalid'));
+          reject(new Error("Video dimensions are invalid"));
           return;
         }
 
-        // Calculate canvas dimensions based on video's actual aspect ratio
-        // Scale proportionally to fit within max dimensions while preserving aspect ratio
-        const videoAspectRatio = video.videoWidth / video.videoHeight;
-        const isPortrait = video.videoHeight > video.videoWidth;
-        
-        let canvasWidth: number;
-        let canvasHeight: number;
-        
-        // Scale the video dimensions to fit within max bounds while preserving aspect ratio
-        if (isPortrait) {
-          // Portrait video: fit to max height, calculate width
-          canvasHeight = maxHeight;
-          canvasWidth = maxHeight * videoAspectRatio;
-          
-          // If calculated width exceeds max width, fit to width instead
-          if (canvasWidth > maxWidth) {
-            canvasWidth = maxWidth;
-            canvasHeight = maxWidth / videoAspectRatio;
-          }
-        } else {
-          // Landscape video: fit to max width, calculate height
-          canvasWidth = maxWidth;
-          canvasHeight = maxWidth / videoAspectRatio;
-          
-          // If calculated height exceeds max height, fit to height instead
-          if (canvasHeight > maxHeight) {
-            canvasHeight = maxHeight;
-            canvasWidth = maxHeight * videoAspectRatio;
-          }
-        }
-        
-        // Ensure dimensions are integers for better rendering
-        canvasWidth = Math.round(canvasWidth);
-        canvasHeight = Math.round(canvasHeight);
-        
-        // Ensure minimum dimensions
-        canvasWidth = Math.max(1, canvasWidth);
-        canvasHeight = Math.max(1, canvasHeight);
-        
+        const aspectRatio = thumbnailAspectRatio(
+          video.videoWidth,
+          video.videoHeight,
+          sourceDisplayAspect,
+        );
+        const {width: canvasWidth, height: canvasHeight} = fitThumbnailCanvasSize(
+          aspectRatio,
+          maxWidth,
+          maxHeight,
+        );
+
         canvas.width = canvasWidth;
         canvas.height = canvasHeight;
 
         // Use requestAnimationFrame to ensure the frame is fully rendered
         requestAnimationFrame(() => {
           try {
-            // Draw the video frame to canvas at its natural aspect ratio
-            // This will fit the video within the canvas bounds without stretching
+            // Fill canvas so coded pixels stretch to display AR when sourceDisplayAspect is set
             ctx.drawImage(
               video,
-              0, 0, video.videoWidth, video.videoHeight,  // Source rectangle (full video)
-              0, 0, canvasWidth, canvasHeight              // Destination rectangle (scaled to fit)
+              0,
+              0,
+              video.videoWidth,
+              video.videoHeight,
+              0,
+              0,
+              canvasWidth,
+              canvasHeight,
             );
-            
-            // Convert canvas to base64 data URL
-            const thumbnailDataUrl = canvas.toDataURL('image/jpeg', quality);
-            
-            // Clean up
+
+            const thumbnailDataUrl = canvas.toDataURL("image/jpeg", quality);
+
             if (objectUrl) URL.revokeObjectURL(objectUrl);
-            
+
             resolve(thumbnailDataUrl);
           } catch (err) {
             if (objectUrl) URL.revokeObjectURL(objectUrl);
-            reject(new Error('Failed to generate thumbnail: ' + (err instanceof Error ? err.message : 'Unknown error')));
+            reject(
+              new Error(
+                "Failed to generate thumbnail: " + (err instanceof Error ? err.message : "Unknown error"),
+              ),
+            );
           }
         });
-      } catch (_err) {
+      } catch {
         if (objectUrl) URL.revokeObjectURL(objectUrl);
-        reject(new Error('Failed to capture frame'));
+        reject(new Error("Failed to capture frame"));
       }
     };
 
@@ -173,8 +218,8 @@ export function generateVideoThumbnail(
       objectUrl = URL.createObjectURL(videoFile);
       video.src = objectUrl;
       video.load();
-    } catch (_err) {
-      reject(new Error('Failed to create video object URL'));
+    } catch {
+      reject(new Error("Failed to create video object URL"));
     }
   });
 }
@@ -189,15 +234,15 @@ export function generateVideoThumbnail(
 export async function generateMultipleThumbnails(
   videoFile: File,
   timePoints: number[] = [0.1, 0.5, 0.9],
-  options: Omit<ThumbnailOptions, 'seekTime'> = {}
+  options: Omit<ThumbnailOptions, "seekTime"> = {},
 ): Promise<string[]> {
   const thumbnails: string[] = [];
-  
+
   for (const timePoint of timePoints) {
     try {
       const thumbnail = await generateVideoThumbnail(videoFile, {
         ...options,
-        seekTime: timePoint
+        seekTime: timePoint,
       });
       thumbnails.push(thumbnail);
     } catch (err) {
@@ -205,7 +250,7 @@ export async function generateMultipleThumbnails(
       // Continue with other thumbnails even if one fails
     }
   }
-  
+
   return thumbnails;
 }
 
@@ -221,33 +266,33 @@ export function getVideoMetadata(videoFile: File): Promise<{
   aspectRatio: number;
 }> {
   return new Promise((resolve, reject) => {
-    const video = document.createElement('video');
-    
+    const video = document.createElement("video");
+
     video.onerror = () => {
-      reject(new Error('Failed to load video file'));
+      reject(new Error("Failed to load video file"));
     };
-    
+
     video.onloadedmetadata = () => {
       try {
         const metadata = {
           duration: video.duration,
           width: video.videoWidth,
           height: video.videoHeight,
-          aspectRatio: video.videoWidth / video.videoHeight
+          aspectRatio: video.videoWidth / video.videoHeight,
         };
-        
+
         URL.revokeObjectURL(video.src);
         resolve(metadata);
       } catch {
-        reject(new Error('Failed to read video metadata'));
+        reject(new Error("Failed to read video metadata"));
       }
     };
-    
+
     try {
       video.src = URL.createObjectURL(videoFile);
       video.load();
     } catch {
-      reject(new Error('Failed to create video object URL'));
+      reject(new Error("Failed to create video object URL"));
     }
   });
 }

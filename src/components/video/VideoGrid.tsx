@@ -13,6 +13,7 @@ import {VideoPlayer} from "./VideoPlayer";
 import {resolveWatermarkProgress} from "@/lib/watermark-progress";
 import {VideoProcessingStatus} from "./VideoProcessingStatus";
 import {useVideoActions} from "@/hooks/useVideoActions";
+import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 
 export type Video = {
   id: string;
@@ -193,14 +194,10 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                       </div>
                     )}
                     {video.preview_thumbnail_data ? (
-                      // Using <img> for base64 data URLs is appropriate since Next.js Image component
-                      // is designed for external URLs and file paths, not data URLs
-                      // Use object-contain to preserve aspect ratio without stretching
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <DisplayAspectThumbnail
                         src={video.preview_thumbnail_data}
                         alt={`${video.filename} - Browser Generated Preview`}
-                        className="object-contain w-full h-full"
+                        sourceDisplayAspect={video.source_display_aspect}
                       />
                     ) : video.original_thumbnail_url &&
                       !video.original_thumbnail_url.includes("placeholder-video-thumbnail") ? (
@@ -289,11 +286,10 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                             sizes="240px"
                           />
                         ) : video.preview_thumbnail_data ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <DisplayAspectThumbnail
                             src={video.preview_thumbnail_data}
                             alt={`${video.filename} - Watermarked Preview`}
-                            className="object-contain w-full h-full"
+                            sourceDisplayAspect={video.source_display_aspect}
                           />
                         ) : (
                           <Image
