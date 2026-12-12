@@ -1913,6 +1913,9 @@ textarea.input {
   aspect-ratio: 1 / 1;
   align-self: stretch;
 }
+.dashCardGrid .dashWmThumb .dashThumbImg {
+  object-fit: cover;
+}
 .dashCardGrid .dashWmBelow {
   order: 2;
   width: 100%;
