@@ -7,7 +7,8 @@
  */
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
@@ -231,6 +232,7 @@ function toModalItem(tile: WorkTile): ProfilePublicWorkItem {
 }
 
 export default function ProfileScreen() {
+  const pathname = usePathname();
   const { profile, loading: profileLoading } = useProfile();
   const ownerId = profile?.id ?? null;
   const { isFeatured } = useOnProfileFeatured(ownerId);
@@ -243,7 +245,10 @@ export default function ProfileScreen() {
   const [sort, setSort] = useState<SortOption>("newest");
   const [activeWork, setActiveWork] = useState<ProfilePublicWorkItem | null>(null);
   const [previewNote, setPreviewNote] = useState(false);
-  const [tabInitialized, setTabInitialized] = useState(false);
+  /** useVideos/useImages start with isLoading false before the first fetch; wait until both have loaded once. */
+  const [sawVideosLoad, setSawVideosLoad] = useState(false);
+  const [sawImagesLoad, setSawImagesLoad] = useState(false);
+  const manualTab = useRef(false);
 
   const videoSortOrder = sort === "oldest" ? "asc" : "desc";
 
@@ -361,18 +366,31 @@ export default function ProfileScreen() {
   ]);
 
   useEffect(() => {
-    if (tabInitialized) return;
-    if (profileLoading || (videosLoading && imagesLoading)) return;
-    const firstTab = availableTabs[0] ?? "videos";
-    setTab(firstTab);
-    setTabInitialized(true);
-  }, [tabInitialized, profileLoading, videosLoading, imagesLoading, availableTabs]);
+    if (videosLoading) setSawVideosLoad(true);
+  }, [videosLoading]);
+  useEffect(() => {
+    if (imagesLoading) setSawImagesLoad(true);
+  }, [imagesLoading]);
+
+  /** Nav Profile → /artists/profile should reopen the first listed tab, not a prior About visit. */
+  useEffect(() => {
+    if (pathname !== "/artists/profile" && pathname !== "/artists/profile/") return;
+    manualTab.current = false;
+  }, [pathname]);
+
+  const mediaSettled =
+    !profileLoading && !videosLoading && !imagesLoading && sawVideosLoad && sawImagesLoad;
 
   useEffect(() => {
-    if (!availableTabs.includes(tab)) {
-      setTab(availableTabs[0] ?? "videos");
+    if (!mediaSettled) return;
+    if (manualTab.current) {
+      if (!availableTabs.includes(tab)) {
+        setTab(availableTabs[0] ?? "videos");
+      }
+      return;
     }
-  }, [availableTabs, tab]);
+    setTab(availableTabs[0] ?? "videos");
+  }, [mediaSettled, availableTabs, tab]);
 
   useEffect(() => {
     const maxVideoPage = Math.max(1, videosPagination.totalPages || 1);
@@ -399,6 +417,7 @@ export default function ProfileScreen() {
   const mediaError = tab === "images" ? imagesError : videosError;
 
   const selectTab = (next: ProfileTab) => {
+    manualTab.current = true;
     setTab(next);
     setQuery("");
   };
