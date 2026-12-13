@@ -46,7 +46,8 @@ function usesPilotContainer(pathname: string): boolean {
     pathname.startsWith("/artists/profile/") ||
     pathname.startsWith("/artists/by/") ||
     pathname.startsWith("/artists/work/") ||
-    pathname.startsWith("/artists/license/")
+    pathname.startsWith("/artists/license/") ||
+    pathname.startsWith("/artists/settings")
   );
 }
 
