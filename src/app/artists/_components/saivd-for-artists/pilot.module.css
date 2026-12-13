@@ -1213,6 +1213,25 @@ textarea.input {
   font-weight: 500;
   color: var(--ink-muted);
 }
+.libVaultBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.libVaultProfileLink {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--steel-blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.libVaultProfileLink:hover {
+  color: var(--deep-steel);
+}
 .libSearchBindRow {
   display: flex;
   flex-wrap: nowrap;
@@ -1262,6 +1281,10 @@ textarea.input {
   .libCounts {
     align-items: flex-start;
     text-align: left;
+  }
+  .libVaultBlock {
+    align-items: flex-start;
+    width: 100%;
   }
 }
 .libSearch {
@@ -1596,12 +1619,37 @@ textarea.input {
   gap: 12px;
   padding: 24px 0;
 }
-/* Tabs left + pager right on one compact row (desktop). */
+/* Select + range + arrows on one tight row; bulk actions wrap under Select when open. */
+.libSelectPagerRow {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  width: 100%;
+  min-width: 0;
+}
+.libSelectCluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.libSelectPagerRow .libPager {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0;
+}
+/* Tabs on their own row under the select/pager strip. */
 .libTabsRow {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 4px 16px;
   width: 100%;
   min-width: 0;
@@ -1613,6 +1661,7 @@ textarea.input {
   border-bottom: none;
   margin-bottom: -1px;
 }
+/* Profile Work still puts the pager on the tabs row. */
 .libTabsRow .libPager {
   flex: 1 1 auto;
   width: auto;
@@ -1622,10 +1671,10 @@ textarea.input {
 }
 .libPager {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px 10px;
+  gap: 4px 8px;
   width: 100%;
   min-width: 0;
   margin-left: auto;
@@ -1724,42 +1773,76 @@ textarea.input {
   opacity: 0.45;
   cursor: default;
 }
+.libPagerBtnIcon {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
 @media (max-width: 720px) {
+  .libSelectPagerRow {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .libSelectCluster {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .libSelectPagerRow .libPager {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
   .libTabsRow {
     flex-direction: column;
     align-items: stretch;
     gap: 4px;
   }
-  .libTabsRow .libPager {
-    order: -1;
-    width: 100%;
-    padding: 0;
-  }
   .libTabsRow .tabs {
     width: 100%;
     margin-bottom: 0;
   }
-  /* Keep flush right; wrap size + nav under the page label when space is tight. */
   .libPager {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 6px 8px;
+    gap: 4px 6px;
   }
   .libPagerMeta {
+    flex: 0 1 auto;
     width: auto;
+    min-width: 0;
     max-width: 100%;
     justify-content: flex-end;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .libPagerNav {
     width: auto;
     max-width: 100%;
-    margin-left: auto;
+    margin-left: 0;
+    flex-shrink: 0;
   }
   .libPagerBtn {
     flex: 0 0 auto;
     min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  .libSelectPagerRow {
+    flex-wrap: wrap;
+  }
+  .libSelectPagerRow .libPager {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .libPagerMeta {
+    text-align: left;
+    justify-content: flex-start;
   }
 }
 .dashDurationBadge {
@@ -1810,6 +1893,9 @@ textarea.input {
     align-items: flex-start;
     text-align: left;
     min-width: 0;
+  }
+  .libVaultBlock {
+    align-items: flex-start;
   }
   .libFieldLabel {
     display: none;
@@ -2418,6 +2504,36 @@ textarea.input {
   align-items: center;
   gap: 8px 12px;
 }
+.onProfileSelectBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--steel-blue);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.onProfileSelectBtn:hover {
+  color: var(--deep-steel);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.onProfileSelectBtnOn {
+  color: var(--deep-steel);
+}
+.onProfileSelectBtn:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
 .onProfileFilterBtn {
   display: inline-flex;
   align-items: center;
@@ -2475,6 +2591,22 @@ textarea.input {
 }
 .onProfilePreviewLink:hover {
   color: var(--deep-steel);
+}
+@media (max-width: 560px) {
+  .onProfileToolbar {
+    gap: 10px 8px;
+  }
+  .onProfileBulk {
+    width: 100%;
+  }
+  .onProfileBulkBtn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: calc(50% - 5px);
+  }
+  .libSelectCluster .onProfileBulk {
+    width: 100%;
+  }
 }
 .dashCardHead {
   display: flex;
