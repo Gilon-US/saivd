@@ -487,7 +487,10 @@ export default function DashboardScreen() {
                       } • ${imageCount} ${imageCount === 1 ? "Image" : "Images"}`}
                 </span>
               </p>
-              <Link href="/artists/upload" className={styles.navUploadBtn}>
+              <Link
+                href="/artists/upload"
+                className={cx(styles.navUploadBtn, styles.libBindBtnDesktop)}
+              >
                 <UploadIcon className="h-4 w-4" aria-hidden="true" />
                 {content.nav.startBinding}
               </Link>
@@ -510,6 +513,15 @@ export default function DashboardScreen() {
             viewMode={effectiveViewMode}
             onViewModeChange={setAndStoreViewMode}
             showViewToggle={false}
+            searchTrailing={
+              <Link
+                href="/artists/upload"
+                className={cx(styles.navUploadBtn, styles.libBindBtnMobile)}
+              >
+                <UploadIcon className="h-4 w-4" aria-hidden="true" />
+                {content.nav.startBinding}
+              </Link>
+            }
           />
 
           <div className={styles.onProfileToolbar} role="group" aria-label="Profile featuring">

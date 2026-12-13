@@ -1187,6 +1187,10 @@ textarea.input {
   /* Same pill as header nav; readable on the light dashboard surface. */
   align-self: flex-end;
 }
+/* Desktop: bind CTA lives under the vault counts. Mobile (≤560px) uses the search row. */
+.libBindBtnMobile {
+  display: none;
+}
 .libCounts {
   display: flex;
   flex-direction: column;
@@ -1209,16 +1213,51 @@ textarea.input {
   font-weight: 500;
   color: var(--ink-muted);
 }
+.libSearchBindRow {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.libSearchTrailing {
+  display: none;
+  flex: 0 0 auto;
+  min-width: 0;
+}
 @media (max-width: 560px) {
   .libHeadSide {
     align-items: stretch;
     width: 100%;
     flex: 1 1 100%;
   }
-  .libHeadSide .navUploadBtn {
-    align-self: stretch;
-    width: 100%;
+  .libBindBtnDesktop {
+    display: none;
+  }
+  .libBindBtnMobile {
+    display: inline-flex;
     height: 40px;
+    width: auto;
+    max-width: 100%;
+    align-self: auto;
+  }
+  .libSearchTrailing {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+  }
+  .libSearchBindRow {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .libSearchBindRow .libSearch {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    width: auto;
+    margin: 0;
   }
   .libCounts {
     align-items: flex-start;
@@ -4551,4 +4590,155 @@ a.dashShareCopyBtn:hover {
 }
 @media (max-width: 520px) {
   .photoStep { flex-direction: column; align-items: flex-start; }
+}
+
+/* ── Edit profile (artists) ──────────────────────────────────────────────── */
+.editProfileStack {
+  gap: 28px;
+  max-width: 720px;
+}
+.editProfileForm {
+  gap: 22px;
+  max-width: 100%;
+}
+.editFieldHint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+.editMediaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 20px;
+}
+.editAvatar {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--white);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.editLogo {
+  border-radius: var(--radius-md);
+}
+.editMediaImg {
+  object-fit: cover;
+}
+.editLogoImg {
+  object-fit: contain;
+  padding: 4px;
+}
+.editMediaFallback {
+  width: 32px;
+  height: 32px;
+  color: var(--mist-400);
+}
+.editMediaBusy {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 46, 63, 0.45);
+}
+.editMediaActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+.editMediaActions .btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.editSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.editQrWrap {
+  /* Soften the shared picker into artists tokens without editing the component. */
+  color: var(--ink-body);
+}
+.editQrWrap :global(legend) {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.editQrWrap :global(p) {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.editQrWrap :global(label) {
+  border-color: var(--line) !important;
+  color: var(--ink-body);
+  background: var(--white);
+  min-height: 44px;
+}
+.editQrWrap :global(label:has(input:checked)) {
+  border-color: var(--steel-blue) !important;
+  box-shadow: inset 0 0 0 1px var(--steel-blue);
+  background: var(--ice-gray);
+}
+.editQrWrap :global(input[type="radio"]) {
+  accent-color: var(--steel-blue);
+}
+.editFormError {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #c45b5b;
+  border-radius: var(--radius-md);
+  background: #fff6f6;
+  color: #8a2f2f;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.editActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  padding-top: 4px;
+}
+.editProfileForm .input:focus {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+  border-color: var(--steel-blue);
+}
+.editProfileForm .input:disabled {
+  opacity: 0.7;
+  background: var(--gray-100);
+  cursor: not-allowed;
+}
+@media (max-width: 560px) {
+  .editProfileStack {
+    gap: 20px;
+  }
+  .editProfileForm {
+    padding: 18px;
+    gap: 18px;
+  }
+  .editActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .editActions .btn {
+    width: 100%;
+  }
+  .libHeadSide .btn {
+    align-self: stretch;
+    width: 100%;
+  }
 }
