@@ -115,15 +115,20 @@ function titleSortKey(title: string): string {
   return title.trim().toLocaleLowerCase();
 }
 
-function StampIcon() {
+function IdCheckMark() {
   return (
-    <svg viewBox="0 0 100 100" width="16" height="16" aria-hidden="true">
-      <circle cx="50" cy="50" r="48" fill="#C9EA6E" />
+    <svg
+      className={styles.idCheck}
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      aria-hidden="true"
+    >
       <path
-        d="M27 52l15 15 32-34"
+        d="M3.2 8.2l3.1 3.1 6.5-6.6"
         fill="none"
-        stroke="#0F2E3F"
-        strokeWidth="13"
+        stroke="currentColor"
+        strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -142,6 +147,7 @@ function IdCheckedPreviewPill() {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
+        <IdCheckMark />
         ID checked
         <span className={styles.idInfo} aria-hidden="true">
           i
@@ -452,10 +458,6 @@ export default function ProfileScreen() {
                   <IdCheckedPreviewPill />
                 </div>
                 {shortBio ? <p className={styles.bio}>{shortBio}</p> : null}
-                <p className={styles.regLine}>
-                  <StampIcon />
-                  <span>{`Everything in ${first}'s library is registered with Saivd.`}</span>
-                </p>
                 <div className={styles.tabs} role="tablist" aria-label="Profile sections">
                   {availableTabs.map((key) => (
                     <button

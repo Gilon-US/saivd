@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { useToast } from "@/hooks/useToast";
@@ -9,6 +10,7 @@ import {
   getPublicWatchUrl,
   type PublicMediaKind,
 } from "@/lib/public-media-urls";
+import { workPageHref } from "./screens/WorkPieceScreen";
 import { cx } from "./ui";
 
 type MediaSharePanelProps = {
@@ -66,6 +68,7 @@ export function MediaSharePanel({
   const [embedOpen, setEmbedOpen] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const watchUrl = getPublicWatchUrl(mediaKind, mediaId);
+  const workUrl = workPageHref(mediaKind, mediaId);
   const embedSample = getPublicEmbedSnippet(mediaKind, mediaId);
   const caption = buildCaption(filename, watchUrl);
 
@@ -124,6 +127,9 @@ export function MediaSharePanel({
           >
             {copiedLink ? "Copied" : "Copy link"}
           </button>
+          <Link className={styles.dashShareCopyBtn} href={workUrl}>
+            Open work page
+          </Link>
           <button
             type="button"
             className={cx(styles.dashShareMoreBtn, shareOpen && styles.dashShareMoreBtnOn)}

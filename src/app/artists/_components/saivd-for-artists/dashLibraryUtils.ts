@@ -6,7 +6,12 @@
 export type DateFilter = "all" | "7d" | "30d" | "year";
 export type SizeBucket = "under10" | "10to100" | "100to1g" | "over1g";
 export type LengthBucket = "under1" | "1to5" | "5to20" | "over20";
-export type SortOption = "newest" | "oldest" | "name_asc" | "name_desc";
+export type SortOption =
+  | "newest"
+  | "oldest"
+  | "name_asc"
+  | "name_desc"
+  | "featured";
 
 export type PanelFilters = {
   fileTypes: string[];
@@ -173,17 +178,27 @@ export function sortLibraryItems<T extends { filename: string }>(
   items: T[],
   sort: SortOption,
   getDate: (item: T) => string | null | undefined,
+  getFeatured?: (item: T) => boolean,
 ): T[] {
+  const dateMs = (item: T): number => {
+    const t = new Date(getDate(item) || 0).getTime();
+    return Number.isFinite(t) ? t : 0;
+  };
   const copy = [...items];
   copy.sort((a, b) => {
+    if (sort === "featured") {
+      const fa = getFeatured?.(a) ? 1 : 0;
+      const fb = getFeatured?.(b) ? 1 : 0;
+      if (fa !== fb) return fb - fa;
+      // Secondary: newest first within featured / non-featured groups.
+      return dateMs(b) - dateMs(a);
+    }
     if (sort === "name_asc" || sort === "name_desc") {
       const cmp = nameSortKey(a.filename).localeCompare(nameSortKey(b.filename));
       return sort === "name_asc" ? cmp : -cmp;
     }
-    const ta = new Date(getDate(a) || 0).getTime();
-    const tb = new Date(getDate(b) || 0).getTime();
-    const aOk = Number.isFinite(ta) ? ta : 0;
-    const bOk = Number.isFinite(tb) ? tb : 0;
+    const aOk = dateMs(a);
+    const bOk = dateMs(b);
     return sort === "newest" ? bOk - aOk : aOk - bOk;
   });
   return copy;
@@ -194,6 +209,7 @@ export type LibraryFilterAccessors<T> = {
   getContentType: (item: T) => string | null | undefined;
   getBytes: (item: T) => number | null | undefined;
   getDurationSeconds?: (item: T) => number | null | undefined;
+  getFeatured?: (item: T) => boolean;
 };
 
 export function filterLibraryItems<T extends { filename: string }>(
@@ -230,7 +246,7 @@ export function filterLibraryItems<T extends { filename: string }>(
     return true;
   });
 
-  return sortLibraryItems(filtered, opts.sort, opts.getDate);
+  return sortLibraryItems(filtered, opts.sort, opts.getDate, opts.getFeatured);
 }
 
 export function libraryFiltersActive(opts: {
