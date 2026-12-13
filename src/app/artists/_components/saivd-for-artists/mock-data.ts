@@ -9,6 +9,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { samplePhotos } from "./sample-photos";
+import type { ContentCategorySlug } from "./contentCategories";
 
 export type Artist = {
   handle: string;
@@ -41,6 +42,10 @@ export type Work = {
   duration: string; // "0:58"
   fileName: string;
   registeredIso: string;
+  /** Pilot: when the mock work was watermarked; used for Discover sort. */
+  watermarkedIso: string;
+  /** Pilot content category (matches CONTENT_CATEGORIES). */
+  category: ContentCategorySlug;
   recordId: string;
   licensing: boolean;
   reshare: boolean; // The artist lets ID-checked members reshare this clip to their page
@@ -88,15 +93,15 @@ export const artists: Artist[] = [
 for (const a of artists) a.photo ??= samplePhotos[a.handle];
 
 export const works: Work[] = [
-  { id: "airport-security-2", artistHandle: "dana-ruiz", title: "Airport security, part 2", description: "The TSA agent who wanted to talk about my snacks.", kind: "video", shape: "vertical", duration: "0:58", fileName: "dana-airport-2.mp4", registeredIso: "2026-12-08T05:41:00Z", recordId: "SVD-7Q4K-2M9X", licensing: true, reshare: true },
-  { id: "landlord-group-chat", artistHandle: "dana-ruiz", title: "My landlord's group chat", description: "He added the whole building. Then he added his mom.", kind: "video", shape: "vertical", duration: "1:12", fileName: "dana-landlord.mp4", registeredIso: "2026-12-03T04:10:00Z", recordId: "SVD-3H8D-5T2A", licensing: true, reshare: true },
-  { id: "crowd-work-dentist", artistHandle: "dana-ruiz", title: "Crowd work: the dentist", description: "Front row, very calm, very much a dentist.", kind: "video", shape: "wide", duration: "0:41", fileName: "dana-dentist.mov", registeredIso: "2026-11-26T03:22:00Z", recordId: "SVD-9B1F-6R7C", licensing: true, reshare: true },
-  { id: "thanksgiving-aunt", artistHandle: "dana-ruiz", title: "Thanksgiving at my aunt's", description: "Seating chart politics.", kind: "video", shape: "vertical", duration: "1:30", fileName: "dana-thanksgiving.mp4", registeredIso: "2026-11-20T02:05:00Z", recordId: "SVD-1N6V-8K3P", licensing: false, reshare: false },
-  { id: "kitchen-heist", artistHandle: "theo-park", title: "Kitchen heist", description: "Ocean's Eleven, but it's the last yogurt.", kind: "video", shape: "vertical", duration: "1:45", fileName: "theo-heist.mp4", registeredIso: "2026-12-06T22:00:00Z", recordId: "SVD-4C2W-7J5E", licensing: true, reshare: true },
-  { id: "eldest-daughter", artistHandle: "priya-nair", title: "Eldest daughter, chapter 4", description: "The family printer is my responsibility now.", kind: "video", shape: "vertical", duration: "1:05", fileName: "priya-eldest-4.mp4", registeredIso: "2026-12-05T03:30:00Z", recordId: "SVD-8F5L-2D9Q", licensing: true, reshare: true },
-  { id: "tuesday-scene", artistHandle: "marcus-bell", title: "The world's slowest bank robbery", description: "Suggestion from the audience: 'bank, but polite'.", kind: "video", shape: "wide", duration: "0:59", fileName: "marcus-bank.mov", registeredIso: "2026-12-04T05:00:00Z", recordId: "SVD-6P3T-1G8H", licensing: true, reshare: true },
-  { id: "wedding-dj", artistHandle: "lena-okafor", title: "The wedding DJ who has notes", description: "He's been doing this 30 years. He has notes.", kind: "video", shape: "vertical", duration: "0:52", fileName: "lena-dj.mp4", registeredIso: "2026-12-02T20:15:00Z", recordId: "SVD-2R7N-4X6B", licensing: true, reshare: true },
-  { id: "parking-ticket-song", artistHandle: "sam-whitfield", title: "Parking ticket ballad", description: "A love song to the meter on Alder Street.", kind: "video", shape: "wide", duration: "2:10", fileName: "sam-ballad.mp4", registeredIso: "2026-12-07T01:40:00Z", recordId: "SVD-5M9J-3W1Z", licensing: true, reshare: true },
+  { id: "airport-security-2", artistHandle: "dana-ruiz", title: "Airport security, part 2", description: "The TSA agent who wanted to talk about my snacks.", kind: "video", shape: "vertical", duration: "0:58", fileName: "dana-airport-2.mp4", registeredIso: "2026-12-08T05:41:00Z", watermarkedIso: "2026-12-08T06:05:00Z", category: "comedy", recordId: "SVD-7Q4K-2M9X", licensing: true, reshare: true },
+  { id: "landlord-group-chat", artistHandle: "dana-ruiz", title: "My landlord's group chat", description: "He added the whole building. Then he added his mom.", kind: "video", shape: "vertical", duration: "1:12", fileName: "dana-landlord.mp4", registeredIso: "2026-12-03T04:10:00Z", watermarkedIso: "2026-12-03T04:40:00Z", category: "comedy", recordId: "SVD-3H8D-5T2A", licensing: true, reshare: true },
+  { id: "crowd-work-dentist", artistHandle: "dana-ruiz", title: "Crowd work: the dentist", description: "Front row, very calm, very much a dentist.", kind: "video", shape: "wide", duration: "0:41", fileName: "dana-dentist.mov", registeredIso: "2026-11-26T03:22:00Z", watermarkedIso: "2026-11-26T03:55:00Z", category: "comedy", recordId: "SVD-9B1F-6R7C", licensing: true, reshare: true },
+  { id: "thanksgiving-aunt", artistHandle: "dana-ruiz", title: "Thanksgiving at my aunt's", description: "Seating chart politics.", kind: "video", shape: "vertical", duration: "1:30", fileName: "dana-thanksgiving.mp4", registeredIso: "2026-11-20T02:05:00Z", watermarkedIso: "2026-11-20T02:30:00Z", category: "celebrity-and-entertainment", recordId: "SVD-1N6V-8K3P", licensing: false, reshare: false },
+  { id: "kitchen-heist", artistHandle: "theo-park", title: "Kitchen heist", description: "Ocean's Eleven, but it's the last yogurt.", kind: "video", shape: "vertical", duration: "1:45", fileName: "theo-heist.mp4", registeredIso: "2026-12-06T22:00:00Z", watermarkedIso: "2026-12-07T09:15:00Z", category: "film", recordId: "SVD-4C2W-7J5E", licensing: true, reshare: true },
+  { id: "eldest-daughter", artistHandle: "priya-nair", title: "Eldest daughter, chapter 4", description: "The family printer is my responsibility now.", kind: "video", shape: "vertical", duration: "1:05", fileName: "priya-eldest-4.mp4", registeredIso: "2026-12-05T03:30:00Z", watermarkedIso: "2026-12-05T04:10:00Z", category: "comedy", recordId: "SVD-8F5L-2D9Q", licensing: true, reshare: true },
+  { id: "tuesday-scene", artistHandle: "marcus-bell", title: "The world's slowest bank robbery", description: "Suggestion from the audience: 'bank, but polite'.", kind: "video", shape: "wide", duration: "0:59", fileName: "marcus-bank.mov", registeredIso: "2026-12-04T05:00:00Z", watermarkedIso: "2026-12-04T05:25:00Z", category: "film", recordId: "SVD-6P3T-1G8H", licensing: true, reshare: true },
+  { id: "wedding-dj", artistHandle: "lena-okafor", title: "The wedding DJ who has notes", description: "He's been doing this 30 years. He has notes.", kind: "video", shape: "vertical", duration: "0:52", fileName: "lena-dj.mp4", registeredIso: "2026-12-02T20:15:00Z", watermarkedIso: "2026-12-02T21:00:00Z", category: "music", recordId: "SVD-2R7N-4X6B", licensing: true, reshare: true },
+  { id: "parking-ticket-song", artistHandle: "sam-whitfield", title: "Parking ticket ballad", description: "A love song to the meter on Alder Street.", kind: "video", shape: "wide", duration: "2:10", fileName: "sam-ballad.mp4", registeredIso: "2026-12-07T01:40:00Z", watermarkedIso: "2026-12-08T18:20:00Z", category: "music", recordId: "SVD-5M9J-3W1Z", licensing: true, reshare: true },
 ];
 
 // The person signed in on the dashboard and upload pages (sample).

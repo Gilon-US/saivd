@@ -39,6 +39,12 @@ import {
   inspectOriginalProvenance,
   requestDeviceLocation,
 } from "../inspectOriginalProvenance";
+import {
+  CONTENT_CATEGORIES,
+  isContentCategorySlug,
+  type ContentCategorySlug,
+} from "../contentCategories";
+import { content } from "../content";
 
 type Step = 1 | 2 | 3;
 type MediaKind = "video" | "image";
@@ -248,6 +254,11 @@ export default function RegisterClipScreen() {
 
   const [title, setTitle] = useState("");
   const [caption, setCaption] = useState("");
+  /**
+   * Content category for Discover. UI-only until persistence is wired
+   * (confirm/PATCH + videos/images.category). Keep as ContentCategorySlug | "".
+   */
+  const [category, setCategory] = useState<ContentCategorySlug | "">("");
   const [licensing, setLicensing] = useState(false);
   const [reshare, setReshare] = useState(true);
   const [rightsStated, setRightsStated] = useState(false);
@@ -472,6 +483,7 @@ export default function RegisterClipScreen() {
     setPickError(null);
     setTitle("");
     setCaption("");
+    setCategory("");
     setLicensing(false);
     setReshare(true);
     setRightsStated(false);
@@ -880,7 +892,7 @@ export default function RegisterClipScreen() {
                   />
                   <div className={styles.tintCard}>
                     <label className={styles.field} htmlFor="bind-title">
-                      <span className={styles.fieldLabel}>Title</span>
+                      <span className={styles.fieldLabel}>{content.register.fieldTitle}</span>
                       <span className={styles.fieldHint}>
                         Shown on your dashboard, work page, and profile. Leave blank to use the
                         file name.
@@ -906,6 +918,30 @@ export default function RegisterClipScreen() {
                         onChange={(e) => setCaption(e.target.value)}
                         maxLength={2000}
                       />
+                    </label>
+                    <label className={styles.field} htmlFor="bind-category">
+                      <span className={styles.fieldLabel}>{content.register.fieldCategory}</span>
+                      <span className={styles.fieldHint}>
+                        {content.register.fieldCategoryHint}
+                      </span>
+                      <select
+                        id="bind-category"
+                        className={styles.select}
+                        value={category}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setCategory(isContentCategorySlug(next) ? next : "");
+                        }}
+                      >
+                        <option value="">
+                          {content.register.fieldCategoryPlaceholder}
+                        </option>
+                        {CONTENT_CATEGORIES.map((cat) => (
+                          <option key={cat.slug} value={cat.slug}>
+                            {cat.label}
+                          </option>
+                        ))}
+                      </select>
                     </label>
 
                     <div className={styles.field}>

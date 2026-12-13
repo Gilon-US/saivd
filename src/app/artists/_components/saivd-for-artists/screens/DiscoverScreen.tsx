@@ -6,36 +6,64 @@
 import { useState } from "react";
 import styles from "../pilot.module.css";
 import { content, fill } from "../content";
+import {
+  CONTENT_CATEGORIES,
+  isContentCategorySlug,
+  type ContentCategorySlug,
+} from "../contentCategories";
 import { routes } from "../helpers";
 import { artists, works, getArtist, getWorksBy, getSubscriptions } from "../mock-data";
 import { Shell, Eyebrow, Avatar, BadgeDisc, WorkCard, cx } from "../ui";
 import { SaivdSearchIcon } from "../Logo";
 
+type CategoryFilter = "all" | ContentCategorySlug;
+type DiscoverSort = "watermarked" | "registered";
+
 export default function DiscoverScreen() {
   const c = content.discover;
-  const [filter, setFilter] = useState<string>("all");
+  const [filter, setFilter] = useState<CategoryFilter>("all");
+  const [sort, setSort] = useState<DiscoverSort>("watermarked");
   const [query, setQuery] = useState("");
 
-  const disciplines = Array.from(new Set(artists.map((a) => a.discipline)));
   const subs = getSubscriptions();
-  const subClips = [...works]
-    .filter((w) => subs.includes(w.artistHandle))
-    .sort((a, b) => b.registeredIso.localeCompare(a.registeredIso))
-    .slice(0, 4);
   const q = query.trim().toLowerCase();
-  const shown = artists.filter(
-    (a) => (filter === "all" || a.discipline === filter) && (!q || a.name.toLowerCase().includes(q))
-  );
+
+  const matchesCategory = (category: ContentCategorySlug) =>
+    filter === "all" || category === filter;
+
+  const sortKey = (w: (typeof works)[number]) =>
+    sort === "watermarked" ? w.watermarkedIso : w.registeredIso;
+
   const clips = [...works]
-    .sort((a, b) => b.registeredIso.localeCompare(a.registeredIso))
     .filter((w) => {
+      if (!matchesCategory(w.category)) return false;
       const a = getArtist(w.artistHandle);
-      if (!a || (filter !== "all" && a.discipline !== filter)) return false;
+      if (!a) return false;
       return !q || w.title.toLowerCase().includes(q) || a.name.toLowerCase().includes(q);
-    });
+    })
+    .sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
+
+  const subClips = [...works]
+    .filter((w) => subs.includes(w.artistHandle) && matchesCategory(w.category))
+    .sort((a, b) => sortKey(b).localeCompare(sortKey(a)))
+    .slice(0, 4);
+
+  const shown = artists.filter((a) => {
+    if (q && !a.name.toLowerCase().includes(q)) return false;
+    if (filter === "all") return true;
+    return getWorksBy(a.handle).some((w) => w.category === filter);
+  });
+
+  const setFilterFromChip = (value: string) => {
+    if (value === "all") {
+      setFilter("all");
+      return;
+    }
+    if (isContentCategorySlug(value)) setFilter(value);
+  };
 
   return (
-    <Shell active="discover">
+    <Shell active="discover" showMockBanner={false}>
       <section className={styles.dark}>
         <div className={styles.container}>
           <div className={cx(styles.hubHero, styles.hubHeroRow)}>
@@ -60,29 +88,61 @@ export default function DiscoverScreen() {
       <section className={cx(styles.section, styles.sectionAlt)}>
         <div className={cx(styles.container, styles.stack)} style={{ gap: 28 }}>
           <div className={styles.filters}>
-            <div className={styles.chips} role="group" aria-label="Filter by style">
-              {["all", ...disciplines].map((d) => (
-                <button key={d} type="button" className={cx(styles.chip, filter === d && styles.chipOn)} aria-pressed={filter === d} onClick={() => setFilter(d)}>
-                  {d === "all" ? c.all : d}
+            <div className={styles.chips} role="group" aria-label={c.filterByCategory}>
+              <button
+                type="button"
+                className={cx(styles.chip, filter === "all" && styles.chipOn)}
+                aria-pressed={filter === "all"}
+                onClick={() => setFilter("all")}
+              >
+                {c.all}
+              </button>
+              {CONTENT_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.slug}
+                  type="button"
+                  className={cx(styles.chip, filter === cat.slug && styles.chipOn)}
+                  aria-pressed={filter === cat.slug}
+                  onClick={() => setFilterFromChip(cat.slug)}
+                >
+                  {cat.label}
                 </button>
               ))}
             </div>
-            <label className={styles.search}>
-              <SaivdSearchIcon className={styles.libSearchIcon} size={22} />
-              <span className={styles.visuallyHidden}>{c.search}</span>
-              <input
-                className={styles.searchInput}
-                type="search"
-                placeholder={c.search}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
+            <div className={styles.filterTools}>
+              <label className={styles.discoverSort}>
+                <span className={styles.visuallyHidden}>{c.sortLabel}</span>
+                <select
+                  className={styles.discoverSortSelect}
+                  value={sort}
+                  onChange={(e) =>
+                    setSort(e.target.value === "registered" ? "registered" : "watermarked")
+                  }
+                  aria-label={c.sortLabel}
+                >
+                  <option value="watermarked">{c.sortWatermarked}</option>
+                  <option value="registered">{c.sortRegistered}</option>
+                </select>
+              </label>
+              <label className={styles.search}>
+                <SaivdSearchIcon className={styles.libSearchIcon} size={22} />
+                <span className={styles.visuallyHidden}>{c.search}</span>
+                <input
+                  className={styles.searchInput}
+                  type="search"
+                  placeholder={c.search}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+            </div>
           </div>
 
           {subClips.length > 0 && (
             <>
-              <h2 className={styles.h2} style={{ margin: 0 }}>{c.subsTitle}</h2>
+              <h2 className={styles.h2} style={{ margin: 0 }}>
+                {c.subsTitle}
+              </h2>
               <div className={styles.grid}>
                 {subClips.map((w) => (
                   <WorkCard key={w.id} work={w} showArtist />
@@ -90,7 +150,9 @@ export default function DiscoverScreen() {
               </div>
             </>
           )}
-          <h2 className={styles.h2} style={{ margin: subClips.length > 0 ? "24px 0 0" : 0 }}>{c.latestTitle}</h2>
+          <h2 className={styles.h2} style={{ margin: subClips.length > 0 ? "24px 0 0" : 0 }}>
+            {c.latestTitle}
+          </h2>
           {clips.length === 0 ? (
             <p className={styles.p}>{c.noClips}</p>
           ) : (
@@ -101,19 +163,26 @@ export default function DiscoverScreen() {
             </div>
           )}
 
-          <h2 className={styles.h2} style={{ margin: "24px 0 0" }}>{c.artistsTitle}</h2>
+          <h2 className={styles.h2} style={{ margin: "24px 0 0" }}>
+            {c.artistsTitle}
+          </h2>
           {shown.length === 0 ? (
             <p className={styles.p}>{c.empty}</p>
           ) : (
             <div className={styles.artistGrid}>
               {shown.map((a) => {
-                const works = getWorksBy(a.handle);
-                const cells = [0, 1, 2].map((i) => works[i]);
+                const artistWorks = getWorksBy(a.handle).filter(
+                  (w) => filter === "all" || w.category === filter,
+                );
+                const cells = [0, 1, 2].map((i) => artistWorks[i]);
                 return (
                   <a key={a.handle} href={routes.artist(a.handle)} className={styles.artistCard}>
                     <div className={styles.strip} aria-hidden="true">
                       {cells.map((w, i) => (
-                        <span key={i} className={cx(styles.stripCell, w ? styles.stripes : styles.stripEmpty)}>
+                        <span
+                          key={i}
+                          className={cx(styles.stripCell, w ? styles.stripes : styles.stripEmpty)}
+                        >
                           {w && <span className={styles.thumbDur}>{w.duration}</span>}
                         </span>
                       ))}
@@ -123,11 +192,19 @@ export default function DiscoverScreen() {
                         <Avatar artist={a} />
                         <div style={{ minWidth: 0 }}>
                           <h2 className={styles.artistCardName}>{a.name}</h2>
-                          <p className={cx(styles.small, styles.muted)} style={{ margin: 0 }}>{a.discipline} · {a.city}</p>
+                          <p className={cx(styles.small, styles.muted)} style={{ margin: 0 }}>
+                            {a.discipline} · {a.city}
+                          </p>
                         </div>
                       </div>
-                      {works[0] && <p className={cx(styles.p, styles.small)}>{fill(c.latest, { title: works[0].title })}</p>}
-                      <p className={styles.previewNote} style={{ color: "var(--steel-blue)" }}>{fill(c.clips, { count: works.length })}</p>
+                      {artistWorks[0] && (
+                        <p className={cx(styles.p, styles.small)}>
+                          {fill(c.latest, { title: artistWorks[0].title })}
+                        </p>
+                      )}
+                      <p className={styles.previewNote} style={{ color: "var(--steel-blue)" }}>
+                        {fill(c.clips, { count: artistWorks.length })}
+                      </p>
                     </div>
                   </a>
                 );
@@ -147,11 +224,23 @@ export default function DiscoverScreen() {
               <h2 className={styles.h2} style={{ margin: 0 }}>
                 {c.joinTitle} <span className={styles.hl}>{c.joinHighlight}</span>
               </h2>
-              <p className={styles.p} style={{ margin: 0 }}>{c.joinBody}</p>
+              <p className={styles.p} style={{ margin: 0 }}>
+                {c.joinBody}
+              </p>
             </div>
-            <a href={routes.register} className={cx(styles.btn, styles.btnGhost, styles.btnLg)}>{c.joinCta}</a>
+            <a href={routes.register} className={cx(styles.btn, styles.btnGhost, styles.btnLg)}>
+              {c.joinCta}
+            </a>
           </div>
-          <div className={styles.stack} style={{ gap: 10, maxWidth: 760, borderTop: "1px solid var(--gray-300)", paddingTop: 24 }}>
+          <div
+            className={styles.stack}
+            style={{
+              gap: 10,
+              maxWidth: 760,
+              borderTop: "1px solid var(--gray-300)",
+              paddingTop: 24,
+            }}
+          >
             <Eyebrow>{c.reachEyebrow}</Eyebrow>
             <h3 className={styles.h3} style={{ margin: 0 }}>
               {c.reachTitle} <span className={styles.hl}>{c.reachHighlight}</span>

@@ -3411,21 +3411,59 @@ a.dashShareCopyBtn:hover {
   border-color: var(--deep-steel);
   color: var(--white);
 }
+.filterTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.discoverSort {
+  display: block;
+  flex: 1 1 200px;
+  min-width: 180px;
+  max-width: 320px;
+}
+.discoverSortSelect {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 36px 8px 12px;
+  border: 1px solid var(--steel-500);
+  border-radius: var(--radius-md);
+  background-color: var(--white);
+  color: var(--deep-steel);
+  font: inherit;
+  font-size: 16px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--steel-600) 50%),
+    linear-gradient(135deg, var(--steel-600) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) calc(50% - 3px),
+    calc(100% - 12px) calc(50% - 3px);
+  background-size:
+    6px 6px,
+    6px 6px;
+  background-repeat: no-repeat;
+}
+.discoverSortSelect:focus {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+  border-color: var(--steel-blue);
+}
 .search {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 1 280px;
+  flex: 1 1 200px;
   min-width: 180px;
   max-width: 320px;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
 }
 .searchInput {
   width: 100%;
-  min-height: 36px;
-  height: 36px;
+  min-height: 44px;
+  height: 44px;
   padding: 6px 36px 6px 38px;
   border: 1px solid var(--steel-500);
   border-radius: var(--radius-md);
@@ -3442,19 +3480,27 @@ a.dashShareCopyBtn:hover {
   display: none;
   -webkit-appearance: none;
 }
-/* Desktop Discover: chips left, search right on one row (mobile stays stacked/centered). */
+/* Desktop Discover: chips left, tools right on one row (mobile stays stacked/centered). */
 @media (min-width: 721px) {
   .filters {
     justify-content: space-between;
     flex-direction: row;
+    align-items: flex-start;
   }
   .chips {
     justify-content: flex-start;
     width: auto;
+    flex: 1 1 auto;
+    max-width: calc(100% - 360px);
   }
+  .filterTools {
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+  }
+  .discoverSort,
   .search {
-    margin-left: 0;
-    margin-right: 0;
+    flex: 0 1 220px;
     width: auto;
   }
 }
