@@ -190,6 +190,8 @@ export default function RegisterClipScreen() {
   const [dragOver, setDragOver] = useState(false);
   const [pickError, setPickError] = useState<string | null>(null);
 
+  const [title, setTitle] = useState("");
+  const [caption, setCaption] = useState("");
   const [licensing, setLicensing] = useState(false);
   const [reshare, setReshare] = useState(true);
   const [rightsStated, setRightsStated] = useState(false);
@@ -305,6 +307,8 @@ export default function RegisterClipScreen() {
     setFiles([]);
     setMediaKind(null);
     setPickError(null);
+    setTitle("");
+    setCaption("");
     setLicensing(false);
     setReshare(true);
     setRightsStated(false);
@@ -333,6 +337,8 @@ export default function RegisterClipScreen() {
           batchId,
           existingVideos: videos,
           silentToasts: true,
+          title,
+          caption,
         });
         if (result.succeeded.length === 0) {
           const failMsg =
@@ -372,6 +378,8 @@ export default function RegisterClipScreen() {
         concurrency: 2,
         batchId,
         silentToasts: true,
+        title,
+        caption,
       });
       if (result.succeeded.length === 0) {
         const failMsg =
@@ -646,6 +654,34 @@ export default function RegisterClipScreen() {
               {step === 2 ? (
                 <>
                   <div className={styles.tintCard}>
+                    <label className={styles.field} htmlFor="bind-title">
+                      <span className={styles.fieldLabel}>Title</span>
+                      <span className={styles.fieldHint}>
+                        Shown on your dashboard, work page, and profile. Leave blank to use the
+                        file name.
+                      </span>
+                      <input
+                        id="bind-title"
+                        className={styles.input}
+                        type="text"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        autoComplete="off"
+                        maxLength={200}
+                      />
+                    </label>
+                    <label className={styles.field} htmlFor="bind-caption">
+                      <span className={styles.fieldLabel}>Caption</span>
+                      <span className={styles.fieldHint}>Optional. Shown on the work page.</span>
+                      <textarea
+                        id="bind-caption"
+                        className={styles.input}
+                        rows={3}
+                        value={caption}
+                        onChange={(e) => setCaption(e.target.value)}
+                        maxLength={2000}
+                      />
+                    </label>
                     <label className={styles.checkRow}>
                       <input
                         type="checkbox"
@@ -675,7 +711,10 @@ export default function RegisterClipScreen() {
                         </span>
                       </span>
                     </label>
-                    <p className={styles.previewNote}>Preview: these settings aren&apos;t saved yet.</p>
+                    <p className={styles.previewNote}>
+                      Preview: licensing and reshare aren&apos;t saved yet. Title and caption are
+                      saved when you bind.
+                    </p>
                   </div>
                   <div className={styles.actions}>
                     <button
@@ -700,9 +739,11 @@ export default function RegisterClipScreen() {
                 <>
                   <h2 className={styles.h2}>Check it, then bind</h2>
                   <ul className={styles.records}>
-                    {(
+                    {                      (
                       [
                         ["File", primaryFile?.name ?? "—"],
+                        ["Title", title.trim() || "—"],
+                        ["Caption", caption.trim() || "—"],
                         ["Size", sizeLabel],
                         ["Type", typeLabel],
                         ["License requests", licensing ? "On" : "Off"],

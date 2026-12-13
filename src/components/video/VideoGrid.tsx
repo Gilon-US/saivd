@@ -18,6 +18,10 @@ import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail"
 export type Video = {
   id: string;
   filename: string;
+  /** Optional display title from bind details; UI falls back to filename. */
+  title?: string | null;
+  /** Optional caption from bind details. */
+  caption?: string | null;
   original_url: string;
   original_thumbnail_url: string;
   preview_thumbnail_data: string | null;

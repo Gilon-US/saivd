@@ -13,12 +13,20 @@ import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
  * - filename: The original name of the file
  * - filesize: The size of the file in bytes
  * - contentType: The MIME type of the file
+ * - title: Optional display title (trimmed; empty → null)
+ * - caption: Optional caption (trimmed; empty → null)
  *
  * Response:
  * - success: Boolean indicating if the request was successful
  * - data: Object containing video information
  * - error: Object containing error details if request failed
  */
+function optionalText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export async function POST(request: NextRequest) {
   try {
     // Get authenticated user
@@ -37,8 +45,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse request body
-    const {key, filename, filesize, contentType, previewThumbnailData, sourceDisplayAspect} =
-      await request.json();
+    const {
+      key,
+      filename,
+      filesize,
+      contentType,
+      previewThumbnailData,
+      sourceDisplayAspect,
+      title,
+      caption,
+    } = await request.json();
 
     // Validate input
     if (!key || !filename || !filesize || !contentType) {
@@ -47,6 +63,9 @@ export async function POST(request: NextRequest) {
         {status: 400}
       );
     }
+
+    const titleValue = optionalText(title);
+    const captionValue = optionalText(caption);
 
     // Verify the file exists in Wasabi
     try {
@@ -72,22 +91,28 @@ export async function POST(request: NextRequest) {
         ? sourceDisplayAspect
         : null;
 
+    // Only include title/caption keys when non-empty so inserts succeed before
+    // 20261213000000_media_title_caption.sql is applied.
+    const videoRow: Record<string, unknown> = {
+      user_id: userData.user.id, // We know user is authenticated here
+      filename,
+      filesize,
+      content_type: contentType,
+      original_url: key,
+      original_thumbnail_url: thumbnailUrl,
+      preview_thumbnail_data: previewThumbnailData,
+      source_display_aspect: parsedDisplayAspect,
+      status: "uploaded", // Explicitly set status
+      normalization_status: "pending",
+      upload_date: new Date().toISOString(),
+    };
+    if (titleValue !== null) videoRow.title = titleValue;
+    if (captionValue !== null) videoRow.caption = captionValue;
+
     // Store video metadata in Supabase (normalization_status pending until normalize callback runs)
     const {data: video, error} = await supabase
       .from("videos")
-      .insert({
-        user_id: userData.user.id, // We know user is authenticated here
-        filename,
-        filesize,
-        content_type: contentType,
-        original_url: key,
-        original_thumbnail_url: thumbnailUrl,
-        preview_thumbnail_data: previewThumbnailData,
-        source_display_aspect: parsedDisplayAspect,
-        status: "uploaded", // Explicitly set status
-        normalization_status: "pending",
-        upload_date: new Date().toISOString(),
-      })
+      .insert(videoRow)
       .select()
       .single();
 

@@ -24,6 +24,7 @@ import {
   videoDashStatus,
 } from "../dashMediaStatus";
 import { hasWatermarkedCopy } from "../dashLibraryUtils";
+import { mediaDisplayTitle } from "../mediaDisplayTitle";
 import SaivdStamp from "../../SaivdStamp";
 import { Shell, cx } from "../ui";
 
@@ -139,6 +140,12 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
   const found = kind === "video" ? Boolean(video) : Boolean(image);
 
   const filename = video?.filename ?? image?.filename ?? "";
+  const displayTitle = video
+    ? mediaDisplayTitle(video)
+    : image
+      ? mediaDisplayTitle(image)
+      : "";
+  const caption = (video?.caption ?? image?.caption)?.trim() || "";
   const createdRaw = video?.upload_date ?? image?.created_at ?? null;
   const createdAt = createdRaw ? new Date(createdRaw) : null;
   const registeredLine = createdAt ? formatRegisteredLine(createdAt) : null;
@@ -309,6 +316,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                         [
                           ["Registered by", artistName],
                           ["Registered on", registeredLine ?? "—"],
+                          ["Title", displayTitle || "—"],
                           ["File", filename || "—"],
                           ["Type", kind === "video" ? "Video" : "Image"],
                           ["Status", statusLabel],
@@ -336,14 +344,14 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                         styles.stageStripes,
                     )}
                   >
-                    {filename ? <span className={styles.playerFile}>{filename}</span> : null}
+                    {displayTitle ? <span className={styles.playerFile}>{displayTitle}</span> : null}
                     {loading ? (
                       <div className={styles.stagePlaceholder}>Loading…</div>
                     ) : !ready ? (
                       <div className={styles.stagePlaceholder}>{statusLabel}</div>
                     ) : kind === "image" && imageSrc ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={imageSrc} alt={filename} className={styles.stageMedia} />
+                      <img src={imageSrc} alt={displayTitle || filename} className={styles.stageMedia} />
                     ) : kind === "video" ? (
                       <>
                         {videoThumb ? (
@@ -357,7 +365,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                           className={styles.playHit}
                           onClick={playVideo}
                           disabled={videoActions.isOpeningVideo === id}
-                          aria-label={`Play ${filename}`}
+                          aria-label={`Play ${displayTitle || filename}`}
                         >
                           <span className={styles.playDisc}>
                             <PlayIcon />
@@ -370,7 +378,8 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                   </div>
 
                   <div className={styles.fileMeta}>
-                    <p className={styles.fileName}>{loading ? "…" : filename || "—"}</p>
+                    <p className={styles.fileName}>{loading ? "…" : displayTitle || "—"}</p>
+                    {caption ? <p className={styles.fileCaption}>{caption}</p> : null}
                     <p className={styles.fileKind}>
                       {kind === "video" ? "Video" : "Image"} · {shortName} / Saivd
                       {ready ? " · Watermarked copy" : statusLabel ? ` · ${statusLabel}` : ""}

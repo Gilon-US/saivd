@@ -242,6 +242,43 @@
   background: #e1e6ea;
   border-radius: 8px;
 }
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--deep-steel);
+}
+.fieldHint {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--slate-600);
+  font-weight: 400;
+}
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--steel-500);
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--deep-steel);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.input:focus {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+  border-color: var(--steel-blue);
+}
+textarea.input {
+  min-height: 96px;
+  resize: vertical;
+}
 .checkRow {
   display: flex;
   align-items: flex-start;

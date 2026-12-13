@@ -44,6 +44,7 @@ import { OnProfileSwitch } from "./OnProfileSwitch";
 import { DashStatusChip } from "./DashStatusChip";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
 import { workPageHref, type WorkKind } from "./screens/WorkPieceScreen";
+import { mediaDisplayTitle } from "./mediaDisplayTitle";
 
 function OriginalPreviewLightbox({
   open,
@@ -228,14 +229,14 @@ function useNaturalSize(recordW: number | null | undefined, recordH: number | nu
 }
 
 function CardHead({
-  filename,
+  displayTitle,
   detailLine,
   deleteControl,
   collapseControl,
   onProfileControl,
   selectControl,
 }: {
-  filename: string;
+  displayTitle: string;
   detailLine: string;
   deleteControl: ReactNode;
   collapseControl?: ReactNode;
@@ -247,8 +248,8 @@ function CardHead({
       <div className={styles.dashCardHeadLead}>
         {selectControl}
         <div className={styles.dashCardHeadText}>
-          <h3 className={styles.dashCardTitle} title={filename}>
-            {filename}
+          <h3 className={styles.dashCardTitle} title={displayTitle}>
+            {displayTitle}
           </h3>
           {detailLine ? <p className={styles.dashFileDetails}>{detailLine}</p> : null}
           {onProfileControl}
@@ -357,13 +358,13 @@ export function DashboardVideoCard({
       )}
     >
       <CardHead
-        filename={video.filename}
+        displayTitle={mediaDisplayTitle(video)}
         detailLine={detailLine}
         collapseControl={collapseControl}
         selectControl={
           selectMode ? (
             <label className={styles.dashSelectCheck}>
-              <span className={styles.visuallyHidden}>Select {video.filename}</span>
+              <span className={styles.visuallyHidden}>Select {mediaDisplayTitle(video)}</span>
               <input
                 type="checkbox"
                 checked={selected}
@@ -612,13 +613,13 @@ export function DashboardImageCard({
       )}
     >
       <CardHead
-        filename={image.filename}
+        displayTitle={mediaDisplayTitle(image)}
         detailLine={detailLine}
         collapseControl={collapseControl}
         selectControl={
           selectMode ? (
             <label className={styles.dashSelectCheck}>
-              <span className={styles.visuallyHidden}>Select {image.filename}</span>
+              <span className={styles.visuallyHidden}>Select {mediaDisplayTitle(image)}</span>
               <input
                 type="checkbox"
                 checked={selected}

@@ -18,7 +18,15 @@ import {watermarkImageSync} from "@/lib/watermark-image";
  * The route always returns 200 if the upload itself succeeded, with the
  * final row state in the response body. Watermark failure does not roll
  * back the upload (the original is still recoverable).
+ *
+ * Optional body fields: title, caption (trimmed strings; empty → null).
  */
+function optionalText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -31,7 +39,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const {key, filename, filesize, contentType} = await request.json();
+    const {key, filename, filesize, contentType, title, caption} = await request.json();
 
     if (!key || !filename || !filesize || !contentType) {
       return NextResponse.json(
@@ -39,6 +47,9 @@ export async function POST(request: NextRequest) {
         {status: 400}
       );
     }
+
+    const titleValue = optionalText(title);
+    const captionValue = optionalText(caption);
 
     // Step 1: verify the file is in Wasabi.
     try {
@@ -51,19 +62,25 @@ export async function POST(request: NextRequest) {
     }
 
     // Step 2: insert row with status='uploaded'.
+    // Only include title/caption keys when non-empty so inserts succeed before
+    // 20261213000000_media_title_caption.sql is applied.
+    const imageRow: Record<string, unknown> = {
+      user_id: user.id,
+      filename,
+      file_size: filesize,
+      content_type: contentType,
+      original_url: key,
+      status: "uploaded",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    if (titleValue !== null) imageRow.title = titleValue;
+    if (captionValue !== null) imageRow.caption = captionValue;
+
     const serviceClient = createServiceRoleClient();
     const {data: image, error: insertError} = await serviceClient
       .from("images")
-      .insert({
-        user_id: user.id,
-        filename,
-        file_size: filesize,
-        content_type: contentType,
-        original_url: key,
-        status: "uploaded",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
+      .insert(imageRow)
       .select()
       .single();
 

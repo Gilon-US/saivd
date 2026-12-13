@@ -4,6 +4,10 @@ export type ImageRecord = {
   id: string;
   user_id: string;
   filename: string;
+  /** Optional display title from bind details; UI falls back to filename. */
+  title?: string | null;
+  /** Optional caption from bind details. */
+  caption?: string | null;
   original_url: string | null;
   // Phase 2 watermark fields. Null until /api/images/confirm completes the
   // sync watermark step (~1-3s after upload). Migration:
