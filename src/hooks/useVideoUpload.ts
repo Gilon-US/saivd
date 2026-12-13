@@ -3,6 +3,10 @@ import {v4 as uuidv4} from "uuid";
 import {useToast} from "@/hooks/useToast";
 import {generateVideoThumbnail} from "@/utils/videoThumbnail";
 import {probeDisplayAspectFromFile} from "@/lib/video-display-aspect";
+import {
+  provenanceConfirmPayload,
+  type MediaProvenanceConfirmInput,
+} from "@/lib/media-provenance";
 
 /**
  * Upload phase tracking
@@ -65,6 +69,8 @@ export type VideoUploadOptions = {
   title?: string | null;
   /** Optional caption saved on confirm. */
   caption?: string | null;
+  /** Optional C2PA / location from bind-time client inspection. */
+  provenance?: MediaProvenanceConfirmInput | null;
 };
 
 export type VideoBatchUploadOptions = {
@@ -77,6 +83,7 @@ export type VideoBatchUploadOptions = {
   /** Applied to every file in the batch on confirm. */
   title?: string | null;
   caption?: string | null;
+  provenance?: MediaProvenanceConfirmInput | null;
 };
 
 const DEFAULT_BATCH_CONCURRENCY = 1;
@@ -148,6 +155,7 @@ export function useVideoUpload() {
     const batchId = options?.batchId;
     const title = options?.title ?? null;
     const caption = options?.caption ?? null;
+    const provenance = options?.provenance ?? null;
 
     setUploads((prev) => ({
       ...prev,
@@ -320,6 +328,7 @@ export function useVideoUpload() {
           sourceDisplayAspect,
           ...(typeof title === "string" && title.trim() ? {title: title.trim()} : {}),
           ...(typeof caption === "string" && caption.trim() ? {caption: caption.trim()} : {}),
+          ...provenanceConfirmPayload(provenance),
         }),
         credentials: "include",
         signal: abortController.signal,
@@ -503,6 +512,7 @@ export function useVideoUpload() {
           batchId,
           title: options?.title,
           caption: options?.caption,
+          provenance: options?.provenance,
         });
         succeeded.push(result);
       } catch (error: unknown) {

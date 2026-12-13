@@ -8,6 +8,13 @@ export type ImageRecord = {
   title?: string | null;
   /** Optional caption from bind details. */
   caption?: string | null;
+  location_lat?: number | null;
+  location_lng?: number | null;
+  location_label?: string | null;
+  location_visibility?: string | null;
+  location_source?: string | null;
+  c2pa_status?: string | null;
+  c2pa_issuer?: string | null;
   original_url: string | null;
   // Phase 2 watermark fields. Null until /api/images/confirm completes the
   // sync watermark step (~1-3s after upload). Migration:

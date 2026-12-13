@@ -27,6 +27,13 @@ import { hasWatermarkedCopy } from "../dashLibraryUtils";
 import { mediaDisplayTitle } from "../mediaDisplayTitle";
 import SaivdStamp from "../../SaivdStamp";
 import { Shell, cx } from "../ui";
+import {
+  c2paStatusLabel,
+  formatOwnerLocationLine,
+  type C2paStatus,
+  type LocationVisibility,
+  type MediaProvenanceFields,
+} from "@/lib/media-provenance";
 
 export type WorkKind = "video" | "image";
 
@@ -146,6 +153,22 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
       ? mediaDisplayTitle(image)
       : "";
   const caption = (video?.caption ?? image?.caption)?.trim() || "";
+  const provenanceFields: MediaProvenanceFields = {
+    location_lat: video?.location_lat ?? image?.location_lat ?? null,
+    location_lng: video?.location_lng ?? image?.location_lng ?? null,
+    location_label: video?.location_label ?? image?.location_label ?? null,
+    location_visibility: (video?.location_visibility ??
+      image?.location_visibility ??
+      null) as LocationVisibility | null,
+    location_source: (video?.location_source ?? image?.location_source ?? null) as
+      | MediaProvenanceFields["location_source"]
+      | null,
+    c2pa_status: (video?.c2pa_status ?? image?.c2pa_status ?? null) as C2paStatus | null,
+    c2pa_issuer: video?.c2pa_issuer ?? image?.c2pa_issuer ?? null,
+  };
+  const locationLine = formatOwnerLocationLine(provenanceFields);
+  const c2paLine = c2paStatusLabel(provenanceFields.c2pa_status ?? "none");
+  const c2paIssuer = provenanceFields.c2pa_issuer?.trim() || null;
   const createdRaw = video?.upload_date ?? image?.created_at ?? null;
   const createdAt = createdRaw ? new Date(createdRaw) : null;
   const registeredLine = createdAt ? formatRegisteredLine(createdAt) : null;
@@ -317,9 +340,15 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                           ["Registered by", artistName],
                           ["Registered on", registeredLine ?? "—"],
                           ["Title", displayTitle || "—"],
+                          ["Caption", caption || "—"],
                           ["File", filename || "—"],
                           ["Type", kind === "video" ? "Video" : "Image"],
-                          ["Status", statusLabel],
+                          ["Saivd status", statusLabel],
+                          [
+                            "C2PA (original)",
+                            c2paIssuer ? `${c2paLine} · ${c2paIssuer}` : c2paLine,
+                          ],
+                          ["Location", locationLine ?? "—"],
                           ["On profile", onProfile ? "Yes" : "No"],
                         ] as const
                       ).map(([label, value]) => (
@@ -329,6 +358,10 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                         </div>
                       ))}
                     </dl>
+                    <p className={styles.note}>
+                      C2PA reflects the original file at bind time. Saivd watermark status is
+                      separate and applies to your processed copy.
+                    </p>
                   </details>
                 </aside>
               </div>

@@ -320,6 +320,103 @@ textarea.input {
   color: var(--slate-600);
 }
 
+.sectionTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--deep-steel);
+}
+.sectionHint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--slate-600);
+}
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--white);
+  color: var(--deep-steel);
+  border: 1px solid var(--mist-200);
+}
+.statusPillValid {
+  border-color: #7db34a;
+  color: #2f5a1a;
+  background: #eef8df;
+}
+.statusPillTampered {
+  border-color: #c45c5c;
+  color: #7a1f1f;
+  background: #fceeee;
+}
+.statusPillFound {
+  border-color: var(--steel-500);
+  color: var(--steel-800);
+  background: #e8eef2;
+}
+.statusPillNone {
+  color: var(--slate-600);
+}
+.coordGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .coordGrid {
+    grid-template-columns: 1fr;
+  }
+}
+.inlineActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 36px 10px 12px;
+  border: 1px solid var(--steel-500);
+  border-radius: 6px;
+  background-color: var(--white);
+  color: var(--deep-steel);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.4;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--steel-600) 50%),
+    linear-gradient(135deg, var(--steel-600) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) calc(50% - 3px),
+    calc(100% - 12px) calc(50% - 3px);
+  background-size:
+    6px 6px,
+    6px 6px;
+  background-repeat: no-repeat;
+}
+.select:focus {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+  border-color: var(--steel-blue);
+}
+
 .h2 {
   margin: 0;
   font-family: var(--font-display);

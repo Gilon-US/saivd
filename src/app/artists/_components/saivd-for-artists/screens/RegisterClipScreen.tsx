@@ -19,6 +19,12 @@ import { useVideoUpload } from "@/hooks/useVideoUpload";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import { getPublicWatchUrl } from "@/lib/public-media-urls";
 import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
+import {
+  c2paStatusLabel,
+  type C2paStatus,
+  type LocationSource,
+  type LocationVisibility,
+} from "@/lib/media-provenance";
 import styles from "../../ArtistRegister.module.css";
 import { Shell, cx } from "../ui";
 import { hasWatermarkedCopy } from "../dashLibraryUtils";
@@ -27,6 +33,11 @@ import {
   imageDashStatus,
   videoDashStatus,
 } from "../dashMediaStatus";
+import {
+  buildProvenanceConfirmInput,
+  inspectOriginalProvenance,
+  requestDeviceLocation,
+} from "../inspectOriginalProvenance";
 
 type Step = 1 | 2 | 3;
 type MediaKind = "video" | "image";
@@ -196,6 +207,18 @@ export default function RegisterClipScreen() {
   const [reshare, setReshare] = useState(true);
   const [rightsStated, setRightsStated] = useState(false);
 
+  const [c2paStatus, setC2paStatus] = useState<C2paStatus>("none");
+  const [c2paIssuer, setC2paIssuer] = useState<string | null>(null);
+  const [c2paInspecting, setC2paInspecting] = useState(false);
+  const [c2paError, setC2paError] = useState<string | null>(null);
+  const [locationLat, setLocationLat] = useState<string>("");
+  const [locationLng, setLocationLng] = useState<string>("");
+  const [locationLabel, setLocationLabel] = useState("");
+  const [locationVisibility, setLocationVisibility] =
+    useState<LocationVisibility>("hidden");
+  const [locationSource, setLocationSource] = useState<LocationSource | null>(null);
+  const [deviceLocBusy, setDeviceLocBusy] = useState(false);
+
   const [registering, setRegistering] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
@@ -245,6 +268,39 @@ export default function RegisterClipScreen() {
     receiptTitleRef.current?.focus();
   }, [receipt]);
 
+  // Inspect ORIGINAL primary file when entering step 2.
+  useEffect(() => {
+    if (step !== 2 || files.length === 0) return;
+    const file = files[0];
+    let cancelled = false;
+    setC2paInspecting(true);
+    setC2paError(null);
+    void inspectOriginalProvenance(file)
+      .then((result) => {
+        if (cancelled) return;
+        setC2paStatus(result.c2paStatus);
+        setC2paIssuer(result.c2paIssuer);
+        setC2paError(result.error);
+        if (result.detectedLocation) {
+          setLocationLat(result.detectedLocation.lat.toFixed(6));
+          setLocationLng(result.detectedLocation.lng.toFixed(6));
+          setLocationSource(result.detectedLocation.source);
+          // Keep visibility hidden by default — artist must opt in.
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setC2paStatus("none");
+        setC2paError(err instanceof Error ? err.message : "Inspection failed");
+      })
+      .finally(() => {
+        if (!cancelled) setC2paInspecting(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, files]);
+
   const applyFiles = (incoming: File[]) => {
     if (registering) return;
     setPickError(null);
@@ -289,6 +345,15 @@ export default function RegisterClipScreen() {
 
     setFiles(incoming);
     setMediaKind(kind);
+    // Reset provenance until step 2 re-inspects the new primary file.
+    setC2paStatus("none");
+    setC2paIssuer(null);
+    setC2paError(null);
+    setLocationLat("");
+    setLocationLng("");
+    setLocationLabel("");
+    setLocationVisibility("hidden");
+    setLocationSource(null);
   };
 
   const onDrop = (e: DragEvent) => {
@@ -312,12 +377,58 @@ export default function RegisterClipScreen() {
     setLicensing(false);
     setReshare(true);
     setRightsStated(false);
+    setC2paStatus("none");
+    setC2paIssuer(null);
+    setC2paInspecting(false);
+    setC2paError(null);
+    setLocationLat("");
+    setLocationLng("");
+    setLocationLabel("");
+    setLocationVisibility("hidden");
+    setLocationSource(null);
+    setDeviceLocBusy(false);
     setRegistering(false);
     setRegisterError(null);
     setActiveBatchId(null);
     setReceipt(null);
     setCopied(false);
   };
+
+  const parseCoord = (raw: string): number | null => {
+    const n = Number.parseFloat(raw.trim());
+    return Number.isFinite(n) ? n : null;
+  };
+
+  const applyDetectedLocation = (lat: number, lng: number, source: LocationSource) => {
+    setLocationLat(lat.toFixed(6));
+    setLocationLng(lng.toFixed(6));
+    setLocationSource(source);
+  };
+
+  const fetchDeviceLocation = async () => {
+    setDeviceLocBusy(true);
+    try {
+      const loc = await requestDeviceLocation();
+      if (loc) applyDetectedLocation(loc.lat, loc.lng, "device");
+    } finally {
+      setDeviceLocBusy(false);
+    }
+  };
+
+  const provenancePayload = () =>
+    buildProvenanceConfirmInput({
+      c2paStatus,
+      c2paIssuer,
+      locationLat: parseCoord(locationLat),
+      locationLng: parseCoord(locationLng),
+      locationLabel,
+      locationVisibility,
+      locationSource:
+        locationSource ??
+        (parseCoord(locationLat) !== null && parseCoord(locationLng) !== null
+          ? "manual"
+          : null),
+    });
 
   const runRegister = async () => {
     if (!mediaKind || files.length === 0 || registering || !rightsStated) return;
@@ -339,6 +450,7 @@ export default function RegisterClipScreen() {
           silentToasts: true,
           title,
           caption,
+          provenance: provenancePayload(),
         });
         if (result.succeeded.length === 0) {
           const failMsg =
@@ -380,6 +492,7 @@ export default function RegisterClipScreen() {
         silentToasts: true,
         title,
         caption,
+        provenance: provenancePayload(),
       });
       if (result.succeeded.length === 0) {
         const failMsg =
@@ -682,6 +795,153 @@ export default function RegisterClipScreen() {
                         maxLength={2000}
                       />
                     </label>
+
+                    <div className={styles.field}>
+                      <p className={styles.sectionTitle}>Content Credentials (C2PA)</p>
+                      <p className={styles.sectionHint}>
+                        Read from the original file you chose — separate from Saivd watermark
+                        status after binding.
+                      </p>
+                      <div className={styles.statusRow}>
+                        {c2paInspecting ? (
+                          <span className={styles.statusPill}>Checking…</span>
+                        ) : (
+                          <span
+                            className={cx(
+                              styles.statusPill,
+                              c2paStatus === "valid" && styles.statusPillValid,
+                              c2paStatus === "tampered" && styles.statusPillTampered,
+                              c2paStatus === "found" && styles.statusPillFound,
+                              c2paStatus === "none" && styles.statusPillNone,
+                            )}
+                          >
+                            {c2paStatusLabel(c2paStatus)}
+                          </span>
+                        )}
+                        {c2paIssuer ? (
+                          <span className={styles.fieldHint}>Issuer: {c2paIssuer}</span>
+                        ) : null}
+                      </div>
+                      {c2paError ? (
+                        <p className={styles.fieldHint}>
+                          Could not fully inspect credentials ({c2paError}). You can still bind.
+                        </p>
+                      ) : null}
+                    </div>
+
+                    <div className={styles.field}>
+                      <p className={styles.sectionTitle}>Location</p>
+                      <p className={styles.sectionHint}>
+                        From Content Credentials / EXIF when present. Hidden from public by
+                        default — choose city or exact only if you want to opt in later.
+                      </p>
+                      <div className={styles.coordGrid}>
+                        <label className={styles.field} htmlFor="bind-lat">
+                          <span className={styles.fieldLabel}>Latitude</span>
+                          <input
+                            id="bind-lat"
+                            className={styles.input}
+                            type="text"
+                            inputMode="decimal"
+                            value={locationLat}
+                            onChange={(e) => {
+                              setLocationLat(e.target.value);
+                              setLocationSource((prev) =>
+                                prev === "c2pa" || prev === "exif" || prev === "device"
+                                  ? "manual"
+                                  : prev ?? "manual",
+                              );
+                            }}
+                            autoComplete="off"
+                            placeholder="e.g. 34.0522"
+                          />
+                        </label>
+                        <label className={styles.field} htmlFor="bind-lng">
+                          <span className={styles.fieldLabel}>Longitude</span>
+                          <input
+                            id="bind-lng"
+                            className={styles.input}
+                            type="text"
+                            inputMode="decimal"
+                            value={locationLng}
+                            onChange={(e) => {
+                              setLocationLng(e.target.value);
+                              setLocationSource((prev) =>
+                                prev === "c2pa" || prev === "exif" || prev === "device"
+                                  ? "manual"
+                                  : prev ?? "manual",
+                              );
+                            }}
+                            autoComplete="off"
+                            placeholder="e.g. -118.2437"
+                          />
+                        </label>
+                      </div>
+                      <label className={styles.field} htmlFor="bind-place">
+                        <span className={styles.fieldLabel}>Place label</span>
+                        <span className={styles.fieldHint}>
+                          Optional. Your wording (city, venue, neighborhood).
+                        </span>
+                        <input
+                          id="bind-place"
+                          className={styles.input}
+                          type="text"
+                          value={locationLabel}
+                          onChange={(e) => setLocationLabel(e.target.value)}
+                          autoComplete="off"
+                          maxLength={200}
+                          placeholder="e.g. Downtown Los Angeles"
+                        />
+                      </label>
+                      <label className={styles.field} htmlFor="bind-loc-vis">
+                        <span className={styles.fieldLabel}>Public visibility</span>
+                        <span className={styles.fieldHint}>
+                          Nothing public until you opt in. Public pages are not updated in this
+                          pass.
+                        </span>
+                        <select
+                          id="bind-loc-vis"
+                          className={styles.select}
+                          value={locationVisibility}
+                          onChange={(e) =>
+                            setLocationVisibility(e.target.value as LocationVisibility)
+                          }
+                        >
+                          <option value="hidden">Hidden (default)</option>
+                          <option value="city">City only (opt-in)</option>
+                          <option value="exact">Exact coordinates (opt-in)</option>
+                        </select>
+                      </label>
+                      <div className={styles.inlineActions}>
+                        <button
+                          type="button"
+                          className={cx(styles.btn, styles.btnOutline)}
+                          disabled={deviceLocBusy}
+                          onClick={() => {
+                            void fetchDeviceLocation();
+                          }}
+                        >
+                          {deviceLocBusy ? "Getting location…" : "Use device location"}
+                        </button>
+                        {(locationLat || locationLng) && (
+                          <button
+                            type="button"
+                            className={styles.textBtn}
+                            onClick={() => {
+                              setLocationLat("");
+                              setLocationLng("");
+                              setLocationSource(null);
+                            }}
+                          >
+                            Clear coordinates
+                          </button>
+                        )}
+                      </div>
+                      {locationSource ? (
+                        <p className={styles.fieldHint}>Source: {locationSource}</p>
+                      ) : null}
+                    </div>
+
                     <label className={styles.checkRow}>
                       <input
                         type="checkbox"
@@ -712,8 +972,8 @@ export default function RegisterClipScreen() {
                       </span>
                     </label>
                     <p className={styles.previewNote}>
-                      Preview: licensing and reshare aren&apos;t saved yet. Title and caption are
-                      saved when you bind.
+                      Preview: licensing and reshare aren&apos;t saved yet. Title, caption, C2PA
+                      status, and location are saved when you bind.
                     </p>
                   </div>
                   <div className={styles.actions}>
@@ -739,11 +999,20 @@ export default function RegisterClipScreen() {
                 <>
                   <h2 className={styles.h2}>Check it, then bind</h2>
                   <ul className={styles.records}>
-                    {                      (
+                    {(
                       [
                         ["File", primaryFile?.name ?? "—"],
                         ["Title", title.trim() || "—"],
                         ["Caption", caption.trim() || "—"],
+                        ["C2PA (original)", c2paStatusLabel(c2paStatus)],
+                        [
+                          "Location",
+                          locationLabel.trim() ||
+                            (locationLat && locationLng
+                              ? `${locationLat}, ${locationLng}`
+                              : "—"),
+                        ],
+                        ["Location visibility", locationVisibility],
                         ["Size", sizeLabel],
                         ["Type", typeLabel],
                         ["License requests", licensing ? "On" : "Off"],
