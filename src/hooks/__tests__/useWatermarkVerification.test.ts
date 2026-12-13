@@ -37,6 +37,7 @@ import {
   importPublicKeyFromPem,
 } from "../../lib/watermark-verification";
 import {readFrameV3, verifyV3Signature} from "../../lib/watermark-v3";
+import {clearCreatorExistsCache} from "../../lib/creator-exists";
 
 const mockedGetFrameYuvFromWasm = getFrameYuvFromWasm as jest.MockedFunction<typeof getFrameYuvFromWasm>;
 const mockedReadFrameV3 = readFrameV3 as jest.MockedFunction<typeof readFrameV3>;
@@ -72,6 +73,7 @@ async function flushAsync() {
 describe("useWatermarkVerification bootstrap 3-frame consensus", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    clearCreatorExistsCache();
     mockedPrewarmWasmVerificationSession.mockResolvedValue();
     mockedEnsureWasmVerificationSession.mockResolvedValue({
       nbSamples: 100,
@@ -81,7 +83,8 @@ describe("useWatermarkVerification bootstrap 3-frame consensus", () => {
     });
     mockFrameCaptureSuccess();
     mockedReadFrameV3.mockReturnValue(null); // not a v3 frame: the v2 path runs
-    mockedFetchPublicKeyPem.mockRejectedValue(new Error("network"));
+    mockedFetchPublicKeyPem.mockResolvedValue("-----BEGIN PUBLIC KEY-----\nx\n-----END PUBLIC KEY-----");
+    mockedImportPublicKeyFromPem.mockResolvedValue({} as CryptoKey);
   });
 
   it("verifies when at least two frames vote same numericUserId", async () => {
@@ -245,7 +248,7 @@ describe("useWatermarkVerification bootstrap 3-frame consensus", () => {
     expect(phases.slice(secondPrewarm + 1)).toEqual(expect.arrayContaining(["session_init"]));
   });
 
-  it("uses the owner id when the watermark cannot be read", async () => {
+  it("fails when the watermark cannot be read (no owner fallback)", async () => {
     mockedDecodeDiagnostics.mockReturnValue({
       numericUserId: null,
       bestScore: Number.POSITIVE_INFINITY,
@@ -260,16 +263,15 @@ describe("useWatermarkVerification bootstrap 3-frame consensus", () => {
     const {result} = renderHook(() =>
       useWatermarkVerification(videoRef, "https://example.com/video.mp4", {
         enabled: true,
-        ownerFallbackUserId: "42",
         onVerificationComplete,
       })
     );
 
     await flushAsync();
 
-    expect(result.current.status).toBe("verified");
-    expect(result.current.verifiedUserId).toBe("42");
-    expect(onVerificationComplete).toHaveBeenCalledWith("verified", "42");
+    expect(result.current.status).toBe("failed");
+    expect(result.current.verdict?.reason).toBe("not_authentic");
+    expect(onVerificationComplete).toHaveBeenCalledWith("failed", null);
   });
 });
 
@@ -285,6 +287,7 @@ describe("useWatermarkVerification v3 bootstrap", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    clearCreatorExistsCache();
     mockedPrewarmWasmVerificationSession.mockResolvedValue();
     mockedEnsureWasmVerificationSession.mockResolvedValue({
       nbSamples: 151,
@@ -317,7 +320,7 @@ describe("useWatermarkVerification v3 bootstrap", () => {
     expect(mockedDecodeDiagnostics).not.toHaveBeenCalled();
   });
 
-  it("ignores a failing bootstrap-frame signature (informational only)", async () => {
+  it("fails when the bootstrap-frame signature does not verify", async () => {
     mockedReadFrameV3.mockReturnValue(v3Reading);
     mockedVerifyV3Signature.mockResolvedValue(false);
     const videoRef = {current: null} as React.RefObject<HTMLVideoElement | null>;
@@ -328,8 +331,8 @@ describe("useWatermarkVerification v3 bootstrap", () => {
     await flushAsync();
     await flushAsync();
 
-    expect(result.current.status).toBe("verified");
-    expect(result.current.watermarkFormat).toBe("v3");
+    expect(result.current.status).toBe("failed");
+    expect(result.current.verdict?.reason).toBe("modified_copy");
   });
 });
 
@@ -345,16 +348,27 @@ describe("useWatermarkVerification keyframe queue sampling", () => {
       readyState: 4,
       currentTime: 0,
       pause: jest.fn(),
+      play: jest.fn().mockResolvedValue(undefined),
       addEventListener: jest.fn(),
       removeEventListener: jest.fn(),
       requestVideoFrameCallback: jest.fn(() => 1),
       cancelVideoFrameCallback: jest.fn(),
     };
-    return {video, ref: {current: video as unknown as HTMLVideoElement} as React.RefObject<HTMLVideoElement | null>};
+    const present = (t: number) => {
+      video.currentTime = t;
+      const cb = (video.requestVideoFrameCallback as jest.Mock).mock.calls.at(-1)?.[0];
+      if (typeof cb === "function") cb(0, {mediaTime: t});
+    };
+    return {
+      video,
+      present,
+      ref: {current: video as unknown as HTMLVideoElement} as React.RefObject<HTMLVideoElement | null>,
+    };
   }
 
   beforeEach(() => {
     jest.clearAllMocks();
+    clearCreatorExistsCache();
     mockedPrewarmWasmVerificationSession.mockResolvedValue();
     const info = {nbSamples: 60, width: 854, height: 480, keyframes: DENSE_KEYFRAMES};
     mockedEnsureWasmVerificationSession.mockResolvedValue(info);
@@ -420,44 +434,114 @@ describe("useWatermarkVerification keyframe queue sampling", () => {
     codewords: new Uint8Array(288),
   };
 
-  /** Bootstrap decodes succeed (frames 0-2); every later keyframe decode returns null. */
-  function failKeyframeDecodesAfterBootstrap() {
-    const frame = {yPlane: new Uint8Array(16), uPlane: new Uint8Array(4), vPlane: new Uint8Array(4), width: 4, height: 4};
-    mockedGetFrameYuvFromWasm.mockImplementation(async (_url, index) => (index <= 2 ? frame : null) as never);
-  }
+  const yuvOk = {
+    y: new Uint8Array(16),
+    u: new Uint8Array(4),
+    v: new Uint8Array(4),
+    width: 4,
+    height: 4,
+  };
 
-  it("owner player: undecodable keyframes don't block when an owner id is set", async () => {
+  it("Stage 5b (a): V3 recovers after undecodable keyframes then verifies", async () => {
     mockedReadFrameV3.mockReturnValue(v3DenseReading);
-    failKeyframeDecodesAfterBootstrap();
+    let decodeFailsLeft = 3;
+    mockedGetFrameYuvFromWasm.mockImplementation(async (_url, index) => {
+      if (index <= 2) return yuvOk as never; // bootstrap
+      if (decodeFailsLeft > 0) {
+        decodeFailsLeft -= 1;
+        return null as never;
+      }
+      return yuvOk as never;
+    });
     const {ref, video} = fakeVideoRef();
     const {result} = renderHook(() =>
-      useWatermarkVerification(ref, "https://example.com/v3-owner.mp4", {enabled: true, ownerFallbackUserId: "123456789"})
+      useWatermarkVerification(ref, "https://example.com/v3-retry.mp4", {enabled: true})
     );
-    await waitFor(() => expect(mockedGetFrameYuvFromWasm.mock.calls.length).toBeGreaterThanOrEqual(5));
-    for (let i = 0; i < 5; i++) await flushAsync();
+    await waitFor(() => expect(result.current.status).toBe("verified"), {timeout: 8000});
+    await waitFor(() => expect(mockedGetFrameYuvFromWasm.mock.calls.length).toBeGreaterThan(5), {
+      timeout: 8000,
+    });
     expect(result.current.status).toBe("verified");
+    expect(result.current.verdict?.reason).not.toBe("modified_copy");
     expect(video.pause).not.toHaveBeenCalled();
   });
 
-  it("without an owner id, a second undecodable keyframe blocks (one-skip allowance)", async () => {
+  it("Stage 5b (b): a decoded keyframe with a bad signature blocks (modified_copy)", async () => {
     mockedReadFrameV3.mockReturnValue(v3DenseReading);
-    failKeyframeDecodesAfterBootstrap();
+    mockedVerifyV3Signature
+      .mockResolvedValueOnce(true) // bootstrap
+      .mockResolvedValue(false); // keyframes
     const {ref, video} = fakeVideoRef();
     const {result} = renderHook(() =>
-      useWatermarkVerification(ref, "https://example.com/v3-public.mp4", {enabled: true})
+      useWatermarkVerification(ref, "https://example.com/v3-tampered.mp4", {enabled: true})
     );
     await waitFor(() => expect(result.current.status).toBe("failed"));
+    expect(result.current.verdict?.reason).toBe("modified_copy");
     expect(video.pause).toHaveBeenCalled();
   });
 
-  it("owner player: a bad signature on a keyframe still blocks", async () => {
-    mockedReadFrameV3.mockReturnValue(v3DenseReading);
-    mockedVerifyV3Signature.mockResolvedValue(false);
-    const {ref, video} = fakeVideoRef();
-    const {result} = renderHook(() =>
-      useWatermarkVerification(ref, "https://example.com/v3-tampered.mp4", {enabled: true, ownerFallbackUserId: "123456789"})
-    );
-    await waitFor(() => expect(result.current.status).toBe("failed"));
-    expect(video.pause).toHaveBeenCalled();
+  it("Stage 5b (c): decode errors for 30s of playback → Checking… then verifies", async () => {
+    jest.useFakeTimers();
+    try {
+      mockedReadFrameV3.mockReturnValue(v3DenseReading);
+      let allowDecode = false;
+      mockedGetFrameYuvFromWasm.mockImplementation(async (_url, index) => {
+        if (index <= 2) return yuvOk as never;
+        return (allowDecode ? yuvOk : null) as never;
+      });
+      const {ref, video, present} = fakeVideoRef();
+      const {result} = renderHook(() =>
+        useWatermarkVerification(ref, "https://example.com/v3-stall.mp4", {enabled: true})
+      );
+      for (let i = 0; i < 30 && result.current.status !== "verified"; i++) await flushAsync();
+      expect(result.current.status).toBe("verified");
+      present(1);
+      // Tick the deadline interval through ≥30s of playing time while decodes fail.
+      await act(async () => {
+        for (let i = 0; i < 140; i++) {
+          jest.advanceTimersByTime(250);
+          await Promise.resolve();
+        }
+      });
+      expect(result.current.checkingPause).toBe(true);
+      expect(result.current.status).toBe("verified");
+      expect(video.pause).toHaveBeenCalled();
+      allowDecode = true;
+      await act(async () => {
+        for (let i = 0; i < 40; i++) {
+          jest.advanceTimersByTime(250);
+          await Promise.resolve();
+        }
+      });
+      expect(result.current.checkingPause).toBe(false);
+      expect(result.current.status).toBe("verified");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("Stage 5b (d): an overdue keyframe pauses with Checking… and never fails", async () => {
+    jest.useFakeTimers();
+    try {
+      mockedReadFrameV3.mockReturnValue(v3DenseReading);
+      mockedGetFrameYuvFromWasm.mockImplementation((_url, index) =>
+        index <= 2 ? Promise.resolve(yuvOk as never) : new Promise(() => {})
+      );
+      const {ref, video, present} = fakeVideoRef();
+      const {result} = renderHook(() =>
+        useWatermarkVerification(ref, "https://example.com/v3-overdue.mp4", {enabled: true})
+      );
+      for (let i = 0; i < 30 && result.current.status !== "verified"; i++) await flushAsync();
+      expect(result.current.status).toBe("verified");
+      present(0.6);
+      await act(async () => {
+        jest.advanceTimersByTime(7000);
+      });
+      expect(result.current.status).toBe("verified");
+      expect(result.current.checkingPause).toBe(true);
+      expect(video.pause).toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

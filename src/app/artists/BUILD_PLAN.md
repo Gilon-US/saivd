@@ -120,12 +120,12 @@ Data facts to respect
 ## Build order
 
 ### 0. Housekeeping (check first; may already be done)
-- [~] 0a. Wording on the Work page. Quote every visible line and fix any banned word. If PR 40's header
+- [x] 0a. Wording on the Work page. Quote every visible line and fix any banned word. If PR 40's header
       text says "certificate" or "official", change it to "Registered with Saivd" wording.
-      Draft PR #47. Built, not merged.
-- [~] 0b. Header nav polish: the "Artists" tag 11px to 14px, Upload renamed Register (still /artists/upload).
+      PR #47.
+- [x] 0b. Header nav polish: the "Artists" tag 11px to 14px, Upload renamed Register (still /artists/upload).
       Branch artists/nav-polish may already exist in worktree saivd-register-design; check before redoing.
-      Draft PR #49. Built, not merged. Tag size already 15px in #43. The nav label is Bind.
+      PR #49. Tag size stayed 15px from #43. The nav label is Bind.
       Register sounded like creating an account. The nav-polish worktree was left untouched.
 - [ ] 0c. Delete the sample pages: /artists/register, /artists/register/receipt/[id], /artists/by/[handle],
       and the sample licensing page. Search src/ for links to each first and report them. Keep the

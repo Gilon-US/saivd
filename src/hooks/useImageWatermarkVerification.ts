@@ -17,6 +17,8 @@ import {
   verifyImageRegions,
   verifyImageWatermark,
 } from "@/lib/image-watermark-verification";
+import {decide, type Verdict} from "@/lib/media-verification-core";
+import {creatorExists, creatorExistsSync} from "@/lib/creator-exists";
 
 export type ImageVerificationStatus = "idle" | "verifying" | "verified" | "failed";
 
@@ -26,7 +28,28 @@ export type UseImageWatermarkVerification = {
   verificationStatus: ImageVerificationStatus;
   failReason: ImageVerificationFailReason | null;
   result: ImageVerificationResult | null;
+  verdict: Verdict | null;
 };
+
+async function verdictFromImageResult(verification: ImageVerificationResult): Promise<Verdict> {
+  if (verification.ok) {
+    await creatorExists(verification.numericUserId);
+    return decide(
+      {version: "image", creatorId: verification.numericUserId, signatureOk: true},
+      {existingCreatorIds: creatorExistsSync, keyAvailable: true},
+    );
+  }
+  if (verification.reason === "fetch_failed") {
+    if (verification.detail?.startsWith("image_fetch_failed")) {
+      return {verified: false, reason: "not_authentic", creatorNumericId: null};
+    }
+    return {verified: false, reason: "service_unavailable", creatorNumericId: null};
+  }
+  if (verification.reason === "invalid_signature") {
+    return {verified: false, reason: "modified_copy", creatorNumericId: null};
+  }
+  return {verified: false, reason: "not_authentic", creatorNumericId: null};
+}
 
 /** QA beacon — removable after iOS QA (`VERIFY_TELEMETRY=0` disables server log). */
 function reportVerifyFailure(info: {
@@ -70,6 +93,7 @@ export function useImageWatermarkVerification(
 
   const [state, setState] = useState<ImageVerificationStatus>("idle");
   const [result, setResult] = useState<ImageVerificationResult | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
   const cancelRef = useRef<{cancelled: boolean}>({cancelled: false});
 
   useEffect(() => {
@@ -80,12 +104,14 @@ export function useImageWatermarkVerification(
     if (!enabled || !verifyUrl) {
       setState("idle");
       setResult(null);
+      setVerdict(null);
       return;
     }
 
     let bmp: ImageBitmap | null = null;
     setState("verifying");
     setResult(null);
+    setVerdict(null);
 
     const useIosPath = isIosWebKit();
 
@@ -108,6 +134,7 @@ export function useImageWatermarkVerification(
             path: useIosPath ? "ios-public" : "desktop-auth",
           });
           setResult(fail);
+          setVerdict({verified: false, reason: "not_authentic", creatorNumericId: null});
           setState("failed");
           return;
         }
@@ -154,8 +181,11 @@ export function useImageWatermarkVerification(
             path: useIosPath ? "ios-raw-or-canvas-fallback" : "desktop-canvas",
           });
         }
+        const v = await verdictFromImageResult(verification);
+        if (tag.cancelled) return;
         setResult(verification);
-        setState(verification.ok ? "verified" : "failed");
+        setVerdict(v);
+        setState(v.verified ? "verified" : "failed");
       } catch (e) {
         if (tag.cancelled) return;
         const detail = e instanceof Error ? e.message : String(e);
@@ -166,6 +196,7 @@ export function useImageWatermarkVerification(
           path: useIosPath ? "ios" : "desktop",
         });
         setResult({ok: false, reason: "malformed", detail});
+        setVerdict({verified: false, reason: "not_authentic", creatorNumericId: null});
         setState("failed");
       } finally {
         bmp?.close();
@@ -178,7 +209,8 @@ export function useImageWatermarkVerification(
     };
   }, [verifyUrl, enabled]);
 
-  const verifiedUserId = result?.ok ? result.numericUserId : null;
+  const verifiedUserId =
+    verdict?.verified && verdict.creatorNumericId != null ? verdict.creatorNumericId : null;
   const isVerificationFailed = state === "failed";
   const failReason: ImageVerificationFailReason | null =
     result && !result.ok ? result.reason : null;
@@ -189,5 +221,6 @@ export function useImageWatermarkVerification(
     verificationStatus: state,
     failReason,
     result,
+    verdict,
   };
 }
