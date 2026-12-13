@@ -5,13 +5,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { UploadIcon } from "lucide-react";
+import { CheckSquareIcon, UploadIcon } from "lucide-react";
 import styles from "../pilot.module.css";
-import { content } from "../content";
+import { content, fill } from "../content";
 import { Shell, Eyebrow, cx } from "../ui";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
-import { LibraryToolbar, LibraryViewToggle } from "../LibraryToolbar";
+import { LibraryToolbar } from "../LibraryToolbar";
 import { useOnProfileFeatured } from "../onProfileFeatured";
 import { UploadModal } from "@/components/video/UploadModal";
 import { useVideos } from "@/hooks/useVideos";
@@ -46,12 +46,13 @@ import {
   type LibraryViewMode,
 } from "../libraryViewMode";
 import {
+  LIBRARY_DEFAULT_PAGE_SIZE,
   LibraryPagination,
-  type LibraryPageSize,
 } from "../LibraryPagination";
 
 type MediaTab = "videos" | "images";
 
+const PAGE_SIZE = LIBRARY_DEFAULT_PAGE_SIZE;
 const IMAGE_WATERMARK_POLL_MS = 3000;
 const IMAGE_WATERMARK_POLL_MAX_MS = 120_000;
 
@@ -97,7 +98,6 @@ export default function DashboardScreen() {
   const [sort, setSort] = useState<SortOption>("newest");
   const [viewMode, setViewMode] = useState<LibraryViewMode>("compact");
   const [isNarrow, setIsNarrow] = useState(false);
-  const [pageSize, setPageSize] = useState<LibraryPageSize>(20);
   const [videoPage, setVideoPage] = useState(1);
   const [imagePage, setImagePage] = useState(1);
   const [selectMode, setSelectMode] = useState(false);
@@ -146,7 +146,7 @@ export default function DashboardScreen() {
     pagination: videosPagination,
   } = useVideos({
     page: videoPage,
-    limit: pageSize,
+    limit: PAGE_SIZE,
   });
   const {
     images,
@@ -158,7 +158,7 @@ export default function DashboardScreen() {
     pagination: imagesPagination,
   } = useImages({
     page: imagePage,
-    limit: pageSize,
+    limit: PAGE_SIZE,
   });
 
   const refreshActiveSilently = () => {
@@ -187,12 +187,6 @@ export default function DashboardScreen() {
     const maxImagePage = Math.max(1, imagesPagination.totalPages || 1);
     if (imagePage > maxImagePage) setImagePage(maxImagePage);
   }, [imagePage, imagesPagination.totalPages]);
-
-  const handlePageSizeChange = (next: LibraryPageSize) => {
-    setPageSize(next);
-    setVideoPage(1);
-    setImagePage(1);
-  };
 
   const handlePageChange = (next: number) => {
     if (tab === "videos") setVideoPage(next);
@@ -264,7 +258,7 @@ export default function DashboardScreen() {
 
   useEffect(() => {
     setSelectedIds(new Set());
-  }, [tab, videoPage, imagePage, pageSize]);
+  }, [tab, videoPage, imagePage]);
 
   const videoDetailsById = Object.fromEntries(
     videosWithExtras.map((video) => {
@@ -473,20 +467,25 @@ export default function DashboardScreen() {
               <h1 className={styles.h1}>{c.title}</h1>
             </div>
             <div className={styles.libHeadSide}>
-              <p className={styles.libCounts} aria-live="polite">
-                <span className={styles.libVaultLabel}>
-                  {displayName
-                    ? `${displayName} ${c.vaultHoldsLabel}`
-                    : c.vaultHoldsLabel}
-                </span>
-                <span className={styles.libVaultNums}>
-                  {videosLoading || imagesLoading
-                    ? "…"
-                    : `${videoCount} ${
-                        videoCount === 1 ? "Video" : "Videos"
-                      } • ${imageCount} ${imageCount === 1 ? "Image" : "Images"}`}
-                </span>
-              </p>
+              <div className={styles.libVaultBlock}>
+                <p className={styles.libCounts} aria-live="polite">
+                  <span className={styles.libVaultLabel}>
+                    {displayName
+                      ? `${displayName} ${c.vaultHoldsLabel}`
+                      : c.vaultHoldsLabel}
+                  </span>
+                  <span className={styles.libVaultNums}>
+                    {videosLoading || imagesLoading
+                      ? "…"
+                      : `${videoCount} ${
+                          videoCount === 1 ? "Video" : "Videos"
+                        } • ${imageCount} ${imageCount === 1 ? "Image" : "Images"}`}
+                  </span>
+                </p>
+                <Link href="/artists/profile" className={styles.libVaultProfileLink}>
+                  {c.viewProfile}
+                </Link>
+              </div>
               <Link
                 href="/artists/upload"
                 className={cx(styles.navUploadBtn, styles.libBindBtnDesktop)}
@@ -512,7 +511,7 @@ export default function DashboardScreen() {
             showLength={showLengthFilter}
             viewMode={effectiveViewMode}
             onViewModeChange={setAndStoreViewMode}
-            showViewToggle={false}
+            showViewToggle={!isNarrow}
             searchTrailing={
               <Link
                 href="/artists/upload"
@@ -524,60 +523,66 @@ export default function DashboardScreen() {
             }
           />
 
-          <div className={styles.onProfileToolbar} role="group" aria-label="Profile featuring">
-            {!isNarrow ? (
-              <LibraryViewToggle
-                viewMode={effectiveViewMode}
-                onViewModeChange={setAndStoreViewMode}
-                labeled={false}
-              />
-            ) : null}
-            <button
-              type="button"
-              className={cx(styles.onProfileFilterBtn, selectMode && styles.onProfileFilterBtnOn)}
-              aria-pressed={selectMode}
-              onClick={toggleSelectMode}
+          <div className={styles.libSelectPagerRow}>
+            <div
+              className={styles.libSelectCluster}
+              role="group"
+              aria-label="Profile featuring"
             >
-              {selectMode ? "Done selecting" : "Select"}
-            </button>
-            {selectMode ? (
-              <div className={styles.onProfileBulk}>
-                <button type="button" className={styles.libClearAll} onClick={selectVisible}>
-                  Select this page
-                </button>
-                <button
-                  type="button"
-                  className={styles.libClearAll}
-                  onClick={clearSelection}
-                  disabled={selectedIds.size === 0}
-                >
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  className={styles.onProfileBulkBtn}
-                  disabled={selectedIds.size === 0}
-                  onClick={() => bulkSetFeatured(true)}
-                >
-                  Add to profile
-                </button>
-                <button
-                  type="button"
-                  className={styles.onProfileBulkBtn}
-                  disabled={selectedIds.size === 0}
-                  onClick={() => bulkSetFeatured(false)}
-                >
-                  Remove from profile
-                </button>
-                <span className={styles.onProfileBulkCount}>
-                  {selectedIds.size} selected
-                </span>
-              </div>
-            ) : (
-              <Link href="/artists/profile" className={styles.onProfilePreviewLink}>
-                View profile
-              </Link>
-            )}
+              <button
+                type="button"
+                className={cx(styles.onProfileSelectBtn, selectMode && styles.onProfileSelectBtnOn)}
+                aria-pressed={selectMode}
+                onClick={toggleSelectMode}
+              >
+                <CheckSquareIcon className="h-4 w-4" aria-hidden="true" />
+                {selectMode ? c.doneSelecting : c.select}
+              </button>
+              {selectMode ? (
+                <div className={styles.onProfileBulk}>
+                  <button type="button" className={styles.libClearAll} onClick={selectVisible}>
+                    {c.selectThisPage}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.libClearAll}
+                    onClick={clearSelection}
+                    disabled={selectedIds.size === 0}
+                  >
+                    {c.clearSelection}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.onProfileBulkBtn}
+                    disabled={selectedIds.size === 0}
+                    onClick={() => bulkSetFeatured(true)}
+                  >
+                    {c.addToProfile}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.onProfileBulkBtn}
+                    disabled={selectedIds.size === 0}
+                    onClick={() => bulkSetFeatured(false)}
+                  >
+                    {c.removeFromProfile}
+                  </button>
+                  <span className={styles.onProfileBulkCount}>
+                    {fill(c.selectedCount, { count: selectedIds.size })}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+            <LibraryPagination
+              page={activePage}
+              totalPages={activeTotalPages}
+              total={activeVaultTotal}
+              pageSize={PAGE_SIZE}
+              itemLabel={tab === "videos" ? "video" : "image"}
+              itemLabelPlural={tab === "videos" ? "videos" : "images"}
+              disabled={tab === "videos" ? videosLoading : imagesLoading}
+              onPageChange={handlePageChange}
+            />
           </div>
 
           {filtersOn ? (
@@ -620,17 +625,6 @@ export default function DashboardScreen() {
                 Images
               </button>
             </div>
-            <LibraryPagination
-              page={activePage}
-              totalPages={activeTotalPages}
-              total={activeVaultTotal}
-              pageSize={pageSize}
-              itemLabel={tab === "videos" ? "video" : "image"}
-              itemLabelPlural={tab === "videos" ? "videos" : "images"}
-              disabled={tab === "videos" ? videosLoading : imagesLoading}
-              onPageChange={handlePageChange}
-              onPageSizeChange={handlePageSizeChange}
-            />
           </div>
 
           <BrokenOriginalPreviewFallback watchKey={mediaKey}>
