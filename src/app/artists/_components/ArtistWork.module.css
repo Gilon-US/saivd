@@ -1,4 +1,4 @@
-/* Work page — official Saivd registration record */
+/* Work page — Saivd registration record */
 .page {
   --ink: #0b1c26;
   --ink-soft: #1a3340;
@@ -65,7 +65,7 @@
   min-width: 0;
 }
 
-/* Official certificate panel */
+/* Registration record panel */
 .record {
   position: relative;
   overflow: hidden;

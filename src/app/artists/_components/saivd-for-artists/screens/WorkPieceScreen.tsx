@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Signed-in owner Work page — official Saivd registration record.
- * Left: certificate (seal, artist, statement, registry details).
- * Right: registered content evidence (smaller panel).
+ * Signed-in owner Work page — Saivd registration record.
+ * Left: record (seal, artist, statement, registry details).
+ * Right: registered content (smaller panel).
  */
 
 import Link from "next/link";
@@ -214,11 +214,11 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
           <div className={styles.container}>
             <div className={styles.layout}>
               <div className={styles.sideCol}>
-                <aside className={styles.record} aria-label="Saivd registration certificate">
+                <aside className={styles.record} aria-label="Registered with Saivd">
                   <div className={styles.certTop}>
                     <div className={styles.certHeading}>
                       <p className={styles.eyebrow}>Saivd</p>
-                      <h1 className={styles.certDocTitle}>Registration certificate</h1>
+                      <h1 className={styles.certDocTitle}>Registered with Saivd</h1>
                       <p className={styles.certDocMeta}>
                         {kind === "video" ? "Video" : "Image"}
                         {shortDate ? ` · Registered ${shortDate}` : ""}
@@ -286,7 +286,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                           Licensing is not open yet. When it is, requests will start here. Nothing
                           is charged until you accept.
                         </p>
-                        <p className={styles.previewNote}>Not live</p>
+                        <p className={styles.previewNote}>Preview: licensing isn&apos;t connected yet.</p>
                         <button
                           type="button"
                           className={styles.textBtn}
