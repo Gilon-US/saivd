@@ -1326,7 +1326,7 @@ textarea.input {
 }
 .libSelect {
   min-height: 36px;
-  min-width: 10.5rem;
+  min-width: 12.75rem;
   padding: 6px 10px;
   border: 1px solid var(--steel-600);
   border-radius: var(--radius-sm);
@@ -1751,7 +1751,7 @@ textarea.input {
   .libToolbarLeft {
     order: 2;
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
     width: 100%;
     gap: 8px;
     align-items: stretch;
@@ -2899,47 +2899,67 @@ textarea.input {
   gap: 8px;
 }
 .dashSharePrimaryRow {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   align-items: stretch;
 }
 .dashShareCopyBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  min-height: 40px;
-  padding: 10px 14px;
+  flex: 1 1 5.5rem;
+  width: auto;
+  min-height: 32px;
+  padding: 5px 10px;
   border: 1px solid var(--lime);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--lime);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  box-sizing: border-box;
 }
-.dashShareCopyBtn:hover:not(:disabled) {
+/* Beat .root a / .root a:hover so Open work page (Link) stays lime. */
+.root a.dashShareCopyBtn,
+a.dashShareCopyBtn {
+  color: var(--lime);
+}
+.root a.dashShareCopyBtn:hover,
+a.dashShareCopyBtn:hover,
+.root a.dashShareCopyBtn:focus-visible,
+a.dashShareCopyBtn:focus-visible {
+  color: var(--lime);
+}
+.dashShareCopyBtn:hover:not(:disabled):not([aria-disabled="true"]),
+.root a.dashShareCopyBtn:hover,
+a.dashShareCopyBtn:hover {
   background: rgba(201, 234, 110, 0.1);
 }
-.dashShareCopyBtn:disabled {
+.dashShareCopyBtn:disabled,
+.dashShareCopyBtn[aria-disabled="true"] {
   opacity: 0.45;
   cursor: default;
+  pointer-events: none;
 }
 .dashShareMoreBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 10px 14px;
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 5px 10px;
   border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--white);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;

@@ -10,7 +10,7 @@ import { content } from "../content";
 import { Shell, Eyebrow, cx } from "../ui";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
-import { LibraryToolbar } from "../LibraryToolbar";
+import { LibraryToolbar, LibraryViewToggle } from "../LibraryToolbar";
 import { useOnProfileFeatured } from "../onProfileFeatured";
 import { UploadModal } from "@/components/video/UploadModal";
 import { useVideos } from "@/hooks/useVideos";
@@ -99,7 +99,6 @@ export default function DashboardScreen() {
   const [pageSize, setPageSize] = useState<LibraryPageSize>(20);
   const [videoPage, setVideoPage] = useState(1);
   const [imagePage, setImagePage] = useState(1);
-  const [featuredOnly, setFeaturedOnly] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   /** Image ids awaiting a watermark this session (upload or Create/Refresh watermark). */
@@ -147,7 +146,6 @@ export default function DashboardScreen() {
   } = useVideos({
     page: videoPage,
     limit: pageSize,
-    showOnProfile: featuredOnly ? true : undefined,
   });
   const {
     images,
@@ -160,7 +158,6 @@ export default function DashboardScreen() {
   } = useImages({
     page: imagePage,
     limit: pageSize,
-    showOnProfile: featuredOnly ? true : undefined,
   });
 
   const refreshActiveSilently = () => {
@@ -168,8 +165,9 @@ export default function DashboardScreen() {
     else void refreshImagesSilently();
   };
 
-  const { isFeatured, setFeatured, setFeaturedBulk, revision: onProfileRevision } =
-    useOnProfileFeatured(ownerId, { onAfterWrite: refreshActiveSilently });
+  const { isFeatured, setFeatured, setFeaturedBulk } = useOnProfileFeatured(ownerId, {
+    onAfterWrite: refreshActiveSilently,
+  });
 
   // Vault totals from list API pagination (signed-in user), not the loaded page length.
   const videoCount = videosPagination.total;
@@ -221,10 +219,9 @@ export default function DashboardScreen() {
 
   const fileTypeOptions = tab === "videos" ? videoTypeOptions : imageTypeOptions;
 
-  const filtersOn = libraryFiltersActive({ query, panel, sort }) || featuredOnly;
+  const filtersOn = libraryFiltersActive({ query, panel, sort });
 
-  // Featured-only is applied server-side via showOnProfile on the list hooks.
-  // Client filter still covers search/sort/panel; isFeatured is for card switches.
+  // Client filter/sort on the loaded page; featured sort uses show_on_profile via isFeatured.
   const filteredVideos = useMemo(
     () =>
       filterLibraryItems(videosWithExtras, {
@@ -239,8 +236,9 @@ export default function DashboardScreen() {
         getContentType: (v) => v.content_type,
         getBytes: (v) => v.filesize,
         getDurationSeconds: (v) => v.duration,
+        getFeatured: (v) => isFeatured(v, "video"),
       }),
-    [videosWithExtras, query, panel, sort, showLengthFilter],
+    [videosWithExtras, query, panel, sort, showLengthFilter, isFeatured],
   );
 
   const filteredImages = useMemo(
@@ -252,10 +250,10 @@ export default function DashboardScreen() {
         getDate: (img) => img.created_at,
         getContentType: (img) => img.content_type,
         getBytes: (img) => img.file_size,
+        getFeatured: (img) => isFeatured(img, "image"),
       }),
-    [images, query, panel, sort],
+    [images, query, panel, sort, isFeatured],
   );
-  void onProfileRevision;
 
   const activeFiltered = tab === "videos" ? filteredVideos : filteredImages;
   const activeTotal = tab === "videos" ? videos.length : images.length;
@@ -399,7 +397,6 @@ export default function DashboardScreen() {
     setPanel(EMPTY_PANEL_FILTERS);
     setSort("newest");
     setFilterOpen(false);
-    setFeaturedOnly(false);
   };
 
   const toggleSelectMode = () => {
@@ -498,22 +495,17 @@ export default function DashboardScreen() {
             showLength={showLengthFilter}
             viewMode={effectiveViewMode}
             onViewModeChange={setAndStoreViewMode}
-            showViewToggle={!isNarrow}
+            showViewToggle={false}
           />
 
           <div className={styles.onProfileToolbar} role="group" aria-label="Profile featuring">
-            <button
-              type="button"
-              className={cx(styles.onProfileFilterBtn, featuredOnly && styles.onProfileFilterBtnOn)}
-              aria-pressed={featuredOnly}
-              onClick={() => {
-                setFeaturedOnly((v) => !v);
-                setVideoPage(1);
-                setImagePage(1);
-              }}
-            >
-              Featured
-            </button>
+            {!isNarrow ? (
+              <LibraryViewToggle
+                viewMode={effectiveViewMode}
+                onViewModeChange={setAndStoreViewMode}
+                labeled={false}
+              />
+            ) : null}
             <button
               type="button"
               className={cx(styles.onProfileFilterBtn, selectMode && styles.onProfileFilterBtnOn)}
@@ -619,11 +611,7 @@ export default function DashboardScreen() {
             <div className={styles.dashMedia}>
               {showFilteredEmpty ? (
                 <div className={styles.libEmpty}>
-                  <p className={styles.p}>
-                    {featuredOnly
-                      ? "No featured work on this page. Turn on On profile on a card, or clear Featured."
-                      : "No registered work matches."}
-                  </p>
+                  <p className={styles.p}>No registered work matches.</p>
                   <button type="button" className={styles.libClearAll} onClick={clearAllFilters}>
                     Clear filters
                   </button>
