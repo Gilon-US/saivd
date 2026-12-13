@@ -83,6 +83,18 @@ describe("isVideoWatermarking", () => {
       ),
     ).toBe(false);
   });
+
+  it("true when re-watermarking with stale processed_url", () => {
+    expect(
+      isVideoWatermarking({status: "processing", processed_url: "videos/x-watermarked.mp4"}),
+    ).toBe(true);
+  });
+
+  it("false when uploaded with processed_url (not actively processing)", () => {
+    expect(
+      isVideoWatermarking({status: "uploaded", processed_url: "videos/x-watermarked.mp4"}),
+    ).toBe(false);
+  });
 });
 
 describe("isVideoNormalizing", () => {

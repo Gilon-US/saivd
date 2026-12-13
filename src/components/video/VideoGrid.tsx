@@ -176,7 +176,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                     {(video.normalization_status === "completed" || video.normalized_url) && (
                       <span className="text-xs text-gray-500 dark:text-gray-400">Ready</span>
                     )}
-                    {video.normalization_status === "failed" && (
+                    {video.normalization_status === "failed" && !video.processed_url && (
                       <span className="text-xs text-red-500 dark:text-red-400" title={video.normalization_message ?? undefined}>
                         {video.normalization_message ? `Preparation failed: ${video.normalization_message}` : "Preparation failed"}
                       </span>
@@ -313,8 +313,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                         )}
                       </div>
                     ) : video.status !== "processed" &&
-                      !video.processed_url &&
-                      (video.status === "processing" || pendingJobs[video.id]) &&
+                      (video.status === "processing" || (!video.processed_url && pendingJobs[video.id])) &&
                       !pendingJobs[video.id]?.failed ? (
                       <div className="w-full h-full flex flex-col items-center justify-center bg-gray-200 dark:bg-gray-700 animate-pulse px-2">
                         <LoadingSpinner size="sm" />
