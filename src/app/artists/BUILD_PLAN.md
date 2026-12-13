@@ -125,8 +125,8 @@ Data facts to respect
       Draft PR #47. Built, not merged.
 - [~] 0b. Header nav polish: the "Artists" tag 11px to 14px, Upload renamed Register (still /artists/upload).
       Branch artists/nav-polish may already exist in worktree saivd-register-design; check before redoing.
-      Draft PR #49. Built, not merged. Tag size already 15px in #43, so this PR only renames Upload to Register.
-      The nav-polish worktree was left untouched.
+      Draft PR #49. Built, not merged. Tag size already 15px in #43. The nav label is Bind.
+      Register sounded like creating an account. The nav-polish worktree was left untouched.
 - [ ] 0c. Delete the sample pages: /artists/register, /artists/register/receipt/[id], /artists/by/[handle],
       and the sample licensing page. Search src/ for links to each first and report them. Keep the
       Discover mock for now. Remove _pilot files nothing imports any more. Update PAGES.md.

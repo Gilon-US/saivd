@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Live "Register a clip" flow at /artists/upload.
+ * Live "Bind a clip" flow at /artists/upload.
  * Uses useVideoUpload / useImageUpload unchanged — UI only around the existing pipeline.
  */
 
@@ -40,7 +40,7 @@ type ReceiptState = {
   extraSucceeded: number;
 };
 
-const STEP_LABELS = ["Choose a file", "Add details", "Register"] as const;
+const STEP_LABELS = ["Choose a file", "Add details", "Bind"] as const;
 
 /** Friendly phase copy — maps hook phases without inventing pipeline steps. */
 function registerPhaseMessage(
@@ -59,7 +59,7 @@ function registerPhaseMessage(
       case "complete":
         return "Bound — watermarking your copy now…";
       case "error":
-        return "Something went wrong while registering.";
+        return "Something went wrong while binding.";
       default:
         return "Saivd is binding this clip…";
     }
@@ -76,7 +76,7 @@ function registerPhaseMessage(
     case "complete":
       return "Bound — preparing your watermarked copy…";
     case "error":
-      return "Something went wrong while registering.";
+      return "Something went wrong while binding.";
     default:
       return "Saivd is binding this clip…";
   }
@@ -525,7 +525,7 @@ export default function RegisterClipScreen() {
                   </Link>
                 ) : null}
                 <button type="button" className={cx(styles.btn, styles.btnOutline)} onClick={resetAll}>
-                  Register another clip
+                  Bind another clip
                 </button>
               </div>
             </div>
@@ -540,7 +540,7 @@ export default function RegisterClipScreen() {
       <div className={styles.page}>
         <header className={styles.head}>
           <div className={styles.container}>
-            <p className={styles.eyebrow}>Register a clip</p>
+            <p className={styles.eyebrow}>Bind a clip</p>
             <h1 className={styles.title}>Bind it before you post it.</h1>
             <p className={styles.lede}>Your name and the date, locked to this exact file.</p>
           </div>
@@ -548,7 +548,7 @@ export default function RegisterClipScreen() {
 
         <div className={styles.body}>
           <div className={cx(styles.container, styles.narrow)}>
-            <ol className={styles.steps} aria-label="Registration steps">
+            <ol className={styles.steps} aria-label="Binding steps">
               {STEP_LABELS.map((label, i) => {
                 const n = (i + 1) as Step;
                 const current = step === n;
@@ -584,7 +584,7 @@ export default function RegisterClipScreen() {
                   >
                     <p className={styles.dropTitle}>Drop a video or still image here</p>
                     <p className={styles.dropHint}>
-                      Register the exact file you&apos;ll publish. An edited or re-encoded version
+                      Bind the exact file you&apos;ll publish. An edited or re-encoded version
                       won&apos;t match the record.
                     </p>
                     <button
@@ -655,7 +655,7 @@ export default function RegisterClipScreen() {
                       <span>
                         <span className={styles.checkLabel}>Offer this clip for licensing</span>
                         <span className={styles.checkHint}>
-                          Optional. Leave it off to just register and share. If it&apos;s on, Pro and
+                          Optional. Leave it off to just bind it and share. If it&apos;s on, Pro and
                           Enterprise accounts can request a license, and nothing is charged until
                           you accept.
                         </span>
@@ -698,7 +698,7 @@ export default function RegisterClipScreen() {
 
               {step === 3 ? (
                 <>
-                  <h2 className={styles.h2}>Check it, then register</h2>
+                  <h2 className={styles.h2}>Check it, then bind</h2>
                   <ul className={styles.records}>
                     {(
                       [
@@ -716,7 +716,7 @@ export default function RegisterClipScreen() {
                     ))}
                   </ul>
                   <p className={styles.note}>
-                    Registering adds a record of your account, this file and the time. It can&apos;t
+                    Binding adds a record of your account, this file and the time. It can&apos;t
                     be changed later, so check the file first.
                   </p>
                   <div className={styles.tintCard}>
@@ -729,7 +729,7 @@ export default function RegisterClipScreen() {
                       <span>
                         <span className={styles.checkLabel}>
                           I hold the rights to this clip, or I have permission from whoever does to
-                          register it here.
+                          bind it here.
                         </span>
                         <span className={styles.checkHint}>Draft wording, for counsel to review.</span>
                       </span>
@@ -737,7 +737,7 @@ export default function RegisterClipScreen() {
                     <p className={styles.previewNote}>Preview: this statement isn&apos;t saved yet.</p>
                   </div>
                   {!rightsStated ? (
-                    <p className={styles.note}>Tick the statement to register.</p>
+                    <p className={styles.note}>Tick the statement to bind.</p>
                   ) : null}
 
                   {registering && progress !== null ? (
@@ -753,7 +753,7 @@ export default function RegisterClipScreen() {
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={progress}
-                        aria-label={progressStatus ?? "Registration progress"}
+                        aria-label={progressStatus ?? "Binding progress"}
                       >
                         <div className={styles.progressBar} style={{ width: `${progress}%` }} />
                       </div>
@@ -780,7 +780,7 @@ export default function RegisterClipScreen() {
                         void runRegister();
                       }}
                     >
-                      {registering ? "Registering…" : "Register this clip"}
+                      {registering ? "Binding…" : "Bind this clip"}
                     </button>
                   </div>
                 </>

@@ -636,7 +636,7 @@ export default function ProfileScreen() {
               <div>
                 <p className={styles.pitchTitle}>Make work of your own?</p>
                 <p className={styles.pitchBody}>
-                  Register it on Saivd before you post it. Your name and the date are bound to the
+                  Bind it on Saivd before you post it. Your name and the date are bound to the
                   exact file.
                 </p>
               </div>
