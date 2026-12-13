@@ -1178,16 +1178,52 @@ textarea.input {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
   flex: 0 1 auto;
+  max-width: 100%;
+}
+.libHeadSide .navUploadBtn {
+  /* Same pill as header nav; readable on the light dashboard surface. */
+  align-self: flex-end;
 }
 .libCounts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
   margin: 0;
   font-size: 13px;
-  line-height: 1.3;
+  line-height: 1.35;
   color: var(--mist-400);
   text-align: right;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.libVaultLabel,
+.libVaultNums {
+  display: block;
+  max-width: 100%;
+}
+.libVaultLabel {
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+@media (max-width: 560px) {
+  .libHeadSide {
+    align-items: stretch;
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .libHeadSide .navUploadBtn {
+    align-self: stretch;
+    width: 100%;
+    height: 40px;
+  }
+  .libCounts {
+    align-items: flex-start;
+    text-align: left;
+  }
 }
 .libSearch {
   position: relative;
@@ -1718,18 +1754,21 @@ textarea.input {
   }
   .libHeadSide {
     flex: 0 0 auto;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: stretch;
     gap: 12px;
     width: 100%;
     min-width: 0;
+  }
+  .libHeadSide .navUploadBtn {
+    align-self: flex-start;
   }
   .libHeadSide .textButton {
     min-height: 0;
     flex-shrink: 0;
   }
   .libCounts {
+    align-items: flex-start;
     text-align: left;
     min-width: 0;
   }

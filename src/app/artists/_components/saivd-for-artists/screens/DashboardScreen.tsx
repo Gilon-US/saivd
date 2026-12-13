@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { UploadIcon } from "lucide-react";
 import styles from "../pilot.module.css";
 import { content } from "../content";
 import { Shell, Eyebrow, cx } from "../ui";
@@ -473,12 +474,23 @@ export default function DashboardScreen() {
             </div>
             <div className={styles.libHeadSide}>
               <p className={styles.libCounts} aria-live="polite">
-                {videosLoading || imagesLoading
-                  ? "Registered Content: …"
-                  : `Registered Content: ${videoCount} ${
-                      videoCount === 1 ? "Video" : "Videos"
-                    } • ${imageCount} ${imageCount === 1 ? "Image" : "Images"}`}
+                <span className={styles.libVaultLabel}>
+                  {displayName
+                    ? `${displayName} ${c.vaultHoldsLabel}`
+                    : c.vaultHoldsLabel}
+                </span>
+                <span className={styles.libVaultNums}>
+                  {videosLoading || imagesLoading
+                    ? "…"
+                    : `${videoCount} ${
+                        videoCount === 1 ? "Video" : "Videos"
+                      } • ${imageCount} ${imageCount === 1 ? "Image" : "Images"}`}
+                </span>
               </p>
+              <Link href="/artists/upload" className={styles.navUploadBtn}>
+                <UploadIcon className="h-4 w-4" aria-hidden="true" />
+                {content.nav.startBinding}
+              </Link>
             </div>
           </div>
 

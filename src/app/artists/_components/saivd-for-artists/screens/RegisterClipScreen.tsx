@@ -19,6 +19,7 @@ import { useVideoUpload } from "@/hooks/useVideoUpload";
 import { useImageUpload } from "@/hooks/useImageUpload";
 import { getPublicWatchUrl } from "@/lib/public-media-urls";
 import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
+import { generateVideoThumbnail } from "@/utils/videoThumbnail";
 import {
   c2paStatusLabel,
   type C2paStatus,
@@ -168,26 +169,70 @@ function ReceiptStamp() {
   );
 }
 
-function FileThumb({ file }: { file: File }) {
-  const [url, setUrl] = useState<string | null>(null);
+function FileThumb({
+  file,
+  previewUrl,
+}: {
+  file: File;
+  /** Shared preview from parent when this is the primary file (image blob or video poster). */
+  previewUrl?: string | null;
+}) {
+  const [localUrl, setLocalUrl] = useState<string | null>(null);
   const isImage = file.type.startsWith("image/");
+  const url = previewUrl || localUrl;
 
   useEffect(() => {
-    if (!isImage) {
-      setUrl(null);
+    if (previewUrl || !isImage) {
+      setLocalUrl(null);
       return;
     }
     const next = URL.createObjectURL(file);
-    setUrl(next);
+    setLocalUrl(next);
     return () => URL.revokeObjectURL(next);
-  }, [file, isImage]);
+  }, [file, isImage, previewUrl]);
 
-  if (isImage && url) {
+  if (url) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={url} alt="" className={styles.fileThumb} />;
   }
   return (
     <span className={cx(styles.fileThumb, styles.fileThumbStripes)} aria-hidden="true" />
+  );
+}
+
+function BindSelectedPreview({
+  file,
+  previewUrl,
+  mediaKind,
+  extraCount,
+}: {
+  file: File | null;
+  previewUrl: string | null;
+  mediaKind: MediaKind | null;
+  extraCount: number;
+}) {
+  if (!file || !mediaKind) return null;
+  const typeLabel = mediaKind === "video" ? "Video" : "Image";
+  return (
+    <div className={styles.bindPreview} aria-label="Selected file">
+      <div className={styles.bindPreviewFrame}>
+        {previewUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={previewUrl} alt="" className={styles.bindPreviewImg} />
+        ) : (
+          <span className={cx(styles.bindPreviewImg, styles.fileThumbStripes)} aria-hidden="true" />
+        )}
+      </div>
+      <div className={styles.bindPreviewMeta}>
+        <p className={styles.bindPreviewName}>{file.name}</p>
+        <p className={styles.bindPreviewType}>{typeLabel}</p>
+        {extraCount > 0 ? (
+          <p className={styles.bindPreviewExtra}>
+            {`Plus ${extraCount} more file${extraCount === 1 ? "" : "s"} in this batch`}
+          </p>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -218,6 +263,9 @@ export default function RegisterClipScreen() {
     useState<LocationVisibility>("hidden");
   const [locationSource, setLocationSource] = useState<LocationSource | null>(null);
   const [deviceLocBusy, setDeviceLocBusy] = useState(false);
+  /** Stable preview for steps 1–3: image object URL or video poster data URL. */
+  const [bindPreviewUrl, setBindPreviewUrl] = useState<string | null>(null);
+  const bindPreviewBlobRef = useRef<string | null>(null);
 
   const [registering, setRegistering] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
@@ -267,6 +315,56 @@ export default function RegisterClipScreen() {
     if (!receipt) return;
     receiptTitleRef.current?.focus();
   }, [receipt]);
+
+  // Build one preview for the primary file; reuse across steps 1–3; revoke blob URLs.
+  useEffect(() => {
+    const file = files[0] ?? null;
+    let cancelled = false;
+
+    const revokeBlob = () => {
+      if (bindPreviewBlobRef.current) {
+        URL.revokeObjectURL(bindPreviewBlobRef.current);
+        bindPreviewBlobRef.current = null;
+      }
+    };
+
+    if (!file) {
+      revokeBlob();
+      setBindPreviewUrl(null);
+      return;
+    }
+
+    if (file.type.startsWith("image/")) {
+      revokeBlob();
+      const next = URL.createObjectURL(file);
+      bindPreviewBlobRef.current = next;
+      setBindPreviewUrl(next);
+      return () => {
+        cancelled = true;
+        revokeBlob();
+        setBindPreviewUrl(null);
+      };
+    }
+
+    if (file.type.startsWith("video/")) {
+      revokeBlob();
+      setBindPreviewUrl(null);
+      void generateVideoThumbnail(file, {width: 240, height: 240, quality: 0.75, seekTime: 0.1})
+        .then((dataUrl) => {
+          if (!cancelled) setBindPreviewUrl(dataUrl);
+        })
+        .catch(() => {
+          if (!cancelled) setBindPreviewUrl(null);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    revokeBlob();
+    setBindPreviewUrl(null);
+    return;
+  }, [files]);
 
   // Inspect ORIGINAL primary file when entering step 2.
   useEffect(() => {
@@ -387,6 +485,11 @@ export default function RegisterClipScreen() {
     setLocationVisibility("hidden");
     setLocationSource(null);
     setDeviceLocBusy(false);
+    if (bindPreviewBlobRef.current) {
+      URL.revokeObjectURL(bindPreviewBlobRef.current);
+      bindPreviewBlobRef.current = null;
+    }
+    setBindPreviewUrl(null);
     setRegistering(false);
     setRegisterError(null);
     setActiveBatchId(null);
@@ -732,7 +835,10 @@ export default function RegisterClipScreen() {
                     <ul className={styles.fileList}>
                       {files.map((file, index) => (
                         <li key={`${file.name}-${file.size}-${index}`} className={styles.fileRow}>
-                          <FileThumb file={file} />
+                          <FileThumb
+                            file={file}
+                            previewUrl={index === 0 ? bindPreviewUrl : null}
+                          />
                           <div className={styles.fileMeta}>
                             <p className={styles.fileName}>{file.name}</p>
                             <p className={styles.fileSize}>{formatFileSize(file.size)}</p>
@@ -766,6 +872,12 @@ export default function RegisterClipScreen() {
 
               {step === 2 ? (
                 <>
+                  <BindSelectedPreview
+                    file={primaryFile}
+                    previewUrl={bindPreviewUrl}
+                    mediaKind={mediaKind}
+                    extraCount={Math.max(0, files.length - 1)}
+                  />
                   <div className={styles.tintCard}>
                     <label className={styles.field} htmlFor="bind-title">
                       <span className={styles.fieldLabel}>Title</span>
@@ -998,6 +1110,12 @@ export default function RegisterClipScreen() {
               {step === 3 ? (
                 <>
                   <h2 className={styles.h2}>Check it, then bind</h2>
+                  <BindSelectedPreview
+                    file={primaryFile}
+                    previewUrl={bindPreviewUrl}
+                    mediaKind={mediaKind}
+                    extraCount={Math.max(0, files.length - 1)}
+                  />
                   <ul className={styles.records}>
                     {(
                       [
