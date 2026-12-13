@@ -22,6 +22,9 @@ export const content = {
   nav: {
     discover: "Discover",
     dashboard: "Dashboard",
+    profile: "Profile",
+    settings: "Settings",
+    startBinding: "Start binding",
     register: "Register a clip",
     homeLabel: "Saivd for Artists home",
   },
@@ -316,6 +319,7 @@ export const content = {
   dashboard: {
     eyebrow: "Dashboard",
     title: "Everything you've bound, in one place.",
+    vaultHoldsLabel: "Saivd Vault currently holds:",
     statClips: "Clips registered",
     statRequests: "Open license requests",
     statReports: "New copy reports",

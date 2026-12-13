@@ -102,26 +102,26 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
             </Link>
 
             <div className={styles.navLinksDesktop}>
-              <Link href="/artists/dashboard" className={navLinkClass(pathname, "/artists/dashboard")}>
-                {c.dashboard}
-              </Link>
-              <Link href="/artists/upload" className={styles.navUploadBtn}>
-                <UploadIcon className="h-4 w-4" aria-hidden="true" />
-                Bind
-              </Link>
-              <Link href="/artists/profile" className={navLinkClass(pathname, "/artists/profile")}>
-                Profile
-              </Link>
-              {isArtistAdmin && (
-                <Link href="/artists/settings" className={navLinkClass(pathname, "/artists/settings")}>
-                  Settings
-                </Link>
-              )}
-              {isArtistAdmin && (
+              {isArtistAdmin ? (
                 <Link href="/artists/discover" className={navLinkClass(pathname, "/artists/discover")}>
                   {c.discover}
                 </Link>
-              )}
+              ) : null}
+              <Link href="/artists/dashboard" className={navLinkClass(pathname, "/artists/dashboard")}>
+                {c.dashboard}
+              </Link>
+              <Link href="/artists/profile" className={navLinkClass(pathname, "/artists/profile")}>
+                {c.profile}
+              </Link>
+              {isArtistAdmin ? (
+                <Link href="/artists/settings" className={navLinkClass(pathname, "/artists/settings")}>
+                  {c.settings}
+                </Link>
+              ) : null}
+              <Link href="/artists/upload" className={styles.navUploadBtn}>
+                <UploadIcon className="h-4 w-4" aria-hidden="true" />
+                {c.startBinding}
+              </Link>
               <div className={styles.navAccount}>
                 <div className={styles.navAccountText}>
                   <span className={styles.navAccountName}>{accountName}</span>
@@ -137,9 +137,6 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
             </div>
 
             <div className={styles.navMobileActions} ref={menuWrapRef}>
-              <Link href="/artists/upload" className={styles.navUploadBtn}>
-                Bind
-              </Link>
               <button
                 type="button"
                 className={styles.navMenuBtn}
@@ -152,6 +149,16 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
               </button>
               {menuOpen ? (
                 <div id={menuId} className={styles.navMobileMenu} role="menu">
+                  {isArtistAdmin ? (
+                    <Link
+                      href="/artists/discover"
+                      className={navLinkClass(pathname, "/artists/discover")}
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      {c.discover}
+                    </Link>
+                  ) : null}
                   <Link
                     href="/artists/dashboard"
                     className={navLinkClass(pathname, "/artists/dashboard")}
@@ -166,7 +173,7 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
                     role="menuitem"
                     onClick={() => setMenuOpen(false)}
                   >
-                    Profile
+                    {c.profile}
                   </Link>
                   {isArtistAdmin ? (
                     <Link
@@ -175,19 +182,18 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
                       role="menuitem"
                       onClick={() => setMenuOpen(false)}
                     >
-                      Settings
+                      {c.settings}
                     </Link>
                   ) : null}
-                  {isArtistAdmin ? (
-                    <Link
-                      href="/artists/discover"
-                      className={navLinkClass(pathname, "/artists/discover")}
-                      role="menuitem"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      {c.discover}
-                    </Link>
-                  ) : null}
+                  <Link
+                    href="/artists/upload"
+                    className={styles.navUploadBtn}
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <UploadIcon className="h-4 w-4" aria-hidden="true" />
+                    {c.startBinding}
+                  </Link>
                   <div className={styles.navMobileMenuAccount}>
                     {accountName ? <span className={styles.navAccountName}>{accountName}</span> : null}
                     {accountEmail ? <span className={styles.navAccountEmail}>{accountEmail}</span> : null}
