@@ -3,7 +3,7 @@
 import {useState} from "react";
 import Link from "next/link";
 import {createClient} from "@/utils/supabase/client";
-import {uiBasePath} from "@/lib/app-role";
+import {homePath} from "@/lib/app-role";
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
@@ -30,7 +30,7 @@ export function LoginForm() {
       const {data: profile} = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
       role = (profile?.role as string | undefined) ?? "user";
     }
-    return `${uiBasePath(role)}/videos`;
+    return homePath(role);
   };
 
   const validateForm = () => {

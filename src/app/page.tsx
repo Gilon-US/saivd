@@ -4,7 +4,7 @@ import {useEffect} from "react";
 import {useRouter} from "next/navigation";
 import {useAuth} from "@/contexts/AuthContext";
 import {createClient} from "@/utils/supabase/client";
-import {uiBasePath} from "@/lib/app-role";
+import {homePath} from "@/lib/app-role";
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
 import {Button} from "@/components/ui/button";
 import Link from "next/link";
@@ -25,7 +25,7 @@ export default function Home() {
         const {data: profile} = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
         role = (profile?.role as string | undefined) ?? "user";
       }
-      if (!cancelled) router.push(`${uiBasePath(role)}/videos`);
+      if (!cancelled) router.push(homePath(role));
     })();
     return () => {
       cancelled = true;

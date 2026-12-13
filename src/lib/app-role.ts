@@ -23,6 +23,11 @@ export function uiBasePath(role: string | null | undefined): "/artists" | "/dash
   return isArtistRole(role) ? "/artists" : "/dashboard";
 }
 
+/** Post-login / root landing path. Artists → dashboard; staff/creators → videos. */
+export function homePath(role: string | null | undefined): "/artists/dashboard" | "/dashboard/videos" {
+  return isArtistRole(role) ? "/artists/dashboard" : "/dashboard/videos";
+}
+
 /**
  * Staff when DB role qualifies or the signed-in user is the bootstrap superuser email.
  * Pass `authEmail` (from useAuth) as a second argument so the check works even while
