@@ -1,7 +1,7 @@
 import {createServerClient} from "@supabase/ssr";
 import {NextResponse, type NextRequest} from "next/server";
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
-import {uiBasePath} from "@/lib/app-role";
+import {homePath} from "@/lib/app-role";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -105,7 +105,7 @@ export async function updateSession(request: NextRequest) {
     const isArtist = role === "artist" || role === "artist_admin";
 
     if (isAuthRoute || isRootRoute) {
-      return NextResponse.redirect(new URL(`${uiBasePath(role)}/videos`, request.url));
+      return NextResponse.redirect(new URL(homePath(role), request.url));
     }
 
     if (isArtist && isDashboardPath) {

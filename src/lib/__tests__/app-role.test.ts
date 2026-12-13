@@ -1,5 +1,5 @@
 import {BOOTSTRAP_SUPERUSER_EMAIL} from "@/lib/bootstrap-superuser";
-import {effectiveProfileRole, isStaffProfile, isStaffRole, isSuperuserProfile, uiBasePath} from "@/lib/app-role";
+import {effectiveProfileRole, homePath, isStaffProfile, isStaffRole, isSuperuserProfile, uiBasePath} from "@/lib/app-role";
 
 describe("isStaffRole", () => {
   it("returns true for admin, superuser, and artist_admin", () => {
@@ -30,6 +30,20 @@ describe("uiBasePath", () => {
     expect(uiBasePath("admin")).toBe("/dashboard");
     expect(uiBasePath("superuser")).toBe("/dashboard");
     expect(uiBasePath(null)).toBe("/dashboard");
+  });
+});
+
+describe("homePath", () => {
+  it("sends artist roles to /artists/dashboard", () => {
+    expect(homePath("artist")).toBe("/artists/dashboard");
+    expect(homePath("artist_admin")).toBe("/artists/dashboard");
+  });
+
+  it("sends everyone else to /dashboard/videos", () => {
+    expect(homePath("user")).toBe("/dashboard/videos");
+    expect(homePath("admin")).toBe("/dashboard/videos");
+    expect(homePath("superuser")).toBe("/dashboard/videos");
+    expect(homePath(null)).toBe("/dashboard/videos");
   });
 });
 
