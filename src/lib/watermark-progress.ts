@@ -119,7 +119,10 @@ export function isVideoWatermarking(
 ): boolean {
   if (pendingJob?.failed) return false;
   // Completed videos must not keep showing Redis leftovers (e.g. "Concatenating and muxing").
-  if (video.status === "processed" || Boolean(video.processed_url)) return false;
+  // Re-watermark keeps the old processed_url while status is "processing" — still show progress.
+  if (video.status === "processed" || (Boolean(video.processed_url) && video.status !== "processing")) {
+    return false;
+  }
   return video.status === "processing" || Boolean(pendingJob);
 }
 

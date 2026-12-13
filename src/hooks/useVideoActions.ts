@@ -481,7 +481,9 @@ export function useVideoActions({
           }
 
           for (const video of currentVideos) {
-            if ((video.status === "processed" || Boolean(video.processed_url)) && updatedPendingJobs[video.id]) {
+            // Only clear when watermark finished. Re-watermark leaves processed_url set
+            // while status is still "processing" — keep pendingJobs for progress UI.
+            if (video.status === "processed" && updatedPendingJobs[video.id]) {
               delete updatedPendingJobs[video.id];
               hasUpdates = true;
             }
