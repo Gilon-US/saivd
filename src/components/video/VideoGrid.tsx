@@ -22,6 +22,13 @@ export type Video = {
   title?: string | null;
   /** Optional caption from bind details. */
   caption?: string | null;
+  location_lat?: number | null;
+  location_lng?: number | null;
+  location_label?: string | null;
+  location_visibility?: string | null;
+  location_source?: string | null;
+  c2pa_status?: string | null;
+  c2pa_issuer?: string | null;
   original_url: string;
   original_thumbnail_url: string;
   preview_thumbnail_data: string | null;

@@ -4,6 +4,10 @@ import {createServiceRoleClient} from "@/utils/supabase/service";
 import {HeadObjectCommand} from "@aws-sdk/client-s3";
 import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
 import {watermarkImageSync} from "@/lib/watermark-image";
+import {
+  applyProvenanceToInsertRow,
+  parseProvenanceFromConfirmBody,
+} from "@/lib/media-provenance";
 
 /**
  * POST /api/images/confirm
@@ -19,7 +23,7 @@ import {watermarkImageSync} from "@/lib/watermark-image";
  * final row state in the response body. Watermark failure does not roll
  * back the upload (the original is still recoverable).
  *
- * Optional body fields: title, caption (trimmed strings; empty → null).
+ * Optional body fields: title, caption, location*, c2pa* (omitted when empty).
  */
 function optionalText(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -39,9 +43,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const {key, filename, filesize, contentType, title, caption} = await request.json();
+    const body = (await request.json()) as Record<string, unknown>;
+    const {key, filename, filesize, contentType, title, caption} = body;
 
-    if (!key || !filename || !filesize || !contentType) {
+    if (
+      typeof key !== "string" ||
+      typeof filename !== "string" ||
+      typeof filesize !== "number" ||
+      typeof contentType !== "string"
+    ) {
       return NextResponse.json(
         {success: false, error: {code: "validation_error", message: "Missing required fields"}},
         {status: 400}
@@ -50,6 +60,7 @@ export async function POST(request: NextRequest) {
 
     const titleValue = optionalText(title);
     const captionValue = optionalText(caption);
+    const provenance = parseProvenanceFromConfirmBody(body);
 
     // Step 1: verify the file is in Wasabi.
     try {
@@ -62,8 +73,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Step 2: insert row with status='uploaded'.
-    // Only include title/caption keys when non-empty so inserts succeed before
-    // 20261213000000_media_title_caption.sql is applied.
+    // Only include optional keys when non-empty so inserts succeed before
+    // title/caption and c2pa/location migrations are applied.
     const imageRow: Record<string, unknown> = {
       user_id: user.id,
       filename,
@@ -76,6 +87,7 @@ export async function POST(request: NextRequest) {
     };
     if (titleValue !== null) imageRow.title = titleValue;
     if (captionValue !== null) imageRow.caption = captionValue;
+    applyProvenanceToInsertRow(imageRow, provenance);
 
     const serviceClient = createServiceRoleClient();
     const {data: image, error: insertError} = await serviceClient

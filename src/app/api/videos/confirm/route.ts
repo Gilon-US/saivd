@@ -2,6 +2,10 @@ import {NextRequest, NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
 import {HeadObjectCommand} from "@aws-sdk/client-s3";
 import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
+import {
+  applyProvenanceToInsertRow,
+  parseProvenanceFromConfirmBody,
+} from "@/lib/media-provenance";
 
 /**
  * POST /api/videos/confirm
@@ -15,6 +19,7 @@ import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
  * - contentType: The MIME type of the file
  * - title: Optional display title (trimmed; empty → null)
  * - caption: Optional caption (trimmed; empty → null)
+ * - location* / c2pa*: Optional provenance from bind-time client inspection
  *
  * Response:
  * - success: Boolean indicating if the request was successful
@@ -45,6 +50,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse request body
+    const body = (await request.json()) as Record<string, unknown>;
     const {
       key,
       filename,
@@ -54,10 +60,15 @@ export async function POST(request: NextRequest) {
       sourceDisplayAspect,
       title,
       caption,
-    } = await request.json();
+    } = body;
 
     // Validate input
-    if (!key || !filename || !filesize || !contentType) {
+    if (
+      typeof key !== "string" ||
+      typeof filename !== "string" ||
+      typeof filesize !== "number" ||
+      typeof contentType !== "string"
+    ) {
       return NextResponse.json(
         {success: false, error: {code: "validation_error", message: "Missing required fields"}},
         {status: 400}
@@ -66,6 +77,7 @@ export async function POST(request: NextRequest) {
 
     const titleValue = optionalText(title);
     const captionValue = optionalText(caption);
+    const provenance = parseProvenanceFromConfirmBody(body);
 
     // Verify the file exists in Wasabi
     try {
@@ -91,8 +103,8 @@ export async function POST(request: NextRequest) {
         ? sourceDisplayAspect
         : null;
 
-    // Only include title/caption keys when non-empty so inserts succeed before
-    // 20261213000000_media_title_caption.sql is applied.
+    // Only include optional keys when non-empty so inserts succeed before
+    // title/caption and c2pa/location migrations are applied.
     const videoRow: Record<string, unknown> = {
       user_id: userData.user.id, // We know user is authenticated here
       filename,
@@ -108,6 +120,7 @@ export async function POST(request: NextRequest) {
     };
     if (titleValue !== null) videoRow.title = titleValue;
     if (captionValue !== null) videoRow.caption = captionValue;
+    applyProvenanceToInsertRow(videoRow, provenance);
 
     // Store video metadata in Supabase (normalization_status pending until normalize callback runs)
     const {data: video, error} = await supabase
