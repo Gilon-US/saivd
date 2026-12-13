@@ -61,6 +61,10 @@ export type VideoBatchUploadResult = {
 export type VideoUploadOptions = {
   silentToasts?: boolean;
   batchId?: string;
+  /** Optional display title saved on confirm. */
+  title?: string | null;
+  /** Optional caption saved on confirm. */
+  caption?: string | null;
 };
 
 export type VideoBatchUploadOptions = {
@@ -70,6 +74,9 @@ export type VideoBatchUploadOptions = {
   batchId?: string;
   /** Existing library videos — same filename (case-insensitive) is skipped. */
   existingVideos?: {filename: string}[];
+  /** Applied to every file in the batch on confirm. */
+  title?: string | null;
+  caption?: string | null;
 };
 
 const DEFAULT_BATCH_CONCURRENCY = 1;
@@ -139,6 +146,8 @@ export function useVideoUpload() {
     const abortController = new AbortController();
     const silentToasts = options?.silentToasts ?? false;
     const batchId = options?.batchId;
+    const title = options?.title ?? null;
+    const caption = options?.caption ?? null;
 
     setUploads((prev) => ({
       ...prev,
@@ -309,6 +318,8 @@ export function useVideoUpload() {
           contentType: file.type,
           previewThumbnailData: previewThumbnail,
           sourceDisplayAspect,
+          ...(typeof title === "string" && title.trim() ? {title: title.trim()} : {}),
+          ...(typeof caption === "string" && caption.trim() ? {caption: caption.trim()} : {}),
         }),
         credentials: "include",
         signal: abortController.signal,
@@ -487,7 +498,12 @@ export function useVideoUpload() {
 
     await mapWithConcurrency(filesToUpload, concurrency, async (file) => {
       try {
-        const result = await uploadVideo(file, {silentToasts: true, batchId});
+        const result = await uploadVideo(file, {
+          silentToasts: true,
+          batchId,
+          title: options?.title,
+          caption: options?.caption,
+        });
         succeeded.push(result);
       } catch (error: unknown) {
         if (error instanceof Error && error.name === "AbortError") {

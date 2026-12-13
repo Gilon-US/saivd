@@ -155,10 +155,10 @@ export function matchesAnyDateFilter(
   return filters.some((f) => matchesDateFilter(iso, f, now));
 }
 
-export function matchesSearch(filename: string, query: string): boolean {
+export function matchesSearch(haystack: string, query: string): boolean {
   const q = query.trim().toLocaleLowerCase();
   if (!q) return true;
-  return filename.toLocaleLowerCase().includes(q);
+  return haystack.toLocaleLowerCase().includes(q);
 }
 
 export function countPanelFilters(panel: PanelFilters): number {
@@ -179,10 +179,15 @@ export function sortLibraryItems<T extends { filename: string }>(
   sort: SortOption,
   getDate: (item: T) => string | null | undefined,
   getFeatured?: (item: T) => boolean,
+  getTitle?: (item: T) => string | null | undefined,
 ): T[] {
   const dateMs = (item: T): number => {
     const t = new Date(getDate(item) || 0).getTime();
     return Number.isFinite(t) ? t : 0;
+  };
+  const sortName = (item: T): string => {
+    const titled = getTitle?.(item)?.trim();
+    return nameSortKey(titled || item.filename);
   };
   const copy = [...items];
   copy.sort((a, b) => {
@@ -194,7 +199,7 @@ export function sortLibraryItems<T extends { filename: string }>(
       return dateMs(b) - dateMs(a);
     }
     if (sort === "name_asc" || sort === "name_desc") {
-      const cmp = nameSortKey(a.filename).localeCompare(nameSortKey(b.filename));
+      const cmp = sortName(a).localeCompare(sortName(b));
       return sort === "name_asc" ? cmp : -cmp;
     }
     const aOk = dateMs(a);
@@ -210,6 +215,8 @@ export type LibraryFilterAccessors<T> = {
   getBytes: (item: T) => number | null | undefined;
   getDurationSeconds?: (item: T) => number | null | undefined;
   getFeatured?: (item: T) => boolean;
+  /** Optional display title for search and name sort. */
+  getTitle?: (item: T) => string | null | undefined;
 };
 
 export function filterLibraryItems<T extends { filename: string }>(
@@ -225,7 +232,9 @@ export function filterLibraryItems<T extends { filename: string }>(
   const lengthSet = new Set(opts.panel.lengthBuckets);
 
   const filtered = items.filter((item) => {
-    if (!matchesSearch(item.filename, opts.query)) return false;
+    const titled = opts.getTitle?.(item)?.trim() || "";
+    const searchHaystack = titled ? `${item.filename} ${titled}` : item.filename;
+    if (!matchesSearch(searchHaystack, opts.query)) return false;
     if (!matchesAnyDateFilter(opts.getDate(item), opts.panel.dateFilters)) return false;
 
     if (typeSet.size > 0) {
@@ -246,7 +255,7 @@ export function filterLibraryItems<T extends { filename: string }>(
     return true;
   });
 
-  return sortLibraryItems(filtered, opts.sort, opts.getDate, opts.getFeatured);
+  return sortLibraryItems(filtered, opts.sort, opts.getDate, opts.getFeatured, opts.getTitle);
 }
 
 export function libraryFiltersActive(opts: {

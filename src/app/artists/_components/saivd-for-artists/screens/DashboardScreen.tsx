@@ -237,6 +237,7 @@ export default function DashboardScreen() {
         getBytes: (v) => v.filesize,
         getDurationSeconds: (v) => v.duration,
         getFeatured: (v) => isFeatured(v, "video"),
+        getTitle: (v) => v.title,
       }),
     [videosWithExtras, query, panel, sort, showLengthFilter, isFeatured],
   );
@@ -251,6 +252,7 @@ export default function DashboardScreen() {
         getContentType: (img) => img.content_type,
         getBytes: (img) => img.file_size,
         getFeatured: (img) => isFeatured(img, "image"),
+        getTitle: (img) => img.title,
       }),
     [images, query, panel, sort, isFeatured],
   );

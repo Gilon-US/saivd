@@ -13,6 +13,8 @@ import { UploadIcon, CheckCircleIcon, AlertCircleIcon } from 'lucide-react';
 export type Video = {
   id: string;
   filename: string;
+  title?: string | null;
+  caption?: string | null;
   original_url: string;
   original_thumbnail_url: string;
   preview_thumbnail_data: string | null;

@@ -24,6 +24,7 @@ import { ProfileWorkVerificationModal } from "../ProfileWorkVerificationModal";
 import { useOnProfileFeatured } from "../onProfileFeatured";
 import { hasWatermarkedCopy } from "../dashLibraryUtils";
 import { formatDurationSeconds } from "../dashMediaMeta";
+import { mediaDisplayTitle } from "../mediaDisplayTitle";
 import { SaivdSearchIcon } from "../Logo";
 
 type ProfileTab = "videos" | "images" | "about";
@@ -95,20 +96,8 @@ function restOfBio(bio: string, lead: string): string {
   return full === lead ? "" : full;
 }
 
-/**
- * Display / search / sort title for a library item.
- * Today: file name without extension (extensions clutter UUID-heavy names).
- * Later: return a real title field here when it exists on the record.
- */
 function getItemTitle(item: { filename: string; title?: string | null }): string {
-  const fromField = item.title?.trim();
-  if (fromField) return fromField;
-  const trimmed = item.filename.trim();
-  const lastDot = trimmed.lastIndexOf(".");
-  if (lastDot > 0 && lastDot < trimmed.length - 1) {
-    return trimmed.slice(0, lastDot);
-  }
-  return trimmed;
+  return mediaDisplayTitle(item, { stripExtensionFallback: true });
 }
 
 function titleSortKey(title: string): string {
