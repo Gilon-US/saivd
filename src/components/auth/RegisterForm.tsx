@@ -8,11 +8,8 @@ import {SignupCaptcha} from "@/components/auth/SignupCaptcha";
 import {isSignupCaptchaClientEnabled} from "@/lib/signup-captcha";
 import {getPasswordPolicyError, PASSWORD_RULES} from "@/lib/password-policy";
 import {validatePhoneNumber} from "@/lib/phone-validation";
-import {Button} from "@/components/ui/button";
-import {Input} from "@/components/ui/input";
-import {Label} from "@/components/ui/label";
-import {cn} from "@/lib/utils";
 import {toast} from "sonner";
+import styles from "./auth.module.css";
 
 type FieldErrors = {
   email?: string;
@@ -78,10 +75,13 @@ export function RegisterForm() {
     setTouched((prev) => ({...prev, [field]: true}));
   }, []);
 
-  const handleCaptchaToken = useCallback((token: string | null) => {
-    setCaptchaToken(token);
-    if (token) setFieldError("captcha", undefined);
-  }, [setFieldError]);
+  const handleCaptchaToken = useCallback(
+    (token: string | null) => {
+      setCaptchaToken(token);
+      if (token) setFieldError("captcha", undefined);
+    },
+    [setFieldError],
+  );
 
   const runEmailValidation = useCallback(
     (value: string, show: boolean) => {
@@ -123,7 +123,7 @@ export function RegisterForm() {
       confirmPassword: validateConfirmPassword(password, confirmPassword),
       acceptedTerms: acceptedTerms
         ? undefined
-        : "You must read and accept the Terms and Conditions",
+        : "You must read and accept the terms and conditions",
       captcha:
         captchaRequired && !captchaToken ? "Please complete the security check" : undefined,
     };
@@ -206,7 +206,7 @@ export function RegisterForm() {
         return;
       }
 
-      toast.success("Account created", {description: "Welcome to SAIVD"});
+      toast.success("Account created", {description: "Welcome to Saivd"});
       window.location.href = `${uiBasePath("user")}/videos`;
     } catch {
       setFieldError("general", "An unexpected error occurred");
@@ -217,173 +217,192 @@ export function RegisterForm() {
   };
 
   return (
-    <div className="w-full max-w-md space-y-6">
-      <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-bold">Create an account</h1>
-        <p className="text-gray-500 dark:text-gray-400">Enter your information to get started</p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {errors.general && (
-          <div className="p-3 text-sm text-white bg-red-500 rounded">{errors.general}</div>
-        )}
-
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="name@example.com"
-            value={email}
-            onChange={(e) => {
-              const value = e.target.value;
-              setEmail(value);
-              runEmailValidation(value, touched.email);
-            }}
-            onBlur={() => {
-              markTouched("email");
-              runEmailValidation(email, true);
-            }}
-            disabled={isLoading}
-            aria-invalid={Boolean(errors.email)}
-          />
-          {errors.email && <p className="text-sm text-red-500">{errors.email}</p>}
+    <div className={`${styles.panel} ${styles.panelWide}`}>
+      <div className={styles.card}>
+        <div className={styles.header}>
+          <h1 className={styles.title}>Create an account</h1>
+          <p className={styles.lede}>Enter your details to get started.</p>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="phone">Phone number</Label>
-          <Input
-            id="phone"
-            type="tel"
-            autoComplete="tel"
-            placeholder="+1 415 555 2671 or 415 555 2671"
-            value={phone}
-            onChange={(e) => {
-              const value = e.target.value;
-              setPhone(value);
-              runPhoneValidation(value, touched.phone);
-            }}
-            onBlur={() => {
-              markTouched("phone");
-              runPhoneValidation(phone, true);
-            }}
-            disabled={isLoading}
-            aria-invalid={Boolean(errors.phone)}
-          />
-          <p className="text-xs text-muted-foreground">
-            US 10-digit or international with country code (e.g. +44…). SMS verification is not
-            required yet.
-          </p>
-          {errors.phone && <p className="text-sm text-red-500">{errors.phone}</p>}
-        </div>
+        <form onSubmit={handleSubmit} className={styles.form} noValidate>
+          {errors.general ? <div className={styles.alert}>{errors.general}</div> : null}
 
-        <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => {
-              const value = e.target.value;
-              setPassword(value);
-              runPasswordValidation(value, touched.password);
-              runConfirmValidation(value, confirmPassword, touched.confirmPassword || Boolean(confirmPassword));
-            }}
-            onBlur={() => {
-              markTouched("password");
-              runPasswordValidation(password, true);
-            }}
-            disabled={isLoading}
-            aria-invalid={Boolean(errors.password)}
-          />
-          <ul className="space-y-1 text-xs" aria-live="polite">
-            {PASSWORD_RULES.map((rule) => {
-              const met = rule.test(password);
-              return (
-                <li
-                  key={rule.id}
-                  className={cn(
-                    "flex items-center gap-2",
-                    met ? "text-green-600 dark:text-green-500" : "text-muted-foreground",
-                  )}>
-                  <span aria-hidden="true">{met ? "✓" : "○"}</span>
-                  {rule.label}
-                </li>
-              );
-            })}
-          </ul>
-          {errors.password && <p className="text-sm text-red-500">{errors.password}</p>}
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="confirmPassword">Confirm Password</Label>
-          <Input
-            id="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            placeholder="••••••••"
-            value={confirmPassword}
-            onChange={(e) => {
-              const value = e.target.value;
-              setConfirmPassword(value);
-              runConfirmValidation(password, value, touched.confirmPassword || Boolean(value));
-            }}
-            onBlur={() => {
-              markTouched("confirmPassword");
-              runConfirmValidation(password, confirmPassword, true);
-            }}
-            disabled={isLoading}
-            aria-invalid={Boolean(errors.confirmPassword)}
-          />
-          {errors.confirmPassword && (
-            <p className="text-sm text-red-500">{errors.confirmPassword}</p>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-start gap-2">
+          <div className={styles.field}>
+            <label htmlFor="email" className={styles.label}>
+              Email
+            </label>
             <input
-              id="acceptedTerms"
-              type="checkbox"
-              checked={acceptedTerms}
+              id="email"
+              className={styles.input}
+              type="email"
+              autoComplete="email"
+              placeholder="name@example.com"
+              value={email}
               onChange={(e) => {
-                const checked = e.target.checked;
-                setAcceptedTerms(checked);
-                markTouched("acceptedTerms");
-                setFieldError(
-                  "acceptedTerms",
-                  checked ? undefined : "You must read and accept the Terms and Conditions",
-                );
+                const value = e.target.value;
+                setEmail(value);
+                runEmailValidation(value, touched.email);
+              }}
+              onBlur={() => {
+                markTouched("email");
+                runEmailValidation(email, true);
               }}
               disabled={isLoading}
-              className="mt-1 h-4 w-4 shrink-0 rounded border-input"
+              aria-invalid={Boolean(errors.email)}
             />
-            <Label htmlFor="acceptedTerms" className="text-sm font-normal leading-snug">
-              I have read and agree to the{" "}
-              <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
-                Terms and Conditions
-              </Link>
-            </Label>
+            {errors.email ? <p className={styles.fieldError}>{errors.email}</p> : null}
           </div>
-          {errors.acceptedTerms && <p className="text-sm text-red-500">{errors.acceptedTerms}</p>}
+
+          <div className={styles.field}>
+            <label htmlFor="phone" className={styles.label}>
+              Phone number
+            </label>
+            <input
+              id="phone"
+              className={styles.input}
+              type="tel"
+              autoComplete="tel"
+              placeholder="+1 415 555 2671 or 415 555 2671"
+              value={phone}
+              onChange={(e) => {
+                const value = e.target.value;
+                setPhone(value);
+                runPhoneValidation(value, touched.phone);
+              }}
+              onBlur={() => {
+                markTouched("phone");
+                runPhoneValidation(phone, true);
+              }}
+              disabled={isLoading}
+              aria-invalid={Boolean(errors.phone)}
+            />
+            <p className={styles.hint}>
+              US 10-digit or international with country code (e.g. +44…). SMS verification is not
+              required yet.
+            </p>
+            {errors.phone ? <p className={styles.fieldError}>{errors.phone}</p> : null}
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="password" className={styles.label}>
+              Password
+            </label>
+            <input
+              id="password"
+              className={styles.input}
+              type="password"
+              autoComplete="new-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => {
+                const value = e.target.value;
+                setPassword(value);
+                runPasswordValidation(value, touched.password);
+                runConfirmValidation(
+                  value,
+                  confirmPassword,
+                  touched.confirmPassword || Boolean(confirmPassword),
+                );
+              }}
+              onBlur={() => {
+                markTouched("password");
+                runPasswordValidation(password, true);
+              }}
+              disabled={isLoading}
+              aria-invalid={Boolean(errors.password)}
+            />
+            <ul className={styles.ruleList} aria-live="polite">
+              {PASSWORD_RULES.map((rule) => {
+                const met = rule.test(password);
+                return (
+                  <li
+                    key={rule.id}
+                    className={`${styles.ruleItem}${met ? ` ${styles.ruleMet}` : ""}`}
+                  >
+                    {rule.label}
+                  </li>
+                );
+              })}
+            </ul>
+            {errors.password ? <p className={styles.fieldError}>{errors.password}</p> : null}
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="confirmPassword" className={styles.label}>
+              Confirm password
+            </label>
+            <input
+              id="confirmPassword"
+              className={styles.input}
+              type="password"
+              autoComplete="new-password"
+              placeholder="••••••••"
+              value={confirmPassword}
+              onChange={(e) => {
+                const value = e.target.value;
+                setConfirmPassword(value);
+                runConfirmValidation(password, value, touched.confirmPassword || Boolean(value));
+              }}
+              onBlur={() => {
+                markTouched("confirmPassword");
+                runConfirmValidation(password, confirmPassword, true);
+              }}
+              disabled={isLoading}
+              aria-invalid={Boolean(errors.confirmPassword)}
+            />
+            {errors.confirmPassword ? (
+              <p className={styles.fieldError}>{errors.confirmPassword}</p>
+            ) : null}
+          </div>
+
+          <div className={styles.field}>
+            <div className={styles.checkboxRow}>
+              <input
+                id="acceptedTerms"
+                className={styles.checkbox}
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setAcceptedTerms(checked);
+                  markTouched("acceptedTerms");
+                  setFieldError(
+                    "acceptedTerms",
+                    checked ? undefined : "You must read and accept the terms and conditions",
+                  );
+                }}
+                disabled={isLoading}
+              />
+              <label htmlFor="acceptedTerms" className={styles.checkboxLabel}>
+                I have read and agree to the{" "}
+                <Link href="/terms" target="_blank" rel="noopener noreferrer" className={styles.footerLink}>
+                  terms and conditions
+                </Link>
+              </label>
+            </div>
+            {errors.acceptedTerms ? (
+              <p className={styles.fieldError}>{errors.acceptedTerms}</p>
+            ) : null}
+          </div>
+
+          <div className={styles.captcha}>
+            <SignupCaptcha onToken={handleCaptchaToken} />
+            {errors.captcha ? <p className={styles.fieldError}>{errors.captcha}</p> : null}
+          </div>
+
+          <button type="submit" className={styles.btn} disabled={isLoading}>
+            {isLoading ? "Creating account…" : "Create account"}
+          </button>
+        </form>
+
+        <div className={styles.footer}>
+          <p>
+            Already have an account?{" "}
+            <Link href="/login" className={styles.footerLink}>
+              Sign in
+            </Link>
+          </p>
         </div>
-
-        <SignupCaptcha onToken={handleCaptchaToken} />
-        {errors.captcha && <p className="text-sm text-red-500">{errors.captcha}</p>}
-
-        <Button type="submit" className="w-full" disabled={isLoading}>
-          {isLoading ? "Creating account..." : "Create account"}
-        </Button>
-      </form>
-
-      <div className="text-center text-sm">
-        Already have an account?{" "}
-        <a href="/login" className="text-blue-500 hover:underline">
-          Sign in
-        </a>
       </div>
     </div>
   );

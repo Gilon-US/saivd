@@ -5,10 +5,8 @@ import Link from "next/link";
 import {createClient} from "@/utils/supabase/client";
 import {homePath} from "@/lib/app-role";
 import {isBootstrapSuperuserEmail} from "@/lib/bootstrap-superuser";
-import {Button} from "@/components/ui/button";
-import {Input} from "@/components/ui/input";
-import {Label} from "@/components/ui/label";
 import {toast} from "sonner";
+import styles from "./auth.module.css";
 
 export function LoginForm() {
   const [email, setEmail] = useState("");
@@ -109,63 +107,75 @@ export function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md space-y-6">
-      <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-bold">Login</h1>
-        <p className="text-gray-500 dark:text-gray-400">Enter your credentials to access your account</p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {errors.general && <div className="p-3 text-sm text-white bg-red-500 rounded">{errors.general}</div>}
-
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="name@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            disabled={isLoading}
-          />
-          {errors.email && <p className="text-sm text-red-500">{errors.email}</p>}
+    <div className={styles.panel}>
+      <div className={styles.card}>
+        <div className={styles.header}>
+          <h1 className={styles.title}>Sign in</h1>
+          <p className={styles.lede}>Enter your email and password to continue.</p>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
-            <a href="/forgot-password" className="text-sm text-blue-500 hover:underline">
-              Forgot password?
-            </a>
+        <form onSubmit={handleSubmit} className={styles.form} noValidate>
+          {errors.general ? <div className={styles.alert}>{errors.general}</div> : null}
+
+          <div className={styles.field}>
+            <label htmlFor="email" className={styles.label}>
+              Email
+            </label>
+            <input
+              id="email"
+              className={styles.input}
+              type="email"
+              autoComplete="email"
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={isLoading}
+              aria-invalid={Boolean(errors.email)}
+            />
+            {errors.email ? <p className={styles.fieldError}>{errors.email}</p> : null}
           </div>
-          <Input
-            id="password"
-            type="password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            disabled={isLoading}
-          />
-          {errors.password && <p className="text-sm text-red-500">{errors.password}</p>}
+
+          <div className={styles.field}>
+            <div className={styles.labelRow}>
+              <label htmlFor="password" className={styles.label}>
+                Password
+              </label>
+              <a href="/forgot-password" className={styles.forgot}>
+                Forgot password?
+              </a>
+            </div>
+            <input
+              id="password"
+              className={styles.input}
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={isLoading}
+              aria-invalid={Boolean(errors.password)}
+            />
+            {errors.password ? <p className={styles.fieldError}>{errors.password}</p> : null}
+          </div>
+
+          <button type="submit" className={styles.btn} disabled={isLoading}>
+            {isLoading ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+
+        <div className={styles.footer}>
+          <p>
+            Don&apos;t have an account?{" "}
+            <Link href="/register" className={styles.footerLink}>
+              Sign up
+            </Link>
+          </p>
+          <p>
+            <Link href="/terms" target="_blank" rel="noopener noreferrer" className={styles.footerLink}>
+              Terms and conditions
+            </Link>
+          </p>
         </div>
-
-        <Button type="submit" className="w-full" disabled={isLoading}>
-          {isLoading ? "Signing in..." : "Sign in"}
-        </Button>
-      </form>
-
-      <div className="space-y-2 text-center text-sm">
-        <p>
-          Don&apos;t have an account?{" "}
-          <Link href="/register" className="text-blue-500 hover:underline">
-            Sign up
-          </Link>
-        </p>
-        <p>
-          <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
-            Terms and Conditions
-          </Link>
-        </p>
       </div>
     </div>
   );
