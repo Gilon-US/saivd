@@ -9,7 +9,6 @@
 import { useState } from "react";
 import styles from "./pilot.module.css";
 import { content, fill } from "./content";
-import { routes, publicOrigin } from "./helpers";
 import { getChannels, type Channel, type Work } from "./mock-data";
 import { Eyebrow, CheckDisc, cx } from "./ui";
 
@@ -31,8 +30,9 @@ export default function PostToChannels({ work, primary }: { work: Work; primary?
   const [selected, setSelected] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(getChannels().map((ch) => [ch.id, ch.connected])),
   );
-  const link = publicOrigin + routes.work(work.id);
-  const [caption, setCaption] = useState(fill(c.captionDefault, { title: work.title, link }));
+  const [caption, setCaption] = useState(
+    fill(c.captionDefault, { title: work.title, link: "Public link coming soon" }),
+  );
   const [posted, setPosted] = useState<string[] | null>(null);
 
   const channels = getChannels();

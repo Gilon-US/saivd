@@ -15,9 +15,11 @@ type DashboardCompactTileProps = {
   thumbStyle?: CSSProperties;
   imgFilter?: CSSProperties;
   expanded: boolean;
-  copyEnabled: boolean;
+  /** @deprecated Public copy-link is disabled until viewer.saivd.io. Kept optional for call sites. */
+  copyEnabled?: boolean;
   onToggle: () => void;
-  onCopyLink: () => void;
+  /** @deprecated Ignored; public links are not offered. */
+  onCopyLink?: () => void;
   status: DashMediaStatus;
   onProfile?: boolean;
   onOnProfileChange?: (next: boolean) => void;
@@ -35,9 +37,7 @@ export function DashboardCompactRow({
   thumbStyle,
   imgFilter,
   expanded,
-  copyEnabled,
   onToggle,
-  onCopyLink,
   status,
   onProfile = false,
   onOnProfileChange,
@@ -108,14 +108,11 @@ export function DashboardCompactRow({
           <button
             type="button"
             className={styles.dashCompactTileIconBtn}
-            disabled={!copyEnabled}
-            aria-label={
-              copyEnabled ? `Copy link for ${filename}` : `Copy link unavailable for ${filename}`
-            }
-            title={copyEnabled ? "Copy link" : "Create a watermarked copy to share a link"}
+            disabled
+            aria-label={`Public link coming soon for ${filename}`}
+            title="Public link coming soon"
             onClick={(e) => {
               e.stopPropagation();
-              onCopyLink();
             }}
           >
             <LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />

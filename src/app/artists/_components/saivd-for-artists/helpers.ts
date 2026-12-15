@@ -1,6 +1,7 @@
 import { content } from "./content";
 
 // Where each screen lives. Change a path here and every link follows.
+// Paths stay under /artists/* (studio only). No absolute public origin.
 export const routes = {
   discover: "/artists/discover",
   dashboard: "/artists/dashboard",
@@ -9,12 +10,9 @@ export const routes = {
   work: (id: string) => `/artists/work/${id}`,
   artist: (handle: string) => `/artists/by/${handle}`,
   license: (id: string) => `/artists/license/${id}`,
-  // Where a clip's QR code sends a viewer: the artist page, opened on that clip's record.
+  // Sample QR destination inside the artists app (not a creator public watch URL).
   scan: (handle: string, workId: string) => `/artists/by/${handle}?from=${workId}`,
 };
-
-// The public address shown in share boxes.
-export const publicOrigin = "https://saivd.io";
 
 const tz = content.dates.timeZone;
 
@@ -29,12 +27,4 @@ export function formatMonth(iso: string): string {
 }
 export function formatPrice(usd: number): string {
   return `$${usd.toLocaleString("en-US")}`;
-}
-
-export async function copyText(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    // Clipboard can be blocked in previews; the button still shows "copied".
-  }
 }

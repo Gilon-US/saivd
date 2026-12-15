@@ -6,7 +6,7 @@
 import { useState, type FormEvent } from "react";
 import styles from "../pilot.module.css";
 import { content, fill } from "../content";
-import { routes, copyText, publicOrigin } from "../helpers";
+import { routes } from "../helpers";
 import { getArtist, getWork, getWorksBy, getPublicChannels } from "../mock-data";
 import ShareBox from "../ShareBox";
 import Subscribe from "../Subscribe";
@@ -20,22 +20,15 @@ export default function WorkScreen({ id }: { id: string }) {
 
   const [playing, setPlaying] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(false); // Tapping the credit line opens the Saivd verification window
-  const [copied, setCopied] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportSent, setReportSent] = useState(false);
 
   if (!work || !artist) return <NotFound what="Clip" />;
 
   const more = getWorksBy(artist.handle).filter((w) => w.id !== work.id).slice(0, 3);
-  const shareUrl = publicOrigin + routes.work(work.id);
   const first = artist.name.split(" ")[0];
   const socials = getPublicChannels(artist.handle);
 
-  function onCopy() {
-    copyText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
   function onReport(e: FormEvent) {
     e.preventDefault();
     setReportSent(true);
@@ -90,8 +83,8 @@ export default function WorkScreen({ id }: { id: string }) {
                 ) : (
                   <span />
                 )}
-                <button type="button" className={cx(styles.btn, styles.btnGhost)} onClick={onCopy} aria-live="polite">
-                  {copied ? c.copied : c.copyLink}
+                <button type="button" className={cx(styles.btn, styles.btnGhost)} disabled>
+                  Public link coming soon
                 </button>
               </div>
 

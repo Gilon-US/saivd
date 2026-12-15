@@ -14,9 +14,7 @@ import { useImages, type ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
 import { useVideoActions } from "@/hooks/useVideoActions";
 import { useVideos } from "@/hooks/useVideos";
-import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
-import { getPublicWatchUrl } from "@/lib/public-media-urls";
 import styles from "../../ArtistWork.module.css";
 import {
   dashMediaStatusMeta,
@@ -139,7 +137,6 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
 
   const imageActions = useImageCardActions(image ?? EMPTY_IMAGE, async () => {}, refreshImages);
 
-  const [copied, setCopied] = useState(false);
   const [licenseOpen, setLicenseOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(true);
 
@@ -187,8 +184,6 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
       : false;
 
   const onProfile = Boolean(video?.show_on_profile ?? image?.show_on_profile ?? false);
-  const shareUrl = found ? getPublicWatchUrl(kind, id) : "";
-
   const videoThumb =
     video &&
     (video.processed_thumbnail_url ||
@@ -199,17 +194,6 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
         : null));
 
   const imageSrc = image && ready ? imageProcessedVerificationUrl(image.id) : null;
-
-  const copyLink = async () => {
-    if (!shareUrl) return;
-    try {
-      await copyTextToClipboard(shareUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   const playVideo = () => {
     if (!video || !ready) return;
@@ -423,10 +407,9 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                     <button
                       type="button"
                       className={cx(styles.btn, styles.btnPaper)}
-                      onClick={() => void copyLink()}
-                      disabled={!found}
+                      disabled
                     >
-                      {copied ? "Copied" : "Copy link"}
+                      Public link coming soon
                     </button>
                     {ready ? (
                       <button
