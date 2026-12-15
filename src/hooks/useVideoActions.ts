@@ -27,7 +27,7 @@ type PollJob = {
 };
 
 /**
- * Playback, watermark, polling, blurred encrypted download, and delete for a video grid.
+ * Playback, watermark, polling, original/encrypted download, and delete for a video grid.
  * Creator and artist screens share this hook and keep their own markup.
  */
 export function useVideoActions({
@@ -275,6 +275,53 @@ export function useVideoActions({
       });
 
       setDeleteWatermarkedDialog((prev) => ({...prev, isDeleting: false}));
+    }
+  };
+
+  /** Download the original upload bytes in the source format (no .saivd encryption). */
+  const handleDownloadOriginal = async (video: Video) => {
+    try {
+      if (!video.original_url) {
+        toast({
+          title: "Download unavailable",
+          description: "Original upload is not available for download.",
+          variant: "error",
+        });
+        return;
+      }
+
+      toast({
+        title: "Preparing download",
+        description: `Generating download link for "${video.filename}"...`,
+      });
+
+      const response = await fetch(`/api/videos/${video.id}/play?variant=upload`);
+      const data = await response.json();
+
+      if (!response.ok || !data.success || !data.data?.playbackUrl) {
+        throw new Error(data.error?.message || "Failed to generate download URL");
+      }
+
+      const videoResponse = await fetch(data.data.playbackUrl as string);
+      if (!videoResponse.ok) {
+        throw new Error("Failed to fetch video file");
+      }
+
+      const filename = video.filename.trim() || "video";
+      downloadBlob(await videoResponse.blob(), filename);
+
+      toast({
+        title: "Download started",
+        description: filename,
+        variant: "success",
+      });
+    } catch (error) {
+      console.error("Error downloading original upload:", error);
+      toast({
+        title: "Download failed",
+        description: error instanceof Error ? error.message : "Failed to download video. Please try again.",
+        variant: "error",
+      });
     }
   };
 
@@ -602,6 +649,7 @@ export function useVideoActions({
     handleDeleteWatermarkedClick,
     handleDeleteWatermarkedCancel,
     handleDeleteWatermarkedConfirm,
+    handleDownloadOriginal,
     handleDownloadEnvelope,
     handleCreateWatermark,
     handleDeleteClick,

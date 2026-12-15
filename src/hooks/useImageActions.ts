@@ -4,8 +4,9 @@ import {useState} from "react";
 import type {ImageRecord} from "@/hooks/useImages";
 import {useToast} from "@/hooks/useToast";
 import {downloadBlob} from "@/lib/download-blob";
+import {imageOriginalDownloadUrl} from "@/lib/image-verification-url";
 
-/** Watermark, blurred encrypted download, and delete for one image card. */
+/** Watermark, original/encrypted download, and delete for one image card. */
 export function useImageCardActions(
   image: ImageRecord,
   onDelete: (id: string) => Promise<void>,
@@ -51,6 +52,49 @@ export function useImageCardActions(
   };
 
   const isProcessing = image.status === "processing" || isWatermarking;
+
+  /** Download the original upload bytes in the source format (no .saivd encryption). */
+  const handleDownloadOriginal = async () => {
+    try {
+      if (!image.original_url) {
+        toast({
+          title: "Download unavailable",
+          description: "Original upload is not available for download.",
+          variant: "error",
+        });
+        return;
+      }
+
+      toast({
+        title: "Preparing download",
+        description: `Preparing download for "${image.filename}"...`,
+      });
+
+      const response = await fetch(imageOriginalDownloadUrl(image.id), {credentials: "include"});
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(
+          (data as {error?: {message?: string}})?.error?.message || "Failed to download original file",
+        );
+      }
+
+      const filename = image.filename.trim() || "image";
+      downloadBlob(await response.blob(), filename);
+
+      toast({
+        title: "Download started",
+        description: filename,
+        variant: "success",
+      });
+    } catch (error) {
+      console.error("Error downloading original upload:", error);
+      toast({
+        title: "Download failed",
+        description: error instanceof Error ? error.message : "Failed to download image. Please try again.",
+        variant: "error",
+      });
+    }
+  };
 
   const handleDownloadEnvelope = async (variant: "upload" | "watermarked") => {
     try {
@@ -102,6 +146,7 @@ export function useImageCardActions(
     isWatermarking,
     isProcessing,
     handleCreateWatermark,
+    handleDownloadOriginal,
     handleDownloadEnvelope,
     handleDelete,
   };

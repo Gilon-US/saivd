@@ -362,7 +362,7 @@ describe('VideoGrid', () => {
       }
     });
 
-    it('downloads a blurred encrypted file for the original upload', async () => {
+    it('downloads the original upload in its source format (not .saivd)', async () => {
       render(<VideoGrid {...mockProps} videos={[mockVideos[0]]} />);
 
       fireEvent.click(screen.getByTitle('Download original upload'));
@@ -371,8 +371,12 @@ describe('VideoGrid', () => {
 
       await waitFor(() => {
         expect(global.fetch).toHaveBeenCalledWith(
-          expect.stringContaining('/api/videos/1/envelope?variant=upload')
+          expect.stringContaining('/api/videos/1/play?variant=upload')
         );
+      });
+
+      await waitFor(() => {
+        expect(global.fetch).toHaveBeenCalledWith('https://wasabi.example/presigned');
       });
     });
   });

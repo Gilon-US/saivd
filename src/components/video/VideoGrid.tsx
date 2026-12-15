@@ -62,6 +62,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
     handleDeleteWatermarkedClick,
     handleDeleteWatermarkedCancel,
     handleDeleteWatermarkedConfirm,
+    handleDownloadOriginal,
     handleDownloadEnvelope,
     handleCreateWatermark,
     handleDeleteClick,
@@ -180,7 +181,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                         title="Download original upload"
                         onClick={(e) => {
                           e.stopPropagation();
-                          void handleDownloadEnvelope(video, "upload");
+                          void handleDownloadOriginal(video);
                         }}>
                         <Download className="h-3 w-3" />
                       </Button>

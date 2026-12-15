@@ -159,6 +159,7 @@ function ImagePairCard({
     isWatermarking,
     isProcessing,
     handleCreateWatermark,
+    handleDownloadOriginal,
     handleDownloadEnvelope,
     handleDelete,
   } = useImageCardActions(image, onDelete, onRefresh);
@@ -254,7 +255,7 @@ function ImagePairCard({
                     title="Download original upload"
                     onClick={(e) => {
                       e.stopPropagation();
-                      void handleDownloadEnvelope("upload");
+                      void handleDownloadOriginal();
                     }}>
                     <Download className="h-3 w-3" />
                   </Button>
