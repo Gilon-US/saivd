@@ -1,0 +1,219 @@
+/* Artists settings shell. Tokens mirror pilot.module.css so staff pages
+   sit in the same steel / ice / lime system as the rest of /artists. */
+
+.page {
+  --deep-steel: #0f2e3f;
+  --steel-blue: #1e4a63;
+  --ice-gray: #f5f6f8;
+  --lime: #c9ea6e;
+  --white: #ffffff;
+  --steel-800: #123649;
+  --steel-600: #2f5a72;
+  --steel-500: #4e7690;
+  --slate-900: #2b3a44;
+  --slate-600: #4a5a66;
+  --mist-100: #d9e2e8;
+  --mist-200: #c9d6de;
+  --gray-300: #c3cdd4;
+  --gray-100: #e1e6ea;
+
+  --surface: var(--white);
+  --surface-alt: var(--ice-gray);
+  --ink: var(--deep-steel);
+  --ink-body: var(--slate-900);
+  --ink-muted: var(--slate-600);
+  --ink-label: var(--steel-blue);
+  --line: var(--gray-300);
+  --line-soft: var(--gray-100);
+  --accent: var(--lime);
+  --on-accent: var(--deep-steel);
+  --focus-ring: var(--steel-blue);
+
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --gutter: clamp(16px, 4vw, 48px);
+
+  background: var(--surface);
+  color: var(--ink-body);
+  font-family: var(--font-sans);
+  min-height: 100%;
+  padding: clamp(28px, 4vw, 48px) 0 clamp(48px, 6vw, 72px);
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 28px;
+  max-width: 40rem;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-label);
+}
+
+.eyebrow::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  max-width: 36rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 28px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  padding: 10px 14px;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.tabOn {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Soften shared dashboard cards/tables to match Artists chrome. */
+.content {
+  color: var(--ink-body);
+  font-family: var(--font-sans);
+}
+
+.content :global(h2) {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.content :global(p),
+.content :global(.text-gray-600),
+.content :global(.text-muted-foreground) {
+  color: var(--ink-muted);
+}
+
+.content :global([data-slot="card"]) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  color: var(--ink-body);
+}
+
+.content :global([data-slot="card-title"]) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.content :global([data-slot="card-header"]),
+.content :global([data-slot="card-content"]) {
+  color: var(--ink-body);
+}
+
+.content :global(table) {
+  font-family: var(--font-sans);
+  color: var(--ink-body);
+}
+
+.content :global(th) {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-label);
+}
+
+.content :global(input),
+.content :global(select),
+.content :global(textarea) {
+  border-color: var(--line);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  color: var(--ink-body);
+  background: var(--surface);
+}
+
+.content :global(input:focus-visible),
+.content :global(select:focus-visible),
+.content :global(textarea:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-color: var(--steel-blue);
+}
+
+.content :global(button[data-slot="button"]) {
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+}
+
+.content :global(.bg-gray-900) {
+  background: var(--deep-steel);
+  color: var(--white);
+}

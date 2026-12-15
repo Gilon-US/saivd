@@ -23,13 +23,28 @@ export async function GET(request: NextRequest) {
     const page  = Math.max(1, parseInt(url.searchParams.get("page")  ?? "1",  10));
     const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit") ?? "20", 10)));
     const from  = (page - 1) * limit;
+    const showOnProfileParam = url.searchParams.get("show_on_profile");
+    let showOnProfile: boolean | null = null;
+    if (showOnProfileParam === "true") showOnProfile = true;
+    else if (showOnProfileParam === "false") showOnProfile = false;
+    else if (showOnProfileParam != null && showOnProfileParam !== "") {
+      return NextResponse.json(
+        {success: false, error: {code: "validation_error", message: "show_on_profile must be true or false"}},
+        {status: 400}
+      );
+    }
 
-    const {data: images, error, count} = await supabase
+    let query = supabase
       .from("images")
       .select("*", {count: "exact"})
       .eq("user_id", user.id)
       .order("created_at", {ascending: false})
       .range(from, from + limit - 1);
+    if (showOnProfile !== null) {
+      query = query.eq("show_on_profile", showOnProfile);
+    }
+
+    const {data: images, error, count} = await query;
 
     if (error) {
       console.error("Error fetching images:", error);

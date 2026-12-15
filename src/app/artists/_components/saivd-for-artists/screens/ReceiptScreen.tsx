@@ -2,10 +2,9 @@
 
 // 3b. RECEIPT: what the artist gets after registering. The dated record and the link to share.
 
-import { useState } from "react";
 import styles from "../pilot.module.css";
 import { content, fill } from "../content";
-import { routes, formatDate, formatTime, copyText, publicOrigin } from "../helpers";
+import { routes, formatDate, formatTime } from "../helpers";
 import { getArtist, getWork } from "../mock-data";
 import { Shell, Eyebrow, BadgeDisc, RegistrationCertificate, QrCode, NotFound, cx } from "../ui";
 import PostToChannels from "../PostToChannels";
@@ -13,18 +12,10 @@ import PostToChannels from "../PostToChannels";
 export default function ReceiptScreen({ id }: { id: string }) {
   const work = getWork(id);
   const artist = work ? getArtist(work.artistHandle) : undefined;
-  const [copied, setCopied] = useState(false);
   const c = content.receipt;
 
   if (!work || !artist) return <NotFound what="Receipt" />;
-  const shareUrl = publicOrigin + routes.work(work.id);
   const tz = content.dates.timeZoneLabel;
-
-  function onCopy() {
-    copyText(shareUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
 
   return (
     <Shell active="register">
@@ -56,19 +47,14 @@ export default function ReceiptScreen({ id }: { id: string }) {
             <div className={cx(styles.card, styles.cardTint)}>
               <Eyebrow>{c.shareEyebrow}</Eyebrow>
               <p className={cx(styles.p, styles.small)}>{c.shareIntro}</p>
-              <div className={styles.shareBox}>
-                <label className={styles.visuallyHidden} htmlFor="share-url">Link</label>
-                <input id="share-url" className={cx(styles.input, styles.shareInput)} value={shareUrl} readOnly onFocus={(e) => e.target.select()} />
-                <button type="button" className={cx(styles.btn, styles.btnGhost)} onClick={onCopy} aria-live="polite">
-                  {copied ? c.copied : c.copy}
-                </button>
-              </div>
+              <button type="button" className={cx(styles.btn, styles.btnGhost)} disabled>
+                Public link coming soon
+              </button>
               <div className={styles.qrRow}>
-                <a href={routes.scan(artist.handle, work.id)} className={styles.qr}>
+                <span className={styles.qr} aria-hidden="true">
                   <QrCode size={96} label={c.qrLabel} />
-                  {/* The real QR encodes publicOrigin + routes.scan(artist.handle, work.id) */}
-                </a>
-                <span className={styles.previewNote}>{c.qrLabel}</span>
+                </span>
+                <span className={styles.previewNote}>Public link coming soon</span>
               </div>
             </div>
             </div>

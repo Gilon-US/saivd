@@ -22,11 +22,21 @@ type NavKey = "discover" | "dashboard" | "register" | undefined;
 
 // Header lives in src/app/artists/layout.tsx so every /artists page shares one nav.
 // Shell keeps the lime mockup banner (sample-data pages only) plus page chrome.
-export function Shell({ active: _active, children }: { active?: NavKey; children: ReactNode }) {
+// Pass showMockBanner={false} on real-data pages (e.g. dashboard).
+export function Shell({
+  active: _active,
+  children,
+  showMockBanner,
+}: {
+  active?: NavKey;
+  children: ReactNode;
+  showMockBanner?: boolean;
+}) {
+  const bannerOn = showMockBanner ?? content.showMockBanner;
   return (
     <div className={styles.root}>
       <link rel="stylesheet" href={FONTS} />
-      {content.showMockBanner && <div className={styles.mockBanner}>{content.mockBanner}</div>}
+      {bannerOn && <div className={styles.mockBanner}>{content.mockBanner}</div>}
       <main className={styles.main}>{children}</main>
       <footer className={styles.footer}>
         <div className={styles.footerInner}>

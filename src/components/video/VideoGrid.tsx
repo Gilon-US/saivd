@@ -13,10 +13,22 @@ import {VideoPlayer} from "./VideoPlayer";
 import {resolveWatermarkProgress} from "@/lib/watermark-progress";
 import {VideoProcessingStatus} from "./VideoProcessingStatus";
 import {useVideoActions} from "@/hooks/useVideoActions";
+import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 
 export type Video = {
   id: string;
   filename: string;
+  /** Optional display title from bind details; UI falls back to filename. */
+  title?: string | null;
+  /** Optional caption from bind details. */
+  caption?: string | null;
+  location_lat?: number | null;
+  location_lng?: number | null;
+  location_label?: string | null;
+  location_visibility?: string | null;
+  location_source?: string | null;
+  c2pa_status?: string | null;
+  c2pa_issuer?: string | null;
   original_url: string;
   original_thumbnail_url: string;
   preview_thumbnail_data: string | null;
@@ -34,6 +46,8 @@ export type Video = {
   normalization_message?: string | null;
   /** Display aspect ratio (width/height) captured from the upload, including SAR. */
   source_display_aspect?: number | null;
+  /** When true, this item is featured on the artist's discoverable profile. */
+  show_on_profile?: boolean;
 };
 
 type VideoGridProps = {
@@ -163,7 +177,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                     {(video.normalization_status === "completed" || video.normalized_url) && (
                       <span className="text-xs text-gray-500 dark:text-gray-400">Ready</span>
                     )}
-                    {video.normalization_status === "failed" && (
+                    {video.normalization_status === "failed" && !video.processed_url && (
                       <span className="text-xs text-red-500 dark:text-red-400" title={video.normalization_message ?? undefined}>
                         {video.normalization_message ? `Preparation failed: ${video.normalization_message}` : "Preparation failed"}
                       </span>
@@ -192,14 +206,10 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                       </div>
                     )}
                     {video.preview_thumbnail_data ? (
-                      // Using <img> for base64 data URLs is appropriate since Next.js Image component
-                      // is designed for external URLs and file paths, not data URLs
-                      // Use object-contain to preserve aspect ratio without stretching
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <DisplayAspectThumbnail
                         src={video.preview_thumbnail_data}
                         alt={`${video.filename} - Browser Generated Preview`}
-                        className="object-contain w-full h-full"
+                        sourceDisplayAspect={video.source_display_aspect}
                       />
                     ) : video.original_thumbnail_url &&
                       !video.original_thumbnail_url.includes("placeholder-video-thumbnail") ? (
@@ -288,11 +298,10 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                             sizes="240px"
                           />
                         ) : video.preview_thumbnail_data ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <DisplayAspectThumbnail
                             src={video.preview_thumbnail_data}
                             alt={`${video.filename} - Watermarked Preview`}
-                            className="object-contain w-full h-full"
+                            sourceDisplayAspect={video.source_display_aspect}
                           />
                         ) : (
                           <Image
@@ -305,8 +314,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                         )}
                       </div>
                     ) : video.status !== "processed" &&
-                      !video.processed_url &&
-                      (video.status === "processing" || pendingJobs[video.id]) &&
+                      (video.status === "processing" || (!video.processed_url && pendingJobs[video.id])) &&
                       !pendingJobs[video.id]?.failed ? (
                       <div className="w-full h-full flex flex-col items-center justify-center bg-gray-200 dark:bg-gray-700 animate-pulse px-2">
                         <LoadingSpinner size="sm" />

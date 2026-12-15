@@ -49,7 +49,9 @@ export async function GET(_request: NextRequest, context: {params: Promise<{toke
 
     const {data: transfer, error} = await supabase
       .from("transfers")
-      .select("filename, filesize, content_type, storage_key, expires_at, claimed_at")
+      .select(
+        "filename, filesize, content_type, storage_key, expires_at, claimed_at, videos(source_display_aspect)",
+      )
       .eq("token_hash", tokenHash)
       .maybeSingle();
 
@@ -83,6 +85,19 @@ export async function GET(_request: NextRequest, context: {params: Promise<{toke
       );
     }
 
+    const videoJoin = transfer.videos as
+      | {source_display_aspect?: number | null}
+      | {source_display_aspect?: number | null}[]
+      | null
+      | undefined;
+    const videoRow = Array.isArray(videoJoin) ? videoJoin[0] : videoJoin;
+    const sourceDisplayAspect =
+      typeof videoRow?.source_display_aspect === "number" &&
+      Number.isFinite(videoRow.source_display_aspect) &&
+      videoRow.source_display_aspect > 0
+        ? videoRow.source_display_aspect
+        : null;
+
     return NextResponse.json({
       success: true,
       data: {
@@ -91,6 +106,7 @@ export async function GET(_request: NextRequest, context: {params: Promise<{toke
           size: transfer.filesize,
           content_type: transfer.content_type,
           download_url: downloadUrl,
+          source_display_aspect: sourceDisplayAspect,
         },
         expires_at: transfer.expires_at,
       },

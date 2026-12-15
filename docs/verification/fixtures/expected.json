@@ -1,0 +1,56 @@
+{
+  "_note": "Fixtures for CURSOR_VERIFICATION_PLAN.md. Made 2026-12-11 with saivd-backend origin/main (8495e26) and a TEST RSA key (public half in test_public_key.pem). The v2 sample is a 2 s stream copy of the user's own video e4a0de7e (user 25, signed with the real user-25 key). Results were confirmed with saivd/src/lib/watermark-v3.ts and image-watermark-verification.ts.",
+  "v3_valid_1080.mp4": {
+    "sha256": "33a8016881f003915dc2f3e46074762016913491662c63022cfac2a5db047b6f",
+    "format": "v3",
+    "width": 1920,
+    "height": 1080,
+    "frames": 60,
+    "keyframes": [
+      0,
+      1,
+      2,
+      15,
+      30,
+      45
+    ],
+    "user_id": 25,
+    "v3_check": "pass on every keyframe"
+  },
+  "v3_cut_one_frame.mp4": {
+    "sha256": "2f19004367f475d897388f57ecf5ce9932ec237b18ab6f30f47d83413136c2b1",
+    "format": "v3",
+    "width": 1920,
+    "height": 1080,
+    "frames": 59,
+    "user_id": 25,
+    "v3_check": "fail on every keyframe (0, 15, 30, 45)"
+  },
+  "v2_sample_user25.mp4": {
+    "sha256": "333044b4c7d0ba9ec77cc6860c0213b3dac9e8726a25a3e12028d80fbf10dd24",
+    "format": "v2",
+    "width": 854,
+    "height": 480,
+    "user_id": 25,
+    "note": "user id reads from Y; the v2 RSA signature never verifies by design"
+  },
+  "image_valid.png": {
+    "sha256": "b9f68f656b2228f16c59fdb8919f333be925fc57f10fefefe56592f45a8c1be2",
+    "format": "image",
+    "width": 800,
+    "height": 600,
+    "user_id": 25,
+    "image_check": "pass with test_public_key.pem"
+  },
+  "test_public_key.pem": {
+    "sha256": "10261699af442ce617719f65e5c9c91ec30ae1a45239ace1b6684b4ff71929e7"
+  },
+  "image_small_390x280.png": {
+    "sha256": "01adb5b09e05a7a89a87ef747ce8123253704ad9a4a8ed8f0a557a1c0094578b",
+    "format": "image",
+    "width": 390,
+    "height": 280,
+    "user_id": 25,
+    "image_check": "FAILS with today's image-watermark-verification.ts (message built from 100 rows, image has only 24); PASSES after Fix A"
+  }
+}

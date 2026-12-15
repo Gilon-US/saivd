@@ -4,7 +4,14 @@ import {useCallback, useEffect, useState, type Dispatch, type SetStateAction} fr
 import {useProfile} from "@/contexts/ProfileContext";
 import {useAuth} from "@/contexts/AuthContext";
 import {isStaffProfile} from "@/lib/app-role";
-import {ALL_VIDEO_TYPES, ALL_IMAGE_TYPES, getSettingDefault, IMAGE_COLOR_STANDARDIZE_MODES, type SettingType} from "@/lib/app-settings";
+import {
+  ALL_VIDEO_TYPES,
+  ALL_IMAGE_TYPES,
+  getSettingDefault,
+  IMAGE_COLOR_STANDARDIZE_MODES,
+  WATERMARK_FORMAT_VERSIONS,
+  type SettingType,
+} from "@/lib/app-settings";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
@@ -37,6 +44,7 @@ export default function SettingsGeneralPage() {
 
   const [settings, setSettings] = useState<SettingRow[]>([]);
   const [maxSizeMb, setMaxSizeMb] = useState<string>("");
+  const [watermarkFormatVersion, setWatermarkFormatVersion] = useState<string>("3");
   const [selectedTypes, setSelectedTypes] = useState<Set<string>>(new Set());
   const [maxImageSizeMb, setMaxImageSizeMb] = useState<string>("");
   const [selectedImageTypes, setSelectedImageTypes] = useState<Set<string>>(new Set());
@@ -93,6 +101,11 @@ export default function SettingsGeneralPage() {
 
       const sizeSetting = rows.find((r) => r.key === "max_video_size_mb");
       setMaxSizeMb(sizeSetting?.value ?? "500");
+
+      const formatSetting = rows.find((r) => r.key === "watermark_format_version");
+      setWatermarkFormatVersion(
+        formatSetting?.value ?? getSettingDefault("watermark_format_version")
+      );
 
       const typesSetting = rows.find((r) => r.key === "allowed_video_types");
       const types = (typesSetting?.value ?? "video/mp4,video/quicktime,video/x-msvideo,video/webm")
@@ -200,9 +213,16 @@ export default function SettingsGeneralPage() {
     }
 
     try {
+      const format = watermarkFormatVersion.trim();
+      if (!(WATERMARK_FORMAT_VERSIONS as readonly string[]).includes(format)) {
+        setSaveVideoError("Watermark format must be 2 or 3.");
+        setSavingVideo(false);
+        return;
+      }
       const updates = [
         {key: "max_video_size_mb", value: maxSizeMb},
         {key: "allowed_video_types", value: Array.from(selectedTypes).join(",")},
+        {key: "watermark_format_version", value: format},
       ];
       const res = await fetch("/api/admin/settings", {
         method: "PUT",
@@ -518,6 +538,24 @@ export default function SettingsGeneralPage() {
             {typesUpdatedAt && (
               <p className="text-xs text-gray-400">Last updated: {new Date(typesUpdatedAt).toLocaleString()}</p>
             )}
+          </div>
+
+          {/* Video watermark format (new jobs only) */}
+          <div className="space-y-1">
+            <Label htmlFor="watermark_format_version">Video watermark format</Label>
+            <select
+              id="watermark_format_version"
+              value={watermarkFormatVersion}
+              onChange={(e) => setWatermarkFormatVersion(e.target.value)}
+              disabled={savingVideo || savingImage || savingUnauthenticated}
+              className="flex h-10 w-full max-w-xs rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
+              <option value="2">2 — luma-only (current / legacy)</option>
+              <option value="3">3 — signed Y/U/V (detects cut frames)</option>
+            </select>
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Applies to newly created video watermarks. Videos smaller than 854×480 always use format 2.
+            </p>
           </div>
 
           {saveVideoError && (

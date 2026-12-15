@@ -7,7 +7,7 @@ jest.mock("@/utils/audit", () => ({
 }));
 
 import {BOOTSTRAP_SUPERUSER_EMAIL} from "@/lib/bootstrap-superuser";
-import {applyUserRoleChange, getPasswordResetBlocker, getSetUserRoleBlocker} from "@/lib/server-user-role";
+import {applyUserRoleChange, getAccountEmailChangeBlocker, getPasswordResetBlocker, getSetUserRoleBlocker} from "@/lib/server-user-role";
 import {createServiceRoleClient} from "@/utils/supabase/service";
 
 const actorId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
@@ -273,5 +273,62 @@ describe("getPasswordResetBlocker", () => {
         );
       }
     }
+  });
+});
+
+describe("getAccountEmailChangeBlocker", () => {
+  const base = {
+    actorRole: "superuser",
+    actorEmail: "owner@example.com",
+    actorUserId: actorId,
+    targetId,
+    targetRole: "user",
+    targetLoginEmail: "login@example.com",
+    nextLoginEmail: null as string | null,
+    nextProfileEmail: null as string | null,
+  };
+
+  it("allows a superuser to change login and profile email separately", () => {
+    expect(getAccountEmailChangeBlocker({...base, nextLoginEmail: "new-login@example.com"})).toBeNull();
+    expect(getAccountEmailChangeBlocker({...base, nextProfileEmail: "list@example.com"})).toBeNull();
+  });
+
+  it("lets an admin change a user email and blocks staff targets", () => {
+    expect(
+      getAccountEmailChangeBlocker({
+        ...base,
+        actorRole: "admin",
+        actorEmail: "admin@example.com",
+        nextProfileEmail: "list@example.com",
+      })
+    ).toBeNull();
+    expect(
+      getAccountEmailChangeBlocker({
+        ...base,
+        actorRole: "admin",
+        actorEmail: "admin@example.com",
+        targetRole: "admin",
+        nextLoginEmail: "other@example.com",
+      })
+    ).toBe("Only a superuser can change a staff account's email");
+  });
+
+  it("blocks the bootstrap login, own login, and giving the bootstrap address to someone else", () => {
+    expect(
+      getAccountEmailChangeBlocker({
+        ...base,
+        targetLoginEmail: BOOTSTRAP_SUPERUSER_EMAIL,
+        nextLoginEmail: "other@example.com",
+      })
+    ).toBe("Cannot change this login email");
+    expect(getAccountEmailChangeBlocker({...base, targetId: actorId, nextLoginEmail: "other@example.com"})).toBe(
+      "You cannot change your own login email"
+    );
+    expect(getAccountEmailChangeBlocker({...base, nextLoginEmail: BOOTSTRAP_SUPERUSER_EMAIL})).toBe(
+      "Cannot assign this login email"
+    );
+    expect(getAccountEmailChangeBlocker({...base, nextProfileEmail: BOOTSTRAP_SUPERUSER_EMAIL})).toBe(
+      "Cannot assign this profile email"
+    );
   });
 });

@@ -7,7 +7,7 @@
 import { useState } from "react";
 import styles from "../pilot.module.css";
 import { content, fill } from "../content";
-import { routes, formatMonth, copyText, publicOrigin } from "../helpers";
+import { formatMonth } from "../helpers";
 import { getArtist, getWorksBy, getResharesBy } from "../mock-data";
 import Subscribe from "../Subscribe";
 import ScanScreen from "./ScanScreen";
@@ -15,7 +15,6 @@ import { Shell, Eyebrow, Avatar, WorkCard, BadgeDisc, NotFound, cx } from "../ui
 
 export default function ArtistScreen({ handle, fromWorkId }: { handle: string; fromWorkId?: string }) {
   const artist = getArtist(handle);
-  const [copied, setCopied] = useState(false);
   const c = content.artist;
 
   if (!artist) return <NotFound what="Artist" />;
@@ -23,12 +22,6 @@ export default function ArtistScreen({ handle, fromWorkId }: { handle: string; f
   if (fromWorkId) return <ScanScreen artist={artist} fromWorkId={fromWorkId} />;
   const works = getWorksBy(artist.handle);
   const first = artist.name.split(" ")[0];
-
-  function onShare() {
-    copyText(publicOrigin + routes.artist(handle));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
 
   return (
     <Shell active="discover">
@@ -77,8 +70,8 @@ export default function ArtistScreen({ handle, fromWorkId }: { handle: string; f
                 The name is lime too, at Andrew's request (Dec 9). */}
             <div className={styles.profileActions}>
               <Subscribe artist={artist} primary block />
-              <button type="button" className={cx(styles.btn, styles.btnGhost, styles.btnLg, styles.btnBlock)} onClick={onShare} aria-live="polite">
-                {copied ? c.copied : c.share}
+              <button type="button" className={cx(styles.btn, styles.btnGhost, styles.btnLg, styles.btnBlock)} disabled>
+                Public link coming soon
               </button>
             </div>
           </div>

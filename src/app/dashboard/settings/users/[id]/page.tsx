@@ -15,6 +15,7 @@ import {Alert, AlertDescription} from "@/components/ui/alert";
 interface AdminUserDetail {
   id: string;
   numeric_user_id: number | null;
+  login_email?: string | null;
   email: string;
   display_name: string | null;
   avatar_url: string | null;
@@ -28,6 +29,8 @@ interface AdminUserDetail {
 }
 
 interface AdminUserFormValues {
+  login_email: string;
+  email: string;
   display_name: string;
   avatar_url: string;
   twitter_url: string;
@@ -47,6 +50,8 @@ export default function SettingsUserDetailPage() {
 
   const [userDetail, setUserDetail] = useState<AdminUserDetail | null>(null);
   const [formValues, setFormValues] = useState<AdminUserFormValues>({
+    login_email: "",
+    email: "",
     display_name: "",
     avatar_url: "",
     twitter_url: "",
@@ -89,6 +94,8 @@ export default function SettingsUserDetailPage() {
         const data = result.data as AdminUserDetail;
         setUserDetail(data);
         setFormValues({
+          login_email: data.login_email || data.email || "",
+          email: data.email || "",
           display_name: data.display_name || "",
           avatar_url: data.avatar_url || "",
           twitter_url: data.twitter_url || "",
@@ -126,6 +133,8 @@ export default function SettingsUserDetailPage() {
       setSuccessMessage(null);
 
       const payload: Record<string, unknown> = {
+        login_email: formValues.login_email.trim(),
+        email: formValues.email.trim(),
         display_name: formValues.display_name.trim() || null,
         avatar_url: formValues.avatar_url.trim() || null,
         twitter_url: formValues.twitter_url.trim() || null,
@@ -153,6 +162,11 @@ export default function SettingsUserDetailPage() {
 
       const updated = result.data as AdminUserDetail;
       setUserDetail(updated);
+      setFormValues((prev) => ({
+        ...prev,
+        login_email: updated.login_email || updated.email || prev.login_email,
+        email: updated.email || prev.email,
+      }));
       setSuccessMessage("User profile updated successfully.");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to update user";
@@ -235,10 +249,6 @@ export default function SettingsUserDetailPage() {
               </p>
             </div>
             <div>
-              <Label className="text-xs font-semibold uppercase text-gray-500">Email</Label>
-              <p className="mt-1 text-sm text-gray-800 dark:text-gray-100">{userDetail.email}</p>
-            </div>
-            <div>
               <Label className="text-xs font-semibold uppercase text-gray-500">Role</Label>
               <p className="mt-1 text-sm uppercase tracking-wide">{userDetail.role}</p>
             </div>
@@ -257,6 +267,30 @@ export default function SettingsUserDetailPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="login_email">Login email</Label>
+              <Input
+                id="login_email"
+                type="email"
+                value={formValues.login_email}
+                onChange={handleChange("login_email")}
+                autoComplete="off"
+              />
+              <p className="mt-1 text-xs text-gray-500">Address used to sign in. Saving this does not change the profile email.</p>
+            </div>
+
+            <div>
+              <Label htmlFor="profile_email">Profile email</Label>
+              <Input
+                id="profile_email"
+                type="email"
+                value={formValues.email}
+                onChange={handleChange("email")}
+                autoComplete="off"
+              />
+              <p className="mt-1 text-xs text-gray-500">Address shown on the Users list. Saving this does not change the login.</p>
+            </div>
+
             <div>
               <Label htmlFor="display_name">Display name</Label>
               <Input

@@ -2,6 +2,10 @@ import {NextRequest, NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
 import {HeadObjectCommand} from "@aws-sdk/client-s3";
 import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
+import {
+  applyProvenanceToInsertRow,
+  parseProvenanceFromConfirmBody,
+} from "@/lib/media-provenance";
 
 /**
  * POST /api/videos/confirm
@@ -13,12 +17,21 @@ import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
  * - filename: The original name of the file
  * - filesize: The size of the file in bytes
  * - contentType: The MIME type of the file
+ * - title: Optional display title (trimmed; empty → null)
+ * - caption: Optional caption (trimmed; empty → null)
+ * - location* / c2pa*: Optional provenance from bind-time client inspection
  *
  * Response:
  * - success: Boolean indicating if the request was successful
  * - data: Object containing video information
  * - error: Object containing error details if request failed
  */
+function optionalText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export async function POST(request: NextRequest) {
   try {
     // Get authenticated user
@@ -37,16 +50,34 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse request body
-    const {key, filename, filesize, contentType, previewThumbnailData, sourceDisplayAspect} =
-      await request.json();
+    const body = (await request.json()) as Record<string, unknown>;
+    const {
+      key,
+      filename,
+      filesize,
+      contentType,
+      previewThumbnailData,
+      sourceDisplayAspect,
+      title,
+      caption,
+    } = body;
 
     // Validate input
-    if (!key || !filename || !filesize || !contentType) {
+    if (
+      typeof key !== "string" ||
+      typeof filename !== "string" ||
+      typeof filesize !== "number" ||
+      typeof contentType !== "string"
+    ) {
       return NextResponse.json(
         {success: false, error: {code: "validation_error", message: "Missing required fields"}},
         {status: 400}
       );
     }
+
+    const titleValue = optionalText(title);
+    const captionValue = optionalText(caption);
+    const provenance = parseProvenanceFromConfirmBody(body);
 
     // Verify the file exists in Wasabi
     try {
@@ -72,22 +103,29 @@ export async function POST(request: NextRequest) {
         ? sourceDisplayAspect
         : null;
 
+    // Only include optional keys when non-empty so inserts succeed before
+    // title/caption and c2pa/location migrations are applied.
+    const videoRow: Record<string, unknown> = {
+      user_id: userData.user.id, // We know user is authenticated here
+      filename,
+      filesize,
+      content_type: contentType,
+      original_url: key,
+      original_thumbnail_url: thumbnailUrl,
+      preview_thumbnail_data: previewThumbnailData,
+      source_display_aspect: parsedDisplayAspect,
+      status: "uploaded", // Explicitly set status
+      normalization_status: "pending",
+      upload_date: new Date().toISOString(),
+    };
+    if (titleValue !== null) videoRow.title = titleValue;
+    if (captionValue !== null) videoRow.caption = captionValue;
+    applyProvenanceToInsertRow(videoRow, provenance);
+
     // Store video metadata in Supabase (normalization_status pending until normalize callback runs)
     const {data: video, error} = await supabase
       .from("videos")
-      .insert({
-        user_id: userData.user.id, // We know user is authenticated here
-        filename,
-        filesize,
-        content_type: contentType,
-        original_url: key,
-        original_thumbnail_url: thumbnailUrl,
-        preview_thumbnail_data: previewThumbnailData,
-        source_display_aspect: parsedDisplayAspect,
-        status: "uploaded", // Explicitly set status
-        normalization_status: "pending",
-        upload_date: new Date().toISOString(),
-      })
+      .insert(videoRow)
       .select()
       .single();
 

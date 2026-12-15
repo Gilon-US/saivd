@@ -20,6 +20,13 @@ function resolveStorageKey(storageRef: string | null): string | null {
   return storageRef;
 }
 
+/** Watermarked outputs are always MP4; keep DB original name/type for the source upload. */
+function asWatermarkedMp4Filename(filename: string | null | undefined): string {
+  const raw = typeof filename === "string" ? filename.trim() : "";
+  const stem = (raw.replace(/\.[^/.]+$/, "") || "video").trim() || "video";
+  return `${stem}.mp4`;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
@@ -89,9 +96,15 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      filename = video.filename;
+      // Prefer watermarked bytes; those are always MP4 even if the original was MOV.
+      if (video.processed_url) {
+        filename = asWatermarkedMp4Filename(video.filename);
+        contentType = "video/mp4";
+      } else {
+        filename = video.filename;
+        contentType = video.content_type ?? "video/mp4";
+      }
       filesize = video.filesize ?? 0;
-      contentType = video.content_type ?? "video/mp4";
       insertRow = {video_id: video.id};
     } else {
       const {data: image, error: imageError} = await supabase

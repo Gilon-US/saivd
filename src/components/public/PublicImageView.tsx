@@ -6,6 +6,7 @@ import type {ImageViewResult} from "@/lib/image-view-url";
 import {publicImageProcessedVerificationUrl} from "@/lib/image-verification-url";
 import {useImageWatermarkVerification} from "@/hooks/useImageWatermarkVerification";
 import {usePublicQrOverlayPosition} from "@/hooks/usePublicQrOverlayPosition";
+import {verificationBlockMessage} from "@/lib/verification-messages";
 
 type PublicImageViewProps = {
   imageId: string;
@@ -24,6 +25,13 @@ export function PublicImageView({imageId, result, embed = false}: PublicImageVie
   });
   const {position: qrOverlayPosition, logoUrl: creatorLogoUrl} = usePublicQrOverlayPosition(
     verification.verifiedUserId,
+  );
+  const blocked = verification.isVerificationFailed;
+  const blockMessage = verificationBlockMessage(
+    verification.verdict?.reason,
+    verification.verdict?.creatorNumericId != null
+      ? String(verification.verdict.creatorNumericId)
+      : null,
   );
 
   if (!result.ok) {
@@ -45,17 +53,19 @@ export function PublicImageView({imageId, result, embed = false}: PublicImageVie
   return (
     <div className={shellClass}>
       <div className="relative inline-block max-h-full max-w-full">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          data-saivd-public-image={imageId}
-          src={result.viewUrl}
-          alt="Verified image"
-          crossOrigin="anonymous"
-          fetchPriority="high"
-          className="block max-h-[90vh] max-w-full rounded-lg object-contain shadow-2xl"
-        />
+        {!blocked && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            data-saivd-public-image={imageId}
+            src={result.viewUrl}
+            alt="Verified image"
+            crossOrigin="anonymous"
+            fetchPriority="high"
+            className="block max-h-[90vh] max-w-full rounded-lg object-contain shadow-2xl"
+          />
+        )}
 
-        {verification.verifiedUserId !== null && !verification.isVerificationFailed && (
+        {verification.verifiedUserId !== null && !blocked && (
           <PresentationQrFlipButton
             numericUserId={verification.verifiedUserId}
             mediaKind="image"
@@ -72,23 +82,9 @@ export function PublicImageView({imageId, result, embed = false}: PublicImageVie
           </div>
         )}
 
-        {verification.isVerificationFailed && !embed && (
-          <div className="absolute bottom-2 left-2 right-2 z-20 rounded-md bg-amber-600/90 px-3 py-2 text-xs text-white sm:bottom-4 sm:left-4 sm:right-4">
-            <div className="font-medium">Watermark verification failed</div>
-            <div className="opacity-90">
-              {verification.failReason === "invalid_signature"
-                ? "Signature does not match the public key."
-                : verification.failReason === "fetch_failed"
-                  ? verification.result && !verification.result.ok &&
-                      verification.result.detail?.startsWith("image_fetch_failed")
-                    ? "Could not load the watermarked image for verification."
-                    : "Could not fetch the public key."
-                  : verification.failReason === "no_watermark"
-                    ? "No watermark detected."
-                    : verification.result && !verification.result.ok
-                      ? (verification.result.detail ?? "Image could not be decoded.")
-                      : "Image could not be decoded."}
-            </div>
+        {blocked && (
+          <div className="flex min-h-[12rem] min-w-[16rem] flex-col items-center justify-center rounded-lg bg-black/80 p-6">
+            <p className="max-w-md text-center text-lg font-medium text-white">{blockMessage}</p>
           </div>
         )}
       </div>
