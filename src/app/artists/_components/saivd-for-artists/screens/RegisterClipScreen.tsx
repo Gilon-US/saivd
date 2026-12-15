@@ -17,8 +17,6 @@ import { useVideos } from "@/hooks/useVideos";
 import { useImages } from "@/hooks/useImages";
 import { useVideoUpload } from "@/hooks/useVideoUpload";
 import { useImageUpload } from "@/hooks/useImageUpload";
-import { getPublicWatchUrl } from "@/lib/public-media-urls";
-import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
 import { generateVideoThumbnail } from "@/utils/videoThumbnail";
 import {
   c2paStatusLabel,
@@ -28,7 +26,6 @@ import {
 } from "@/lib/media-provenance";
 import styles from "../../ArtistRegister.module.css";
 import { Shell, cx } from "../ui";
-import { hasWatermarkedCopy } from "../dashLibraryUtils";
 import {
   dashMediaStatusMeta,
   imageDashStatus,
@@ -282,7 +279,6 @@ export default function RegisterClipScreen() {
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ReceiptState | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const { videos, refreshSilently: refreshVideos } = useVideos({ limit: 50 });
   const { images, refreshSilently: refreshImages } = useImages({ limit: 50 });
@@ -506,7 +502,6 @@ export default function RegisterClipScreen() {
     setRegisterError(null);
     setActiveBatchId(null);
     setReceipt(null);
-    setCopied(false);
   };
 
   const parseCoord = (raw: string): number | null => {
@@ -649,24 +644,6 @@ export default function RegisterClipScreen() {
     return dashMediaStatusMeta(imageDashStatus(libraryImage)).label;
   })();
 
-  const shareReady =
-    receipt &&
-    ((receipt.kind === "video" && libraryVideo && hasWatermarkedCopy(libraryVideo)) ||
-      (receipt.kind === "image" && libraryImage && hasWatermarkedCopy(libraryImage)));
-
-  const shareUrl = receipt ? getPublicWatchUrl(receipt.kind, receipt.id) : "";
-
-  const copyShare = async () => {
-    if (!shareUrl) return;
-    try {
-      await copyTextToClipboard(shareUrl);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   const typeLabel = mediaKind === "video" ? "Video" : mediaKind === "image" ? "Image" : "—";
   const primaryFile = files[0] ?? null;
   const sizeLabel =
@@ -725,28 +702,12 @@ export default function RegisterClipScreen() {
                 copy won&apos;t match this record.
               </p>
 
-              {shareReady ? (
-                <div className={styles.shareBlock}>
-                  <p className={styles.shareTitle}>Share it</p>
-                  <div className={styles.shareRow}>
-                    <input
-                      className={cx(styles.input, styles.shareInput)}
-                      value={shareUrl}
-                      readOnly
-                      onFocus={(e) => e.target.select()}
-                      aria-label="Public share link"
-                    />
-                    <button type="button" className={cx(styles.btn, styles.btnOutline)} onClick={copyShare}>
-                      {copied ? "Copied" : "Copy"}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <p className={styles.note}>
-                  Your share link will be ready when processing finishes. You&apos;ll find it on
-                  your dashboard.
-                </p>
-              )}
+              <div className={styles.shareBlock}>
+                <p className={styles.shareTitle}>Share it</p>
+                <button type="button" className={cx(styles.btn, styles.btnOutline)} disabled>
+                  Public link coming soon
+                </button>
+              </div>
 
               <div className={styles.actions}>
                 <Link href="/artists/dashboard" className={cx(styles.btn, styles.btnPrimary)}>

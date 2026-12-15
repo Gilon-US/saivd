@@ -14,7 +14,6 @@ import {
   DISPLAY_NAME_MIN,
   DISPLAY_NAME_MAX,
 } from "@/hooks/useProfileEditor";
-import { QrOverlayPositionPicker } from "@/components/presentation/QrOverlayPositionPicker";
 import { content, fill } from "../content";
 import styles from "../pilot.module.css";
 import { Shell, Eyebrow, cx } from "../ui";
@@ -44,8 +43,8 @@ export default function EditProfileScreen() {
     setTiktokUrl,
     websiteUrl,
     setWebsiteUrl,
-    qrOverlayPosition,
-    setQrOverlayPosition,
+    qrOverlayPosition: _qrOverlayPosition,
+    setQrOverlayPosition: _setQrOverlayPosition,
     formError,
     isSubmitting,
     isUploadingPhoto,
@@ -270,12 +269,13 @@ export default function EditProfileScreen() {
 
             <div className={styles.editSection}>
               <div className={styles.editQrWrap}>
-                <QrOverlayPositionPicker
-                  value={qrOverlayPosition}
-                  onChange={setQrOverlayPosition}
-                  disabled={isSubmitting}
-                  idPrefix="artists-profile-qr-overlay"
-                />
+                <p className={styles.label}>QR overlay</p>
+                <button type="button" className={cx(styles.btn, styles.btnGhost)} disabled>
+                  Public link coming soon
+                </button>
+                <p className={styles.editFieldHint}>
+                  Public profile QR on watermarked images is paused until viewer links ship.
+                </p>
               </div>
             </div>
 

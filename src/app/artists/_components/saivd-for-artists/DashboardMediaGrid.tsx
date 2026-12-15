@@ -11,9 +11,6 @@ import type { ImageRecord } from "@/hooks/useImages";
 import { useImageWatermarkDelete } from "@/hooks/useImageActions";
 import { useImageDisplayPreferences } from "@/hooks/useImageDisplayPreferences";
 import { useVideoActions } from "@/hooks/useVideoActions";
-import { useToast } from "@/hooks/useToast";
-import { copyTextToClipboard } from "@/lib/copy-to-clipboard";
-import { getPublicWatchUrl } from "@/lib/public-media-urls";
 import { imageProcessedVerificationUrl, imageStandardizedPreviewUrl } from "@/lib/image-verification-url";
 import { UploadIcon } from "lucide-react";
 import styles from "./pilot.module.css";
@@ -74,7 +71,6 @@ export function DashboardVideoGrid({
   selectedIds,
   onSelectedChange,
 }: DashboardVideoGridProps) {
-  const { toast } = useToast();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const {
     deleteDialog,
@@ -113,24 +109,6 @@ export function DashboardVideoGrid({
     });
   };
 
-  const copyLink = async (video: Video) => {
-    if (!hasWatermarkedCopy(video)) return;
-    const watchUrl = getPublicWatchUrl("video", video.id);
-    try {
-      await copyTextToClipboard(watchUrl);
-      toast({ title: "Link copied", description: watchUrl, variant: "success" });
-    } catch (err) {
-      toast({
-        title: "Couldn't copy link",
-        description:
-          err instanceof Error
-            ? err.message
-            : "Your browser blocked copying. Long-press to share manually.",
-        variant: "error",
-      });
-    }
-  };
-
   if (error) {
     return (
       <p className={styles.p} style={{ padding: "24px 0" }}>
@@ -164,7 +142,6 @@ export function DashboardVideoGrid({
     <>
       <div className={viewMode === "compact" ? styles.dashCompactGrid : styles.dashCardGrid}>
         {videos.map((video) => {
-          const watermarked = hasWatermarkedCopy(video);
           const expanded = viewMode === "full" || expandedIds.has(video.id);
           const showTile = viewMode === "compact" && !expanded;
 
@@ -176,10 +153,8 @@ export function DashboardVideoGrid({
                 thumbSrc={videoThumbSrc(video)}
                 thumbAlt={`${video.filename} thumbnail`}
                 expanded={false}
-                copyEnabled={watermarked}
                 status={videoDashStatus(video)}
                 onToggle={() => toggleExpanded(video.id)}
-                onCopyLink={() => void copyLink(video)}
                 switchId={`on-profile-video-compact-${video.id}`}
                 onProfile={isOnProfile?.(video.id) ?? false}
                 onOnProfileChange={
@@ -306,7 +281,6 @@ export function DashboardImageGrid({
   selectedIds,
   onSelectedChange,
 }: DashboardImageGridProps) {
-  const { toast } = useToast();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const { displayFilter, conversionRevision } = useImageDisplayPreferences();
   const {
@@ -327,24 +301,6 @@ export function DashboardImageGrid({
       else next.add(id);
       return next;
     });
-  };
-
-  const copyLink = async (image: ImageRecord) => {
-    if (!hasWatermarkedCopy(image)) return;
-    const watchUrl = getPublicWatchUrl("image", image.id);
-    try {
-      await copyTextToClipboard(watchUrl);
-      toast({ title: "Link copied", description: watchUrl, variant: "success" });
-    } catch (err) {
-      toast({
-        title: "Couldn't copy link",
-        description:
-          err instanceof Error
-            ? err.message
-            : "Your browser blocked copying. Long-press to share manually.",
-        variant: "error",
-      });
-    }
   };
 
   if (error) {
@@ -400,10 +356,8 @@ export function DashboardImageGrid({
                 thumbAlt={`${image.filename} thumbnail`}
                 imgFilter={imgStyle}
                 expanded={false}
-                copyEnabled={watermarked}
                 status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}
                 onToggle={() => toggleExpanded(image.id)}
-                onCopyLink={() => void copyLink(image)}
                 switchId={`on-profile-image-compact-${image.id}`}
                 onProfile={isOnProfile?.(image.id) ?? false}
                 onOnProfileChange={

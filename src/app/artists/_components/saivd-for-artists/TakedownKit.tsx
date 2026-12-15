@@ -6,7 +6,7 @@
 import { useState } from "react";
 import styles from "./pilot.module.css";
 import { content, fill } from "./content";
-import { routes, publicOrigin, formatDate, formatTime } from "./helpers";
+import { formatDate, formatTime } from "./helpers";
 import type { Artist, Work } from "./mock-data";
 import { Eyebrow, cx } from "./ui";
 
@@ -19,7 +19,7 @@ export default function TakedownKit({ work, artist, platform }: { work: Work; ar
     date: formatDate(work.registeredIso),
     time: formatTime(work.registeredIso),
     tz: content.dates.timeZoneLabel,
-    link: publicOrigin + routes.work(work.id),
+    link: "Public link coming soon",
     recordId: work.recordId,
   };
   const [open, setOpen] = useState(false);
@@ -43,9 +43,13 @@ export default function TakedownKit({ work, artist, platform }: { work: Work; ar
         <button
           type="button"
           className={cx(styles.btn, styles.btnGhost)}
-          onClick={() => {
-            navigator.clipboard?.writeText(text).catch(() => {});
-            setCopied(true);
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(text);
+              setCopied(true);
+            } catch {
+              setCopied(false);
+            }
           }}
         >
           {copied ? c.copied : c.copy}
