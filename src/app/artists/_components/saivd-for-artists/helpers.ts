@@ -5,13 +5,8 @@ import { content } from "./content";
 export const routes = {
   discover: "/artists/discover",
   dashboard: "/artists/dashboard",
-  register: "/artists/register",
-  receipt: (id: string) => `/artists/register/receipt/${id}`,
+  bind: "/artists/upload",
   work: (id: string) => `/artists/work/${id}`,
-  artist: (handle: string) => `/artists/by/${handle}`,
-  license: (id: string) => `/artists/license/${id}`,
-  // Sample QR destination inside the artists app (not a creator public watch URL).
-  scan: (handle: string, workId: string) => `/artists/by/${handle}?from=${workId}`,
 };
 
 const tz = content.dates.timeZone;

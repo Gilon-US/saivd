@@ -38,15 +38,11 @@ function usesPilotContainer(pathname: string): boolean {
     pathname.startsWith("/artists/dashboard/") ||
     pathname === "/artists/discover" ||
     pathname.startsWith("/artists/discover/") ||
-    pathname === "/artists/register" ||
-    pathname.startsWith("/artists/register/") ||
     pathname === "/artists/upload" ||
     pathname.startsWith("/artists/upload/") ||
     pathname === "/artists/profile" ||
     pathname.startsWith("/artists/profile/") ||
-    pathname.startsWith("/artists/by/") ||
     pathname.startsWith("/artists/work/") ||
-    pathname.startsWith("/artists/license/") ||
     pathname.startsWith("/artists/settings")
   );
 }
