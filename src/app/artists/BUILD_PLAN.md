@@ -1,6 +1,6 @@
 # Saivd for Artists: build plan, CREATOR repo (Gilon-US/saivd)
 
-Rewritten Dec 15, 2026 for the two-repo split. Replaces the Dec 12 plan.
+Version 3, Dec 16, 2026, after Andrew's call with Elon. Replaces the Dec 15 plan (v2).
 This file lives at src/app/artists/BUILD_PLAN.md in Gilon-US/saivd. Its twin for the viewer repo lives at
 src/app/artists/BUILD_PLAN.md in Gilon-US/saivd-viewer. Build here only what this file lists.
 
@@ -9,13 +9,18 @@ src/app/artists/BUILD_PLAN.md in Gilon-US/saivd-viewer. Build here only what thi
   point here, because that would expose the backend encryption processes.
 - viewer.saivd.io (saivd-viewer): dashboard, work cards, profiles, discovery, and every link that leaves
   Saivd (share links, QR, public pages). Elon is building sign-in here so it carries through to the viewer.
-- The Dashboard, Work page, Profile and Profile editor live here today. They are meant to move to the
-  viewer. How and who moves them is an open decision (see below). Until then: fix bugs here, build nothing new.
+- This repo is the artist's full repository: the unwatermarked file and the watermarked copy. A piece goes
+  to the viewer by claim-by-link (a one-time link; the viewer copies the watermarked file across). The two
+  databases are kept apart. Nothing here calls the viewer, and the viewer never calls this repo.
+- Nothing moves from here to the viewer. The viewer rebuilds its own Dashboard, Work page and Profile from
+  scratch (its own plan). The Dashboard here stays as the artist's creator library. The Profile and Profile
+  editor here are retired once the viewer Profile is live (item 2b).
 
 ## How to use this file (every session)
 Opener: "Read src/app/artists/BUILD_PLAN.md and PAGES.md, then build the next unchecked item."
 1. Take the first item that is unchecked and not BLOCKED or ASK ANDREW FIRST.
-2. Build only that item on its own branch (artists/<short-name>) from a freshly pulled main.
+2. Build only that item on its own branch (cursor/artists-<short-name>) from a freshly pulled main.
+   The PR tool expects the cursor/ prefix; if the repo docs say otherwise, follow them and tell Andrew.
 3. Run lint and tsc. Start the dev server and check the page loads.
 4. Stop and report: what you built, the local URL, any rule you couldn't follow, anything left out. Don't commit yet.
 5. On Andrew's OK: commit, push with SKIP_VERSION_BUMP=1, open the PR, report its number and Netlify preview link. Stop.
@@ -35,7 +40,10 @@ Scope
 Live data
 - .env.local points at the live Supabase and Wasabi. Read-only while testing. Only Andrew's own test media.
 - Never upload, delete, re-watermark or press "Replace watermarked copy" without Andrew's OK on the file.
-Public links
+Links
+- No link for the outside world is ever made here: no share, private, limited, licensing or download link,
+  no QR. All of them come from the viewer (Andrew, Dec 16). The one exception is the one-time claim link,
+  which only the viewer can open, and that is Elon's to build.
 - PR 62 turned off public share, copy, embed and QR on this side ("Public link coming soon"). Keep it that
   way. Never add a link, QR or share URL that points at creator.saivd.io, /v/, /i/, /embed/, /p/ or /profile/.
 Wording (copy, aria-labels, alt text)
@@ -55,24 +63,27 @@ Data facts
 ## Build order
 
 ### 0. Tidy (do first)
-- [ ] 0a. Sync and report, read-only. Pull main. On cursor/artists-dashboard-old-link-remap there are
+- [x] 0a. (Done Dec 15, no PR: the edits were saved to ~/Downloads/remap-leftovers.diff for Elon and
+      discarded locally.) Sync and report, read-only. Pull main. On cursor/artists-dashboard-old-link-remap there are
       uncommitted edits to src/lib/app-role.ts, its test and src/utils/supabase/middleware.ts. Do NOT commit
       them. Show Andrew a plain-words summary of what they change. Andrew decides: discard, or send to Elon.
 - [ ] 0b. Clean up, after Andrew's OK on the list: remove the merged worktrees ~/code/saivd-login-restyle and
       ~/code/saivd-unlink-audit (move UNLINK_PUBLIC_LINKS_AUDIT.md into src/app/artists/ docs first if Andrew
       wants to keep it), delete the leftover folder ~/code/saivd-work-page, and delete local branches already
       merged into main. List everything first. Delete nothing that isn't merged.
-- [ ] 0c. Delete the sample pages: /artists/register, /artists/register/receipt/[id], /artists/by/[handle],
+- [~] 0c. (PR 64 open, not merged.) Delete the sample pages: /artists/register, /artists/register/receipt/[id], /artists/by/[handle],
       /artists/license/[id]. stash@{0} already does most of this: show it, then redo it cleanly on a new branch
       rather than applying it blind. Search src/ for links to each page first. Remove _pilot files nothing
       imports any more. Keep the Discover mock for now. Update PAGES.md.
-- [ ] 0d. Update PAGES.md for the split: mark each page "stays on creator" or "moves to viewer", per the
-      section "Which repo does what". Text only.
+- [ ] 0d. Update PAGES.md for the split: mark each page "stays on creator", "viewer rebuilds its own" or
+      "retire later", per the section "Which repo does what". Text only.
 
 ### 1. Binding and naming (this repo's real job)
 - [ ] 1a. Title and caption check, read-only. PR 53 saves a title and caption from the Bind flow. Find what it
       writes to and whether a migration for those columns is in the repo. Report plainly whether a save can
       fail today. Don't test-write anything. If the column isn't confirmed, mark 1b BLOCKED (Elon).
+      Note: Elon is looking at one free-text field holding the file's details (read before encryption), the
+      sealed date and time, and the artist's remarks. Title, caption and category may end up in it.
 - [ ] 1b. Category picker on the Bind page. One required pick from a fixed list: Comedy, Music, Film,
       Documentary, News, Celebrity and entertainment, Portrait, Fashion, Sports, Art and design. UI only until
       Elon confirms the category column: "Preview: the category isn't saved yet." Keep the list in one file,
@@ -82,17 +93,24 @@ Data facts
       picker or upload option, nothing saved or uploaded, photo dropped when the page closes. No packages:
       if the flat backdrop needs one, stop and say which and why. Storage and liveness checks are Elon's.
 - [ ] 1d. ASK ANDREW FIRST. Delete the Discover mock (/artists/discover) once the viewer's discovery home exists.
+- [ ] 1e. Warning on the unwatermarked file. Wherever this repo offers a download of the unwatermarked file,
+      label it "Unwatermarked file" and show, before the download starts: "This file has no watermark. Copies
+      of it can't be checked or traced. To share, bring the watermarked copy to the viewer." Wording only;
+      don't change how the download works. (From the Dec 16 call: the file stays downloadable, clearly marked.)
 
-### 2. Pages that move to the viewer
-- Dashboard, Work page, Profile, Profile editor: bug fixes only until the move is decided. No new features.
+### 2. Pages the viewer rebuilds
+- [ ] 2a. Dashboard and Work page here: bug fixes only. They stay as the creator library. When the viewer
+      Dashboard has its "Add from my library" button, check this Dashboard reads as the creator library
+      (ASK ANDREW FIRST before any wording change).
+- [ ] 2b. ASK ANDREW FIRST. Retire the Profile and Profile editor here once the viewer Profile is live.
+      Bug fixes only until then. No new features.
 
 ## Elon handoffs (BLOCKED until Elon does them; raise one at a time, only when it blocks)
 - Category column (and confirm title and caption) on videos and images. Asked Dec 12-13; his reply: "let's talk".
-- Moving the Dashboard, Work page, Profile and Profile editor to the viewer: who does it and how.
+- Automatic links and sign-in from creator to viewer (Elon exploring; don't build it here).
 - Profile thumbnails still load from the anonymous /api/public/images/{id}/processed route on this side.
 - The shared VideoPlayer still builds a public watch URL for its verification UI.
 
 ## Open decisions (Andrew)
-- Who moves the owner pages to the viewer, and in what order.
 - ID check (manual call, ID vendor, or payout check only). Until decided, "ID checked" never shows publicly.
-- What the uncommitted middleware and app-role edits were for (0a).
+- When to retire the Profile and Profile editor here (2b).
