@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { content, fill } from "./content";
 import { Mark, Stamp } from "./Logo";
-import { routes, formatDate, formatTime } from "./helpers";
+import { routes, formatDate } from "./helpers";
 import { getArtist, type Artist, type Work } from "./mock-data";
 
 const FONTS =
@@ -137,23 +137,6 @@ export function QrCode({ size = 96, label }: { size?: number; label: string }) {
   );
 }
 
-// "Registered by Dana Ruiz · Dec 7, 2026 · 9:41 PM PT" bar under the player.
-// The artist's signature under the player: who registered the clip, and the badge.
-export function RegisteredBar({ work, artist }: { work: Work; artist: Artist }) {
-  return (
-    <div className={styles.regBar}>
-      <a href={routes.artist(artist.handle)} className={styles.regArtist}>
-        <Avatar artist={artist} />
-        <span style={{ minWidth: 0 }}>
-          <span className={styles.regWho}>{artist.name}</span>
-          <span className={styles.regWhen}>{artist.discipline} · {formatDate(work.registeredIso)}</span>
-        </span>
-      </a>
-      <RegisteredPill label={content.certificate.verifiedBadge} />
-    </div>
-  );
-}
-
 // The "Registered" badge, in the style of the explainer video: a Steel Blue disc with a
 // white check, ringed in white. Says "Registered", never "Verified": Saivd records who
 // registered a file and when, not who made it.
@@ -168,84 +151,6 @@ export function RegisteredPill({ small, label }: { small?: boolean; label?: stri
       <BadgeDisc size={small ? 16 : 22} />
       {label ?? content.certificate.badge}
     </span>
-  );
-}
-
-// The registration certificate. One component for the work page, the artist page opened
-// from a QR scan, and the receipt, so the record always looks the same.
-// It leads with the artist. The technical record (ID, file, exact time, check) sits in a
-// "Record details" drawer for licensors, press and disputes.
-export function RegistrationCertificate({
-  work,
-  artist,
-  showClip,
-  verified,
-  nameAs,
-  children,
-}: {
-  work: Work;
-  artist: Artist;
-  showClip?: boolean;
-  // True where the page shows the clip Saivd serves and has checked it against the
-  // registered file (work page, QR scan). In the live app this comes from that check.
-  verified?: boolean;
-  // "h1" where the card is the first thing on the page (QR scan).
-  nameAs?: "h1";
-  children?: ReactNode;
-}) {
-  const c = content.certificate;
-  const Name = nameAs ?? "span";
-  const tz = content.dates.timeZoneLabel;
-  return (
-    <div className={cx(styles.dark, styles.cert)}>
-      <div className={styles.certTop}>
-        <Eyebrow>{verified ? c.verifiedEyebrow : c.eyebrow}</Eyebrow>
-        <span className={styles.certSeal}>
-          <Stamp size={84} label={verified ? c.verifiedBadge : c.badge} />
-          <span className={styles.certSealLabel}>{verified ? c.verifiedBadge : c.badge}</span>
-        </span>
-      </div>
-
-      <a href={routes.artist(artist.handle)} className={styles.certArtist}>
-        <Avatar artist={artist} className={styles.certAvatar} />
-        <span style={{ minWidth: 0 }}>
-          <Name className={styles.certName} style={{ margin: 0 }}>{artist.name}</Name>
-          <span className={styles.certMeta}>{artist.discipline} · {artist.city}</span>
-        </span>
-      </a>
-
-      {showClip && <p className={styles.certClip}>{work.title}</p>}
-
-      <p className={styles.certStatement}>
-        {fill(verified ? c.verifiedStatement : c.registeredStatement, { artist: artist.name, date: formatDate(work.registeredIso) })}
-      </p>
-
-      {children}
-
-      <details className={styles.certDetails}>
-        <summary>{c.details}</summary>
-        <dl className={styles.certGrid}>
-          <div>
-            <dt className={styles.certLabel}>{c.registeredAt}</dt>
-            <dd className={styles.certValue}>{formatDate(work.registeredIso)} · {formatTime(work.registeredIso)} {tz}</dd>
-          </div>
-          <div>
-            <dt className={styles.certLabel}>{c.file}</dt>
-            <dd className={styles.certValue}>{work.fileName}</dd>
-          </div>
-          {verified && (
-            <div>
-              <dt className={styles.certLabel}>{c.check}</dt>
-              <dd className={styles.certValue}>{c.checkValue}</dd>
-            </div>
-          )}
-          <div>
-            <dt className={styles.certLabel}>{c.recordId}</dt>
-            <dd className={styles.certValue}>{work.recordId}</dd>
-          </div>
-        </dl>
-      </details>
-    </div>
   );
 }
 

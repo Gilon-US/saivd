@@ -650,7 +650,7 @@ export default function ProfileScreen() {
                   exact file.
                 </p>
               </div>
-              <Link href="/artists/register" className={styles.pitchLink}>
+              <Link href="/artists/upload" className={styles.pitchLink}>
                 Join as an artist →
               </Link>
             </div>

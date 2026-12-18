@@ -176,7 +176,7 @@ export default function DiscoverScreen() {
                 );
                 const cells = [0, 1, 2].map((i) => artistWorks[i]);
                 return (
-                  <a key={a.handle} href={routes.artist(a.handle)} className={styles.artistCard}>
+                  <div key={a.handle} className={styles.artistCard}>
                     <div className={styles.strip} aria-hidden="true">
                       {cells.map((w, i) => (
                         <span
@@ -206,7 +206,7 @@ export default function DiscoverScreen() {
                         {fill(c.clips, { count: artistWorks.length })}
                       </p>
                     </div>
-                  </a>
+                  </div>
                 );
               })}
             </div>
@@ -228,7 +228,7 @@ export default function DiscoverScreen() {
                 {c.joinBody}
               </p>
             </div>
-            <a href={routes.register} className={cx(styles.btn, styles.btnGhost, styles.btnLg)}>
+            <a href={routes.bind} className={cx(styles.btn, styles.btnGhost, styles.btnLg)}>
               {c.joinCta}
             </a>
           </div>

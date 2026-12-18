@@ -29,17 +29,10 @@ Use these names exactly in reports, plans, branch descriptions, and commit messa
 8. **Discover mock** — `/artists/discover`  
    Admin-only sample of a discovery page. Not the planned Public discovery home.
 
-9. **Sample register pages** — `/artists/register` and `/artists/register/receipt/[id]`  
-   Early samples of the Register page. Due to be deleted.
-
-10. **Sample artist page** — `/artists/by/[handle]`  
-    Early sample of the Profile (still exists; mock data).
-
 Also present in code (same bucket — don't build on these):
 
 - **Artists root** — `/artists` (redirects to Old My Media today)
 - **Old My Images** — `/artists/images`
-- **Sample licensing page** — `/artists/license/[id]` (to delete)
 - **Users redirect** — `/artists/users` → `/artists/settings/users`
 
 ## C. Elon's pages (outside our folder, never edit)
@@ -55,7 +48,7 @@ Also present in code (same bucket — don't build on these):
 
 ## D. Not built yet
 
-14. **Licensing page** — in the mockups only. The Work page's License button opens a preview note instead. (`/artists/license/[id]` is sample-only.)
+14. **Licensing page** — in the mockups only. The Work page's License button opens a preview note instead.
 
 15. **Public discovery home** — a separate public front door for visitors. Being designed in another thread. No URL or code yet.
 
@@ -63,9 +56,8 @@ Also present in code (same bucket — don't build on these):
 
 - **Work page** vs **Validation page**: both show one piece with a player. Work page = the owner's internal page with the registration record, signed in. Validation page = the public page visitors and QR scans should land on.
 - **Dashboard** vs **Old My Media**: both are grids of the artist's own work. Dashboard is the new one.
-- **Register page** vs **Sample register pages** vs the Upload Media popup on Old My Media: only `/artists/upload` is the real one.
-- **Profile** vs **Sample artist page** vs **Old public profile**: only `/artists/profile` is ours and live.
-- **Licensing page** vs **Sample licensing page**: real licensing isn't built; `/artists/license/[id]` is sample only.
+- **Register page** vs the Upload Media popup on Old My Media: only `/artists/upload` is the real one.
+- **Profile** vs **Old public profile**: only `/artists/profile` is ours and live.
 
 ## Mockup preview screens → these names
 
