@@ -191,10 +191,11 @@
   color: var(--lime) !important;
 }
 .navAccount {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   margin-left: 8px;
   padding-left: 20px;
   border-left: 1px solid var(--steel-600);
@@ -218,6 +219,59 @@
 .navAccountEmail {
   font-size: 12px;
   color: var(--mist-200);
+}
+.navAccountMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.navAccountMenuBtn:hover,
+.navAccountMenuBtn[aria-expanded="true"] {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+.navAccountMenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  padding: 8px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-md);
+  background: var(--deep-steel);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.navAccountMenuItem {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--white) !important;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none !important;
+}
+.navAccountMenuItem:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.navAccountMenuLogout {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--steel-600);
 }
 .navLogout {
   color: var(--white) !important;
@@ -1183,9 +1237,12 @@ textarea.input {
   flex: 0 1 auto;
   max-width: 100%;
 }
-.libHeadSide .navUploadBtn {
-  /* Same pill as header nav; readable on the light dashboard surface. */
+.libHeadSide .libBindBtnDesktop {
+  /* Outline secondary CTA under vault counts; header keeps the only lime Start binding. */
   align-self: flex-end;
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 14px;
 }
 /* Desktop: bind CTA lives under the vault counts. Mobile (≤560px) uses the search row. */
 .libBindBtnMobile {
@@ -1257,9 +1314,12 @@ textarea.input {
   }
   .libBindBtnMobile {
     display: inline-flex;
+    min-height: 40px;
     height: 40px;
     width: auto;
     max-width: 100%;
+    padding: 8px 14px;
+    font-size: 14px;
     align-self: auto;
   }
   .libSearchTrailing {
@@ -1882,7 +1942,7 @@ textarea.input {
     width: 100%;
     min-width: 0;
   }
-  .libHeadSide .navUploadBtn {
+  .libHeadSide .libBindBtnDesktop {
     align-self: flex-start;
   }
   .libHeadSide .textButton {

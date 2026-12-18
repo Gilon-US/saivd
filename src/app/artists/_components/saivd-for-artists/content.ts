@@ -21,12 +21,15 @@ export const content = {
 
   nav: {
     discover: "Discover",
-    dashboard: "Dashboard",
+    dashboard: "Studio",
+    library: "Library",
     profile: "Profile",
     settings: "Settings",
     startBinding: "Start binding",
     register: "Register a clip",
     homeLabel: "Saivd for Artists home",
+    accountMenu: "Account menu",
+    logOut: "Log out",
   },
 
   footer: {
@@ -66,7 +69,7 @@ export const content = {
     reportNote: "Anything else (optional)",
     reportSend: "Send report",
     reportCancel: "Cancel",
-    reportSent: "Thanks. {artist} will see your report in their dashboard.",
+    reportSent: "Thanks. {artist} will see your report in their studio.",
     moreFrom: "More from {artist}",
     previewOnly: "Preview: this doesn't send anything yet.",
 
@@ -239,11 +242,11 @@ export const content = {
     viewWork: "View work page",
     download: "Download receipt",
     another: "Register another clip",
-    dashboard: "Go to dashboard",
+    dashboard: "Go to studio",
     keepFile: "Keep the file you registered. Saivd checks are exact, so an edited or re-encoded copy won't match this record.",
   },
 
-  // ── 4. Dashboard ───────────────────────────────────────────────────────────
+  // ── 4. Studio (formerly Dashboard) ─────────────────────────────────────────
   // The licensing page. Opened from "License this clip" on a work page, only for clips the artist offers.
   license: {
     eyebrow: "License this clip",
@@ -320,9 +323,9 @@ export const content = {
     previewOnly: "Preview: nothing is sent from here.",
   },
   dashboard: {
-    eyebrow: "Dashboard",
-    title: "Everything you've bound, in one place.",
-    vaultHoldsLabel: "Saivd Vault currently holds:",
+    eyebrow: "Studio",
+    title: "Binding Studio",
+    vaultHoldsLabel: "Your Binding Studio holds ",
     viewProfile: "View profile",
     select: "Select",
     doneSelecting: "Done",
@@ -330,6 +333,7 @@ export const content = {
     clearSelection: "Clear",
     addToProfile: "Add to profile",
     removeFromProfile: "Remove from profile",
+    onProfileToggle: "Add to Library",
     selectedCount: "{count} selected",
     statClips: "Clips registered",
     statRequests: "Open license requests",

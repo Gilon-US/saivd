@@ -333,7 +333,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                             c2paIssuer ? `${c2paLine} · ${c2paIssuer}` : c2paLine,
                           ],
                           ["Location", locationLine ?? "—"],
-                          ["On profile", onProfile ? "Yes" : "No"],
+                          ["Add to Library", onProfile ? "Yes" : "No"],
                         ] as const
                       ).map(([label, value]) => (
                         <div key={label} className={styles.recordRow}>

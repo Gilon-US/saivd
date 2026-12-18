@@ -8,7 +8,7 @@ import Link from "next/link";
 import { CheckSquareIcon, UploadIcon } from "lucide-react";
 import styles from "../pilot.module.css";
 import { content, fill } from "../content";
-import { Shell, Eyebrow, cx } from "../ui";
+import { Shell, cx } from "../ui";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { LibraryToolbar } from "../LibraryToolbar";
@@ -133,9 +133,6 @@ export default function DashboardScreen() {
       return next;
     });
   };
-
-  const displayName = profile?.display_name?.trim() || "";
-  const eyebrowLabel = displayName ? `${displayName} Dashboard` : "Dashboard";
 
   const {
     videos,
@@ -463,17 +460,12 @@ export default function DashboardScreen() {
         <div className={cx(styles.container, styles.stack, styles.libStack)}>
           <div className={styles.libHead}>
             <div className={styles.libHeadMain}>
-              <Eyebrow>{eyebrowLabel}</Eyebrow>
               <h1 className={styles.h1}>{c.title}</h1>
             </div>
             <div className={styles.libHeadSide}>
               <div className={styles.libVaultBlock}>
                 <p className={styles.libCounts} aria-live="polite">
-                  <span className={styles.libVaultLabel}>
-                    {displayName
-                      ? `${displayName} ${c.vaultHoldsLabel}`
-                      : c.vaultHoldsLabel}
-                  </span>
+                  <span className={styles.libVaultLabel}>{c.vaultHoldsLabel}</span>
                   <span className={styles.libVaultNums}>
                     {videosLoading || imagesLoading
                       ? "…"
@@ -488,7 +480,7 @@ export default function DashboardScreen() {
               </div>
               <Link
                 href="/artists/upload"
-                className={cx(styles.navUploadBtn, styles.libBindBtnDesktop)}
+                className={cx(styles.btn, styles.btnGhost, styles.libBindBtnDesktop)}
               >
                 <UploadIcon className="h-4 w-4" aria-hidden="true" />
                 {content.nav.startBinding}
@@ -515,7 +507,7 @@ export default function DashboardScreen() {
             searchTrailing={
               <Link
                 href="/artists/upload"
-                className={cx(styles.navUploadBtn, styles.libBindBtnMobile)}
+                className={cx(styles.btn, styles.btnGhost, styles.libBindBtnMobile)}
               >
                 <UploadIcon className="h-4 w-4" aria-hidden="true" />
                 {content.nav.startBinding}
