@@ -323,8 +323,8 @@ export const content = {
     previewOnly: "Preview: nothing is sent from here.",
   },
   dashboard: {
-    eyebrow: "Studio",
-    title: "Binding Studio",
+    eyebrow: "Binding Studio",
+    title: "Bind, name and keep your originals.",
     vaultHoldsLabel: "Your Binding Studio holds ",
     viewProfile: "View profile",
     select: "Select",

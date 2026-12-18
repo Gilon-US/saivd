@@ -8,7 +8,7 @@ import Link from "next/link";
 import { CheckSquareIcon, UploadIcon } from "lucide-react";
 import styles from "../pilot.module.css";
 import { content, fill } from "../content";
-import { Shell, cx } from "../ui";
+import { Shell, Eyebrow, cx } from "../ui";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { LibraryToolbar } from "../LibraryToolbar";
@@ -460,6 +460,8 @@ export default function DashboardScreen() {
         <div className={cx(styles.container, styles.stack, styles.libStack)}>
           <div className={styles.libHead}>
             <div className={styles.libHeadMain}>
+              {/* Same hierarchy as viewer Library: mono eyebrow + hero line under it. */}
+              <Eyebrow>{c.eyebrow}</Eyebrow>
               <h1 className={styles.h1}>{c.title}</h1>
             </div>
             <div className={styles.libHeadSide}>

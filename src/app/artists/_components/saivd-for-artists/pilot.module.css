@@ -1224,7 +1224,8 @@ textarea.input {
 .libHeadMain {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  /* Match viewer Library: eyebrow then hero (Ready to share…) with a tight gap. */
+  gap: 8px;
   min-width: 0;
   flex: 1 1 280px;
 }
@@ -1314,12 +1315,15 @@ textarea.input {
   }
   .libBindBtnMobile {
     display: inline-flex;
+    box-sizing: border-box;
     min-height: 40px;
     height: 40px;
     width: auto;
     max-width: 100%;
-    padding: 8px 14px;
-    font-size: 14px;
+    padding: 0 8px;
+    font-size: 12px;
+    line-height: 1.3;
+    border-radius: var(--radius-sm);
     align-self: auto;
   }
   .libSearchTrailing {
@@ -2030,10 +2034,19 @@ textarea.input {
     min-width: 0;
     margin-left: auto;
     margin-right: auto;
+    /* Match Sort / Filter control height (40px) on mobile. */
+    min-height: 40px;
+    padding-block: 0;
   }
   .libSearchInput {
-    min-height: 36px;
-    height: 36px;
+    min-height: 40px;
+    height: 40px;
+    font-size: 12px;
+  }
+  .libSearchBindRow .libBindBtnMobile {
+    /* Same footprint as .libFilterBtn on this breakpoint. */
+    min-height: 40px;
+    height: 40px;
   }
   .libFilterBackdrop {
     display: block;
