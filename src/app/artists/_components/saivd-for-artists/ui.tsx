@@ -27,14 +27,17 @@ export function Shell({
   active: _active,
   children,
   showMockBanner,
+  tone,
 }: {
   active?: NavKey;
   children: ReactNode;
   showMockBanner?: boolean;
+  /** Binding Studio only: dark page body; header bar stays in layout.tsx. */
+  tone?: "studioDark";
 }) {
   const bannerOn = showMockBanner ?? content.showMockBanner;
   return (
-    <div className={styles.root}>
+    <div className={cx(styles.root, tone === "studioDark" && styles.studioDark)}>
       <link rel="stylesheet" href={FONTS} />
       {bannerOn && <div className={styles.mockBanner}>{content.mockBanner}</div>}
       <main className={styles.main}>{children}</main>

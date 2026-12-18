@@ -1,6 +1,7 @@
 "use client";
 
 import styles from "./pilot.module.css";
+import { content } from "./content";
 import { cx } from "./ui";
 
 type OnProfileSwitchProps = {
@@ -11,7 +12,7 @@ type OnProfileSwitchProps = {
   compact?: boolean;
 };
 
-/** Prominent on-card control: mark this item for the discoverable profile. */
+/** Prominent on-card control: mark this item for the Library claim link. */
 export function OnProfileSwitch({
   checked,
   onChange,
@@ -35,7 +36,7 @@ export function OnProfileSwitch({
       <span className={styles.onProfileSwitchTrack} aria-hidden="true">
         <span className={styles.onProfileSwitchThumb} />
       </span>
-      <span className={styles.onProfileSwitchLabel}>On profile</span>
+      <span className={styles.onProfileSwitchLabel}>{content.dashboard.onProfileToggle}</span>
     </label>
   );
 }

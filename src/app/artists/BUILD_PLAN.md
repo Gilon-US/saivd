@@ -78,6 +78,14 @@ Data facts
 - [ ] 0d. Update PAGES.md for the split: mark each page "stays on creator", "viewer rebuilds its own" or
       "retire later", per the section "Which repo does what". Text only.
 
+### N. Naming (Andrew, Dec 17)
+- [x] N1. Dashboard retired → Studio (labels only; addresses unchanged). Page heading and tab title
+      "Binding Studio" / "Binding Studio | Saivd for Artists". Hero line under eyebrow: "Watermark, bind and
+      store your originals." Header: Studio · Library · Profile · Discover, then Start binding (lime),
+      name/email, account menu (Settings, Log out). Library opens https://viewer.saivd.io/artists/videos
+      (same tab, signed-in artists). Vault copy → "Your Binding Studio holds". "On profile" toggle →
+      "Add to Library" (same claim-link behavior).
+
 ### 1. Binding and naming (this repo's real job)
 - [ ] 1a. Title and caption check, read-only. PR 53 saves a title and caption from the Bind flow. Find what it
       writes to and whether a migration for those columns is in the repo. Report plainly whether a save can

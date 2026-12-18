@@ -84,6 +84,220 @@
   background: var(--surface);
   color: var(--ink-body);
 }
+
+/*
+ * Binding Studio page body only (Shell tone="studioDark").
+ * Header bar stays --deep-steel (#0F2E3F). Page uses a slightly deeper navy so
+ * body and bar don’t merge (no extra divider).
+ */
+.studioPageOuter {
+  min-height: 100vh;
+  background: #0a222f;
+}
+.studioPageLayoutFooter {
+  background: #0a222f;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 1rem 0;
+  box-shadow: none;
+}
+.studioPageLayoutFooterInner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--gutter, 16px);
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #c9d6de; /* mist-200 — AA on #0A222F */
+}
+.root.studioDark {
+  /* Deeper than nav #0F2E3F; still in the #1A2E40 family. */
+  --studio-page: #0a222f;
+  --studio-surface: #123649; /* steel-800 cards / controls */
+  --studio-surface-2: #0f2e3f;
+  --studio-line: rgba(255, 255, 255, 0.18);
+  --studio-muted: #c9d6de; /* mist-200, AA on page */
+  --surface: var(--studio-page);
+  --surface-alt: var(--studio-surface);
+  --ink: var(--white);
+  --ink-body: #e8eef2; /* light body text, AA+ */
+  --ink-muted: var(--studio-muted);
+  --ink-label: var(--lime);
+  --line: var(--studio-line);
+  --line-soft: rgba(255, 255, 255, 0.1);
+  --focus-ring: var(--lime);
+  background: var(--studio-page);
+  color: var(--ink-body);
+}
+.root.studioDark a {
+  color: var(--mist-100);
+}
+.root.studioDark a:hover {
+  color: var(--white);
+}
+/* Outline / secondary CTAs: white outline + white text (header lime Start binding untouched). */
+.root.studioDark .btnGhost {
+  border-color: rgba(255, 255, 255, 0.7);
+  color: var(--white) !important;
+  background: transparent;
+}
+.root.studioDark .btnGhost:hover {
+  border-color: var(--white);
+  background: rgba(255, 255, 255, 0.06);
+}
+.root.studioDark .libVaultProfileLink {
+  color: var(--mist-100);
+}
+.root.studioDark .libVaultProfileLink:hover {
+  color: var(--white);
+}
+.root.studioDark .libVaultLabel,
+.root.studioDark .libCounts {
+  color: var(--studio-muted);
+}
+.root.studioDark .libVaultNums {
+  color: var(--mist-100);
+}
+.root.studioDark .libSearchInput {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  color: var(--white);
+  caret-color: var(--white);
+  -webkit-text-fill-color: var(--white);
+}
+.root.studioDark .libSearchInput::placeholder {
+  color: var(--mist-400);
+  -webkit-text-fill-color: var(--mist-400);
+}
+.root.studioDark .libSearchInput:focus {
+  outline-color: var(--lime);
+}
+.root.studioDark .libSearchInput:-webkit-autofill,
+.root.studioDark .libSearchInput:-webkit-autofill:hover,
+.root.studioDark .libSearchInput:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--white);
+  caret-color: var(--white);
+  box-shadow: 0 0 0 1000px var(--studio-surface) inset;
+}
+.root.studioDark .libSearchClear {
+  color: var(--mist-200);
+}
+.root.studioDark .libSearchClear:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.08);
+}
+.root.studioDark .libSelect,
+.root.studioDark .libFilterBtn,
+.root.studioDark .libViewSwitch,
+.root.studioDark .libViewMenuBtn,
+.root.studioDark .libSelectMobile {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  color: var(--white);
+}
+.root.studioDark .libViewMenuBtn:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.06);
+}
+.root.studioDark .libViewMenuPanel {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+}
+.root.studioDark .libViewMenuItem {
+  color: var(--mist-100);
+}
+.root.studioDark .libViewMenuItem:hover,
+.root.studioDark .libViewMenuItemOn {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.08);
+}
+.root.studioDark .libFieldLabel {
+  color: var(--studio-muted);
+}
+.root.studioDark .libClearAll,
+.root.studioDark .textButton {
+  color: var(--mist-100);
+}
+.root.studioDark .libClearAll:hover,
+.root.studioDark .textButton:hover {
+  color: var(--white);
+}
+.root.studioDark .libPagerMeta,
+.root.studioDark .libPagerSize {
+  color: var(--studio-muted);
+}
+.root.studioDark .libPagerSizeSelect,
+.root.studioDark .libPagerBtn {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  color: var(--white);
+}
+.root.studioDark .dashCard,
+.root.studioDark .dashSharePanel,
+.root.studioDark .dashListRow {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  color: var(--mist-100);
+}
+.root.studioDark .dashListTitle {
+  color: var(--white);
+}
+.root.studioDark .dashListMeta {
+  color: var(--studio-muted);
+}
+.root.studioDark .dashCompactTileName,
+.root.studioDark .onProfileSwitchCompact .onProfileSwitchLabel {
+  color: var(--mist-100);
+}
+.root.studioDark .onProfileSelectBtn {
+  color: var(--mist-100);
+  background: none;
+  border: none;
+}
+.root.studioDark .onProfileSelectBtn:hover {
+  color: var(--white);
+  background: none;
+}
+.root.studioDark .onProfileSelectBtnOn {
+  color: var(--lime);
+}
+.root.studioDark .onProfileBulkBtn {
+  border-color: var(--studio-line);
+  color: var(--white);
+  background: transparent;
+}
+.root.studioDark .onProfileBulkBtn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+.root.studioDark .dashThumbActionBtn {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: var(--white);
+}
+.root.studioDark .dashEmpty .p,
+.root.studioDark .dashEmpty .h2 {
+  color: var(--ink-body);
+}
+/* Empty-state primary shadcn Button → white outline (header lime CTA stays alone). */
+.root.studioDark .dashEmpty :global([data-slot="button"]) {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: var(--white);
+  box-shadow: none;
+}
+.root.studioDark .dashEmpty :global([data-slot="button"]):hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--white);
+  color: var(--white);
+}
+.root.studioDark .footer {
+  background: var(--studio-page);
+  border-top-color: var(--studio-line);
+  color: var(--studio-muted);
+}
+.root.studioDark .tabCount {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--mist-100);
+}
 /* Steel Blue band (artist header) */
 .band {
   --surface: var(--steel-blue);
@@ -191,10 +405,11 @@
   color: var(--lime) !important;
 }
 .navAccount {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   margin-left: 8px;
   padding-left: 20px;
   border-left: 1px solid var(--steel-600);
@@ -218,6 +433,59 @@
 .navAccountEmail {
   font-size: 12px;
   color: var(--mist-200);
+}
+.navAccountMenuBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.navAccountMenuBtn:hover,
+.navAccountMenuBtn[aria-expanded="true"] {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+.navAccountMenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+  padding: 8px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-md);
+  background: var(--deep-steel);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.navAccountMenuItem {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--white) !important;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none !important;
+}
+.navAccountMenuItem:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.navAccountMenuLogout {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--steel-600);
 }
 .navLogout {
   color: var(--white) !important;
@@ -1170,7 +1438,8 @@ textarea.input {
 .libHeadMain {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  /* Match viewer Library: eyebrow then hero (Ready to share…) with a tight gap. */
+  gap: 8px;
   min-width: 0;
   flex: 1 1 280px;
 }
@@ -1183,9 +1452,12 @@ textarea.input {
   flex: 0 1 auto;
   max-width: 100%;
 }
-.libHeadSide .navUploadBtn {
-  /* Same pill as header nav; readable on the light dashboard surface. */
+.libHeadSide .libBindBtnDesktop {
+  /* Outline secondary CTA under vault counts; header keeps the only lime Start binding. */
   align-self: flex-end;
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 14px;
 }
 /* Desktop: bind CTA lives under the vault counts. Mobile (≤560px) uses the search row. */
 .libBindBtnMobile {
@@ -1257,9 +1529,15 @@ textarea.input {
   }
   .libBindBtnMobile {
     display: inline-flex;
+    box-sizing: border-box;
+    min-height: 40px;
     height: 40px;
     width: auto;
     max-width: 100%;
+    padding: 0 8px;
+    font-size: 12px;
+    line-height: 1.3;
+    border-radius: var(--radius-sm);
     align-self: auto;
   }
   .libSearchTrailing {
@@ -1443,45 +1721,90 @@ textarea.input {
 .libSelectMobile {
   display: none;
 }
-.libViewSwitch {
+.libViewMenuWrap {
+  position: relative;
   display: inline-flex;
-  align-items: stretch;
-  min-height: 36px;
-  border: 1px solid var(--steel-600);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--deep-steel);
 }
-.libViewBtn {
+.libViewMenuBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border: none;
-  border-right: 1px solid var(--steel-600);
+  gap: 4px;
+  min-height: 36px;
+  min-width: 2.75rem;
+  padding: 0 8px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--mist-200);
+  font-family: var(--font-sans);
+  line-height: 1;
+  cursor: pointer;
+}
+.libViewMenuBtn:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.05);
+}
+.libViewMenuBtn:focus {
+  outline: 2px solid var(--mist-200);
+  outline-offset: 1px;
+}
+.libViewMenuChevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.libViewMenuPanel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 9.5rem;
+  padding: 4px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-sm);
+  background: var(--deep-steel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.libViewMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: calc(var(--radius-sm) - 1px);
+  background: transparent;
+  color: var(--mist-100);
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
+  text-align: left;
   cursor: pointer;
 }
-.libViewBtn:last-child {
-  border-right: none;
-}
-.libViewBtn:hover {
+.libViewMenuItem:hover {
   color: var(--white);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
 }
-.libViewBtnOn {
+.libViewMenuItem:focus {
+  outline: 2px solid var(--mist-200);
+  outline-offset: -2px;
+}
+.libViewMenuItemOn {
   color: var(--white);
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
 }
-.libViewBtnText {
-  display: inline;
+.libViewMenuCheck {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 .libFilterWrap {
   position: relative;
@@ -1882,7 +2205,7 @@ textarea.input {
     width: 100%;
     min-width: 0;
   }
-  .libHeadSide .navUploadBtn {
+  .libHeadSide .libBindBtnDesktop {
     align-self: flex-start;
   }
   .libHeadSide .textButton {
@@ -1943,7 +2266,7 @@ textarea.input {
     background-size: 16px 16px;
   }
   .libToolbarLeft .libFilterBtn,
-  .libToolbarLeft .libViewSwitch {
+  .libToolbarLeft .libViewMenuBtn {
     width: 100%;
     min-width: 0;
     min-height: 40px;
@@ -1953,16 +2276,8 @@ textarea.input {
     padding: 0 8px;
     font-size: 12px;
   }
-  .libViewSwitch {
+  .libViewMenuBtn {
     min-height: 40px;
-  }
-  .libViewBtn {
-    flex: 1;
-    min-height: 38px;
-    padding: 0;
-  }
-  .libViewBtnText {
-    display: none;
   }
   .libSearch {
     max-width: 320px;
@@ -1970,10 +2285,19 @@ textarea.input {
     min-width: 0;
     margin-left: auto;
     margin-right: auto;
+    /* Match Sort / Filter control height (40px) on mobile. */
+    min-height: 40px;
+    padding-block: 0;
   }
   .libSearchInput {
-    min-height: 36px;
-    height: 36px;
+    min-height: 40px;
+    height: 40px;
+    font-size: 12px;
+  }
+  .libSearchBindRow .libBindBtnMobile {
+    /* Same footprint as .libFilterBtn on this breakpoint. */
+    min-height: 40px;
+    height: 40px;
   }
   .libFilterBackdrop {
     display: block;
@@ -2053,17 +2377,29 @@ textarea.input {
 .dashMedia {
   width: 100%;
 }
-/* Gallery (Full view): uniform card cells; fixed media frame; vertical stack. */
+/* Gallery (Full view): matches viewer Library — wider cards, gap-3.5, true AR. */
 .dashCardGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: 1fr;
   gap: 0.875rem;
   width: 100%;
-  /* Stretch so every card in a row shares one height. */
   align-items: stretch;
 }
+@media (min-width: 640px) {
+  .dashCardGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .dashCardGrid {
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  }
+  .dashCardGrid > .dashCard:not(.dashCardCompactExpand) {
+    grid-column: span 2;
+  }
+}
 /*
- * Full cards: fixed-size frame for media (contain + center = true AR, no crop).
+ * Full cards: media uses true aspect (video) / square (image via --dash-thumb-ar).
  * Title → frame → status → actions. Equal-pair flattened so no side column.
  */
 .dashCardGrid .dashWmShare {
@@ -2081,8 +2417,7 @@ textarea.input {
   order: 1;
   width: 100%;
   max-width: 100%;
-  /* Fixed frame for every card — landscape and portrait both fit inside. */
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--dash-thumb-ar, 16 / 9);
   height: auto;
   flex: 0 0 auto;
   align-self: stretch;
@@ -2138,8 +2473,8 @@ textarea.input {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 12px;
+  padding: 16px;
   box-sizing: border-box;
 }
 .dashCardGrid .dashCardHead {
@@ -2170,11 +2505,109 @@ textarea.input {
   gap: 8px;
   width: 100%;
 }
-/* Compact: dense square thumbnail wall (distinct from Full .dashCardGrid). */
+.dashListRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-sm);
+  background: var(--deep-steel);
+  color: var(--mist-100);
+  box-sizing: border-box;
+}
+.dashListSelect {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.dashListSelect input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--lime);
+  cursor: pointer;
+}
+.dashListThumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--steel-800);
+  cursor: pointer;
+}
+.dashListThumb:focus-visible {
+  outline: 2px solid var(--mist-200);
+  outline-offset: 2px;
+}
+.dashListThumbImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.dashListThumbEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 10px;
+  color: var(--mist-400);
+}
+.dashListText {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dashListTitle {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dashListMeta {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--mist-300);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dashListStatus {
+  display: none;
+  flex-shrink: 0;
+}
+@media (min-width: 640px) {
+  .dashListStatus {
+    display: inline-flex;
+  }
+}
+.dashListLibrary {
+  flex-shrink: 0;
+}
+.dashListLibrary .onProfileSwitch {
+  margin-top: 0;
+}
+.dashListDelete {
+  flex-shrink: 0;
+}
+/* Compact: dense square thumbnail wall (matches viewer Library cols/gaps). */
 .dashCompactGrid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   align-items: start;
 }
@@ -2183,16 +2616,16 @@ textarea.input {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .dashCompactGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 419px) {
   .dashCompactGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 8px;
   }
 }
 /*

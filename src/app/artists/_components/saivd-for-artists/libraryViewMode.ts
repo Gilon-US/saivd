@@ -1,13 +1,13 @@
-export type LibraryViewMode = "compact" | "full";
+export type LibraryViewMode = "list" | "compact" | "full";
 
 export const LIBRARY_VIEW_STORAGE_KEY = "saivd.artists.libraryView";
 
-/** Default is Compact. Saved Full preference is still honored on desktop. */
+/** Default is Compact. Saved List / Full preferences are honored on desktop. */
 export function readLibraryViewMode(): LibraryViewMode {
   if (typeof window === "undefined") return "compact";
   try {
     const raw = window.localStorage.getItem(LIBRARY_VIEW_STORAGE_KEY);
-    if (raw === "full" || raw === "compact") return raw;
+    if (raw === "list" || raw === "full" || raw === "compact") return raw;
   } catch {
     /* ignore */
   }
@@ -23,7 +23,18 @@ export function writeLibraryViewMode(mode: LibraryViewMode): void {
   }
 }
 
-/** Phones: always Compact regardless of saved preference. */
-export function isLibraryNarrowViewport(width = typeof window !== "undefined" ? window.innerWidth : 1440): boolean {
-  return width <= 880;
+/** Phones: always Compact regardless of saved preference (matches viewer Library). */
+export function isLibraryNarrowViewport(
+  width = typeof window !== "undefined" ? window.innerWidth : 1440,
+): boolean {
+  return width <= 767;
 }
+
+export const LIBRARY_VIEW_OPTIONS: ReadonlyArray<{
+  mode: LibraryViewMode;
+  label: "List" | "Compact" | "Full";
+}> = [
+  { mode: "list", label: "List" },
+  { mode: "compact", label: "Compact" },
+  { mode: "full", label: "Full" },
+];
