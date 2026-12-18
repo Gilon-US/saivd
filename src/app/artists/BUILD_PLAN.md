@@ -80,10 +80,11 @@ Data facts
 
 ### N. Naming (Andrew, Dec 17)
 - [x] N1. Dashboard retired → Studio (labels only; addresses unchanged). Page heading and tab title
-      "Binding Studio" / "Binding Studio | Saivd for Artists". Header: Studio · Library · Profile · Discover,
-      then Start binding (lime), name/email, account menu (Settings, Log out). Library opens
-      https://viewer.saivd.io/artists/videos (same tab, signed-in artists). Vault copy → "Your Binding Studio
-      holds". "On profile" toggle → "Add to Library" (same claim-link behavior).
+      "Binding Studio" / "Binding Studio | Saivd for Artists". Hero line under eyebrow: "Watermark, bind and
+      store your originals." Header: Studio · Library · Profile · Discover, then Start binding (lime),
+      name/email, account menu (Settings, Log out). Library opens https://viewer.saivd.io/artists/videos
+      (same tab, signed-in artists). Vault copy → "Your Binding Studio holds". "On profile" toggle →
+      "Add to Library" (same claim-link behavior).
 
 ### 1. Binding and naming (this repo's real job)
 - [ ] 1a. Title and caption check, read-only. PR 53 saves a title and caption from the Bind flow. Find what it
