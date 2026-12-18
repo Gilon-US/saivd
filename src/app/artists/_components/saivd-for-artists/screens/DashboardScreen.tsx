@@ -40,7 +40,6 @@ import {
   type SortOption,
 } from "../dashLibraryUtils";
 import {
-  isLibraryNarrowViewport,
   readLibraryViewMode,
   writeLibraryViewMode,
   type LibraryViewMode,
@@ -97,7 +96,6 @@ export default function DashboardScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [sort, setSort] = useState<SortOption>("newest");
   const [viewMode, setViewMode] = useState<LibraryViewMode>("compact");
-  const [isNarrow, setIsNarrow] = useState(false);
   const [videoPage, setVideoPage] = useState(1);
   const [imagePage, setImagePage] = useState(1);
   const [selectMode, setSelectMode] = useState(false);
@@ -109,21 +107,12 @@ export default function DashboardScreen() {
 
   useEffect(() => {
     setViewMode(readLibraryViewMode());
-    const mq = window.matchMedia("(max-width: 880px)");
-    const apply = () => setIsNarrow(mq.matches || isLibraryNarrowViewport());
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
   }, []);
 
   const setAndStoreViewMode = (mode: LibraryViewMode) => {
-    if (isNarrow && mode === "full") return;
     setViewMode(mode);
     writeLibraryViewMode(mode);
   };
-
-  /** Phones always use Compact; desktop keeps the saved preference. */
-  const effectiveViewMode: LibraryViewMode = isNarrow ? "compact" : viewMode;
 
   const markImagesWatermarkPending = (ids: string[]) => {
     if (ids.length === 0) return;
@@ -503,9 +492,9 @@ export default function DashboardScreen() {
             onClearPanel={clearPanelFilters}
             fileTypeOptions={fileTypeOptions}
             showLength={showLengthFilter}
-            viewMode={effectiveViewMode}
+            viewMode={viewMode}
             onViewModeChange={setAndStoreViewMode}
-            showViewToggle={!isNarrow}
+            showViewToggle
             searchTrailing={
               <Link
                 href="/artists/upload"
@@ -637,7 +626,7 @@ export default function DashboardScreen() {
                   error={videosError}
                   detailsById={videoDetailsById}
                   compactMetaById={videoCompactMetaById}
-                  viewMode={effectiveViewMode}
+                  viewMode={viewMode}
                   onRefresh={refresh}
                   onSilentRefresh={refreshSilently}
                   onOpenUploadModal={openUpload}
@@ -659,7 +648,7 @@ export default function DashboardScreen() {
                   error={imagesError}
                   detailsById={imageDetailsById}
                   compactMetaById={imageCompactMetaById}
-                  viewMode={effectiveViewMode}
+                  viewMode={viewMode}
                   onRefresh={refreshImages}
                   onWatermarkRequested={markImagesWatermarkPending}
                   watermarkPendingIds={sessionWatermarkPendingIds}

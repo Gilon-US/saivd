@@ -40,6 +40,7 @@ import {
   imageStandardizedPreviewUrl,
 } from "@/lib/image-verification-url";
 import { TrashIcon, XIcon } from "lucide-react";
+import SaivdStamp from "../SaivdStamp";
 import { OnProfileSwitch } from "./OnProfileSwitch";
 import { DashStatusChip } from "./DashStatusChip";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
@@ -235,6 +236,7 @@ function CardHead({
   collapseControl,
   onProfileControl,
   selectControl,
+  showStamp = false,
 }: {
   displayTitle: string;
   detailLine: string;
@@ -242,6 +244,8 @@ function CardHead({
   collapseControl?: ReactNode;
   onProfileControl?: ReactNode;
   selectControl?: ReactNode;
+  /** Full view: Saivd stamp at Library size (never under 48px). */
+  showStamp?: boolean;
 }) {
   return (
     <div className={styles.dashCardHead}>
@@ -257,6 +261,7 @@ function CardHead({
       </div>
       <div className={styles.dashCardHeadActions}>
         {collapseControl}
+        {showStamp ? <SaivdStamp size={48} /> : null}
         {deleteControl}
       </div>
     </div>
@@ -361,6 +366,7 @@ export function DashboardVideoCard({
         displayTitle={mediaDisplayTitle(video)}
         detailLine={detailLine}
         collapseControl={collapseControl}
+        showStamp={!compactExpand}
         selectControl={
           selectMode ? (
             <label className={styles.dashSelectCheck}>
@@ -562,13 +568,15 @@ export function DashboardImageCard({
   const imgStyle: CSSProperties | undefined = displayFilter ? { filter: displayFilter } : undefined;
   const watermarkedPreview = imageProcessedVerificationUrl(image.id);
   const hasOriginal = Boolean(image.original_url);
-  const thumbAr =
+  const naturalAr =
     imgNatural.width &&
     imgNatural.height &&
     imgNatural.width > 0 &&
     imgNatural.height > 0
       ? imgNatural.width / imgNatural.height
       : 1;
+  // Full view matches viewer Library (square). Compact expand keeps true aspect.
+  const thumbAr = compactExpand ? naturalAr : 1;
   const thumbStyle = {
     ["--dash-thumb-ar" as string]: String(thumbAr),
   } as CSSProperties;
@@ -616,6 +624,7 @@ export function DashboardImageCard({
         displayTitle={mediaDisplayTitle(image)}
         detailLine={detailLine}
         collapseControl={collapseControl}
+        showStamp={!compactExpand}
         selectControl={
           selectMode ? (
             <label className={styles.dashSelectCheck}>

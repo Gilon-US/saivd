@@ -1,13 +1,37 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { CheckIcon, ChevronDownIcon, LayoutGridIcon, LayoutListIcon, XIcon } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  GalleryVerticalIcon,
+  LayoutGridIcon,
+  ListIcon,
+  XIcon,
+} from "lucide-react";
 import styles from "./pilot.module.css";
 import { LibraryFilterPanel } from "./LibraryFilterPanel";
 import { SaivdSearchIcon } from "./Logo";
 import { cx } from "./ui";
 import type { PanelFilters, SortOption } from "./dashLibraryUtils";
-import type { LibraryViewMode } from "./libraryViewMode";
+import {
+  LIBRARY_VIEW_OPTIONS,
+  type LibraryViewMode,
+} from "./libraryViewMode";
+
+type LucideIcon = ComponentType<SVGProps<SVGSVGElement> & { className?: string }>;
+
+const VIEW_ICONS: Record<LibraryViewMode, LucideIcon> = {
+  list: ListIcon,
+  compact: LayoutGridIcon,
+  full: GalleryVerticalIcon,
+};
+
+const VIEW_LABELS: Record<LibraryViewMode, "List" | "Compact" | "Full"> = {
+  list: "List",
+  compact: "Compact",
+  full: "Full",
+};
 
 export type LibraryViewToggleProps = {
   viewMode: LibraryViewMode;
@@ -16,7 +40,7 @@ export type LibraryViewToggleProps = {
   labeled?: boolean;
 };
 
-/** Grid / List view menu used in the library toolbar. */
+/** List / Compact / Full view menu used in the Binding Studio toolbar. */
 export function LibraryViewToggle({
   viewMode,
   onViewModeChange,
@@ -26,9 +50,8 @@ export function LibraryViewToggle({
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonId = useId();
   const menuId = useId();
-  const isGrid = viewMode === "compact";
-  const CurrentIcon = isGrid ? LayoutGridIcon : LayoutListIcon;
-  const triggerLabel = isGrid ? "View: Grid" : "View: List";
+  const CurrentIcon = VIEW_ICONS[viewMode];
+  const triggerLabel = `View: ${VIEW_LABELS[viewMode]}`;
 
   useEffect(() => {
     if (!open) return;
@@ -70,7 +93,7 @@ export function LibraryViewToggle({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={menuId}
-        title={isGrid ? "Grid view" : "List view"}
+        title={`${VIEW_LABELS[viewMode]} view`}
         onClick={() => setOpen((prev) => !prev)}
       >
         <CurrentIcon className="h-4 w-4" aria-hidden="true" />
@@ -84,30 +107,27 @@ export function LibraryViewToggle({
           aria-labelledby={buttonId}
           aria-label="View"
         >
-          <button
-            type="button"
-            role="option"
-            className={cx(styles.libViewMenuItem, isGrid && styles.libViewMenuItemOn)}
-            aria-label="View: Grid"
-            aria-selected={isGrid}
-            onClick={() => selectMode("compact")}
-          >
-            <LayoutGridIcon className="h-4 w-4" aria-hidden="true" />
-            <span>Grid</span>
-            {isGrid ? <CheckIcon className={styles.libViewMenuCheck} aria-hidden="true" /> : null}
-          </button>
-          <button
-            type="button"
-            role="option"
-            className={cx(styles.libViewMenuItem, !isGrid && styles.libViewMenuItemOn)}
-            aria-label="View: List"
-            aria-selected={!isGrid}
-            onClick={() => selectMode("full")}
-          >
-            <LayoutListIcon className="h-4 w-4" aria-hidden="true" />
-            <span>List</span>
-            {!isGrid ? <CheckIcon className={styles.libViewMenuCheck} aria-hidden="true" /> : null}
-          </button>
+          {LIBRARY_VIEW_OPTIONS.map(({ mode, label }) => {
+            const Icon = VIEW_ICONS[mode];
+            const selected = viewMode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="option"
+                className={cx(styles.libViewMenuItem, selected && styles.libViewMenuItemOn)}
+                aria-label={`View: ${label}`}
+                aria-selected={selected}
+                onClick={() => selectMode(mode)}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <span>{label}</span>
+                {selected ? (
+                  <CheckIcon className={styles.libViewMenuCheck} aria-hidden="true" />
+                ) : null}
+              </button>
+            );
+          })}
         </div>
       ) : null}
     </div>
@@ -139,7 +159,7 @@ export type LibraryToolbarProps = {
   showLength: boolean;
   viewMode: LibraryViewMode;
   onViewModeChange: (mode: LibraryViewMode) => void;
-  /** Profile Work uses large tiles only; hide Grid/List there. */
+  /** Profile Work uses large tiles only; hide List/Compact/Full there. */
   showViewToggle?: boolean;
   /**
    * Optional control shown next to search on narrow dashboards (≤560px).
