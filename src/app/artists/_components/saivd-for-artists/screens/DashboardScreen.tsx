@@ -444,7 +444,7 @@ export default function DashboardScreen() {
     filtersOn && activeFiltered.length === 0 && !(tab === "videos" ? videosLoading : imagesLoading);
 
   return (
-    <Shell active="dashboard" showMockBanner={false}>
+    <Shell active="dashboard" showMockBanner={false} tone="studioDark">
       <section className={styles.section}>
         <div className={cx(styles.container, styles.stack, styles.libStack)}>
           <div className={styles.libHead}>

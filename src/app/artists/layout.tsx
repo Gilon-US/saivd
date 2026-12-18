@@ -98,6 +98,8 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
 
   const accountName = profile?.display_name ?? user?.email ?? "";
   const accountEmail = profile?.display_name ? (profile.email ?? user?.email) : null;
+  const isStudioPage =
+    pathname === "/artists/dashboard" || pathname.startsWith("/artists/dashboard/");
 
   const primaryNav = (
     <>
@@ -119,7 +121,11 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
   );
 
   return (
-    <div className="min-h-screen bg-blue-100 dark:bg-gray-900" data-segment="artists">
+    <div
+      className={isStudioPage ? styles.studioPageOuter : "min-h-screen bg-blue-100 dark:bg-gray-900"}
+      data-segment="artists"
+      data-studio-page={isStudioPage ? "1" : undefined}
+    >
       <link rel="stylesheet" href={FONTS} />
       <div className="flex flex-col min-h-screen">
         <header className={styles.nav}>
@@ -253,8 +259,20 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
           </nav>
         </header>
         <main className={mainPad}>{children}</main>
-        <footer className="bg-white dark:bg-gray-800 shadow-inner py-4">
-          <div className="container mx-auto px-4 text-center text-sm text-gray-500">
+        <footer
+          className={
+            isStudioPage
+              ? styles.studioPageLayoutFooter
+              : "bg-white dark:bg-gray-800 shadow-inner py-4"
+          }
+        >
+          <div
+            className={
+              isStudioPage
+                ? styles.studioPageLayoutFooterInner
+                : "container mx-auto px-4 text-center text-sm text-gray-500"
+            }
+          >
             © {new Date().getFullYear()} SAIVD Artists. All rights reserved. v{packageJson.version}
           </div>
         </footer>

@@ -84,6 +84,220 @@
   background: var(--surface);
   color: var(--ink-body);
 }
+
+/*
+ * Binding Studio page body only (Shell tone="studioDark").
+ * Header bar stays --deep-steel (#0F2E3F). Page uses a slightly deeper navy so
+ * body and bar don’t merge (no extra divider).
+ */
+.studioPageOuter {
+  min-height: 100vh;
+  background: #0a222f;
+}
+.studioPageLayoutFooter {
+  background: #0a222f;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 1rem 0;
+  box-shadow: none;
+}
+.studioPageLayoutFooterInner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--gutter, 16px);
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #c9d6de; /* mist-200 — AA on #0A222F */
+}
+.root.studioDark {
+  /* Deeper than nav #0F2E3F; still in the #1A2E40 family. */
+  --studio-page: #0a222f;
+  --studio-surface: #123649; /* steel-800 cards / controls */
+  --studio-surface-2: #0f2e3f;
+  --studio-line: rgba(255, 255, 255, 0.18);
+  --studio-muted: #c9d6de; /* mist-200, AA on page */
+  --surface: var(--studio-page);
+  --surface-alt: var(--studio-surface);
+  --ink: var(--white);
+  --ink-body: #e8eef2; /* light body text, AA+ */
+  --ink-muted: var(--studio-muted);
+  --ink-label: var(--lime);
+  --line: var(--studio-line);
+  --line-soft: rgba(255, 255, 255, 0.1);
+  --focus-ring: var(--lime);
+  background: var(--studio-page);
+  color: var(--ink-body);
+}
+.root.studioDark a {
+  color: var(--mist-100);
+}
+.root.studioDark a:hover {
+  color: var(--white);
+}
+/* Outline / secondary CTAs: white outline + white text (header lime Start binding untouched). */
+.root.studioDark .btnGhost {
+  border-color: rgba(255, 255, 255, 0.7);
+  color: var(--white) !important;
+  background: transparent;
+}
+.root.studioDark .btnGhost:hover {
+  border-color: var(--white);
+  background: rgba(255, 255, 255, 0.06);
+}
+.root.studioDark .libVaultProfileLink {
+  color: var(--mist-100);
+}
+.root.studioDark .libVaultProfileLink:hover {
+  color: var(--white);
+}
+.root.studioDark .libVaultLabel,
+.root.studioDark .libCounts {
+  color: var(--studio-muted);
+}
+.root.studioDark .libVaultNums {
+  color: var(--mist-100);
+}
+.root.studioDark .libSearchInput {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  color: var(--white);
+  caret-color: var(--white);
+  -webkit-text-fill-color: var(--white);
+}
+.root.studioDark .libSearchInput::placeholder {
+  color: var(--mist-400);
+  -webkit-text-fill-color: var(--mist-400);
+}
+.root.studioDark .libSearchInput:focus {
+  outline-color: var(--lime);
+}
+.root.studioDark .libSearchInput:-webkit-autofill,
+.root.studioDark .libSearchInput:-webkit-autofill:hover,
+.root.studioDark .libSearchInput:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--white);
+  caret-color: var(--white);
+  box-shadow: 0 0 0 1000px var(--studio-surface) inset;
+}
+.root.studioDark .libSearchClear {
+  color: var(--mist-200);
+}
+.root.studioDark .libSearchClear:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.08);
+}
+.root.studioDark .libSelect,
+.root.studioDark .libFilterBtn,
+.root.studioDark .libViewSwitch,
+.root.studioDark .libViewMenuBtn,
+.root.studioDark .libSelectMobile {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  color: var(--white);
+}
+.root.studioDark .libViewMenuBtn:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.06);
+}
+.root.studioDark .libViewMenuPanel {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+}
+.root.studioDark .libViewMenuItem {
+  color: var(--mist-100);
+}
+.root.studioDark .libViewMenuItem:hover,
+.root.studioDark .libViewMenuItemOn {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.08);
+}
+.root.studioDark .libFieldLabel {
+  color: var(--studio-muted);
+}
+.root.studioDark .libClearAll,
+.root.studioDark .textButton {
+  color: var(--mist-100);
+}
+.root.studioDark .libClearAll:hover,
+.root.studioDark .textButton:hover {
+  color: var(--white);
+}
+.root.studioDark .libPagerMeta,
+.root.studioDark .libPagerSize {
+  color: var(--studio-muted);
+}
+.root.studioDark .libPagerSizeSelect,
+.root.studioDark .libPagerBtn {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  color: var(--white);
+}
+.root.studioDark .dashCard,
+.root.studioDark .dashSharePanel,
+.root.studioDark .dashListRow {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  color: var(--mist-100);
+}
+.root.studioDark .dashListTitle {
+  color: var(--white);
+}
+.root.studioDark .dashListMeta {
+  color: var(--studio-muted);
+}
+.root.studioDark .dashCompactTileName,
+.root.studioDark .onProfileSwitchCompact .onProfileSwitchLabel {
+  color: var(--mist-100);
+}
+.root.studioDark .onProfileSelectBtn {
+  color: var(--mist-100);
+  background: none;
+  border: none;
+}
+.root.studioDark .onProfileSelectBtn:hover {
+  color: var(--white);
+  background: none;
+}
+.root.studioDark .onProfileSelectBtnOn {
+  color: var(--lime);
+}
+.root.studioDark .onProfileBulkBtn {
+  border-color: var(--studio-line);
+  color: var(--white);
+  background: transparent;
+}
+.root.studioDark .onProfileBulkBtn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+.root.studioDark .dashThumbActionBtn {
+  border-color: rgba(255, 255, 255, 0.45);
+  color: var(--white);
+}
+.root.studioDark .dashEmpty .p,
+.root.studioDark .dashEmpty .h2 {
+  color: var(--ink-body);
+}
+/* Empty-state primary shadcn Button → white outline (header lime CTA stays alone). */
+.root.studioDark .dashEmpty :global([data-slot="button"]) {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  color: var(--white);
+  box-shadow: none;
+}
+.root.studioDark .dashEmpty :global([data-slot="button"]):hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--white);
+  color: var(--white);
+}
+.root.studioDark .footer {
+  background: var(--studio-page);
+  border-top-color: var(--studio-line);
+  color: var(--studio-muted);
+}
+.root.studioDark .tabCount {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--mist-100);
+}
 /* Steel Blue band (artist header) */
 .band {
   --surface: var(--steel-blue);
