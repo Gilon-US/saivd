@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { LayoutGridIcon, LayoutListIcon, XIcon } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { CheckIcon, ChevronDownIcon, LayoutGridIcon, LayoutListIcon, XIcon } from "lucide-react";
 import styles from "./pilot.module.css";
 import { LibraryFilterPanel } from "./LibraryFilterPanel";
 import { SaivdSearchIcon } from "./Logo";
@@ -16,45 +16,109 @@ export type LibraryViewToggleProps = {
   labeled?: boolean;
 };
 
-/** Compact / Full switch used in the library toolbar or featuring row. */
+/** Grid / List view menu used in the library toolbar. */
 export function LibraryViewToggle({
   viewMode,
   onViewModeChange,
   labeled = true,
 }: LibraryViewToggleProps) {
-  const switchEl = (
-    <div className={styles.libViewSwitch} role="group" aria-label="Library view">
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonId = useId();
+  const menuId = useId();
+  const isGrid = viewMode === "compact";
+  const CurrentIcon = isGrid ? LayoutGridIcon : LayoutListIcon;
+  const triggerLabel = isGrid ? "View: Grid" : "View: List";
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+      }
+    };
+    const onPointer = (e: MouseEvent) => {
+      const root = wrapRef.current;
+      if (!root) return;
+      if (e.target instanceof Node && !root.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
+    };
+  }, [open]);
+
+  const selectMode = (mode: LibraryViewMode) => {
+    onViewModeChange(mode);
+    setOpen(false);
+  };
+
+  const menuEl = (
+    <div className={styles.libViewMenuWrap} ref={wrapRef}>
       <button
         type="button"
-        className={cx(styles.libViewBtn, viewMode === "compact" && styles.libViewBtnOn)}
-        aria-label="Compact"
-        aria-pressed={viewMode === "compact"}
-        title="Dense thumbnail wall"
-        onClick={() => onViewModeChange("compact")}
+        id={buttonId}
+        className={styles.libViewMenuBtn}
+        aria-label={triggerLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={menuId}
+        title={isGrid ? "Grid view" : "List view"}
+        onClick={() => setOpen((prev) => !prev)}
       >
-        <LayoutGridIcon className="h-4 w-4" aria-hidden="true" />
-        <span className={styles.libViewBtnText}>Compact</span>
+        <CurrentIcon className="h-4 w-4" aria-hidden="true" />
+        <ChevronDownIcon className={styles.libViewMenuChevron} aria-hidden="true" />
       </button>
-      <button
-        type="button"
-        className={cx(styles.libViewBtn, viewMode === "full" && styles.libViewBtnOn)}
-        aria-label="Full"
-        aria-pressed={viewMode === "full"}
-        title="Larger cards with details"
-        onClick={() => onViewModeChange("full")}
-      >
-        <LayoutListIcon className="h-4 w-4" aria-hidden="true" />
-        <span className={styles.libViewBtnText}>Full</span>
-      </button>
+      {open ? (
+        <div
+          id={menuId}
+          className={styles.libViewMenuPanel}
+          role="listbox"
+          aria-labelledby={buttonId}
+          aria-label="View"
+        >
+          <button
+            type="button"
+            role="option"
+            className={cx(styles.libViewMenuItem, isGrid && styles.libViewMenuItemOn)}
+            aria-label="View: Grid"
+            aria-selected={isGrid}
+            onClick={() => selectMode("compact")}
+          >
+            <LayoutGridIcon className="h-4 w-4" aria-hidden="true" />
+            <span>Grid</span>
+            {isGrid ? <CheckIcon className={styles.libViewMenuCheck} aria-hidden="true" /> : null}
+          </button>
+          <button
+            type="button"
+            role="option"
+            className={cx(styles.libViewMenuItem, !isGrid && styles.libViewMenuItemOn)}
+            aria-label="View: List"
+            aria-selected={!isGrid}
+            onClick={() => selectMode("full")}
+          >
+            <LayoutListIcon className="h-4 w-4" aria-hidden="true" />
+            <span>List</span>
+            {!isGrid ? <CheckIcon className={styles.libViewMenuCheck} aria-hidden="true" /> : null}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 
-  if (!labeled) return switchEl;
+  if (!labeled) return menuEl;
 
   return (
     <div className={styles.libField}>
       <span className={styles.libFieldLabel}>View</span>
-      {switchEl}
+      {menuEl}
     </div>
   );
 }
@@ -75,7 +139,7 @@ export type LibraryToolbarProps = {
   showLength: boolean;
   viewMode: LibraryViewMode;
   onViewModeChange: (mode: LibraryViewMode) => void;
-  /** Profile Work uses large tiles only; hide Compact/Full there. */
+  /** Profile Work uses large tiles only; hide Grid/List there. */
   showViewToggle?: boolean;
   /**
    * Optional control shown next to search on narrow dashboards (≤560px).
