@@ -13,7 +13,9 @@ export type GalleryPassClaims = {
 };
 
 function pem(value: string) {
-  return value.includes("\\n") ? value.replace(/\\n/g, "\n") : value;
+  let text = value.trim();
+  if (text.startsWith("\"") && text.endsWith("\"")) text = text.slice(1, -1);
+  return text.replace(/\\n/g, "\n");
 }
 
 function requiredAddress(name: string): string {
