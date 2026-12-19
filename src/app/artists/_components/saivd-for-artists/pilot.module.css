@@ -189,10 +189,19 @@
 .root.studioDark .libFilterBtn,
 .root.studioDark .libViewSwitch,
 .root.studioDark .libViewMenuBtn,
-.root.studioDark .libSelectMobile {
+.root.studioDark .libSelectMobile,
+.root.studioDark .libToolbarSelectBtn {
   background: var(--studio-surface);
   border-color: var(--studio-line);
   color: var(--white);
+}
+.root.studioDark .libToolbarSelectBtn:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.06);
+}
+.root.studioDark .libToolbarSelectBtnOn {
+  color: var(--lime);
+  border-color: var(--lime);
 }
 .root.studioDark .libViewMenuBtn:hover {
   color: var(--white);
@@ -304,15 +313,51 @@
   padding: 24px 0;
 }
 .libStack.studioHeroStack {
-  gap: 24px;
+  gap: 0;
+}
+/* Library can copy: Sort/Filter/View → tabs 16px; tab underline → thumbnails 16px. Select sits left of Sort. Pager sits on the tabs row. */
+.libStack.studioHeroStack .studioHero {
+  margin-bottom: 16px;
+}
+.libStack.studioHeroStack .libSelectBulkRow {
+  order: 0;
+  margin-bottom: 16px;
+}
+.libStack.studioHeroStack .libShowing {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+.libStack.studioHeroStack .libTabsRow {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+.libStack.studioHeroStack .libTabsRow .tabs {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.libStack.studioHeroStack .libTabsRow .libPager {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 0 6px;
 }
 .studioHero {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+}
+.studioHero > .libToolbar {
+  min-width: 0;
 }
 .studioHeroMain {
   min-width: 0;
+  container-type: inline-size;
 }
 .studioHeroEyebrow {
   display: flex;
@@ -336,23 +381,29 @@
 .studioHeroTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 32px;
+  /* Below 1280px, keep "Watermark, bind and" on line 1. */
+  font-size: min(32px, 10cqi);
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.025em;
   color: var(--white);
+}
+.studioHeroTitleDefault,
+.studioHeroTitleDesktop {
+  display: block;
+}
+.studioHeroTitleDesktop {
+  display: none;
+}
+.studioHeroTitleLine {
+  display: block;
+  white-space: nowrap;
 }
 .studioHeroSide {
   display: flex;
   width: 100%;
   flex-direction: column;
   gap: 8px;
-}
-.studioHeroCounts {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.25rem;
-  color: var(--studio-muted);
 }
 .studioHeroSearch {
   position: relative;
@@ -370,15 +421,15 @@
 }
 .studioHeroSearchInput {
   box-sizing: border-box;
-  height: 44px;
+  height: 36px;
   width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--studio-line);
+  border-radius: var(--radius-sm);
   background: var(--studio-surface);
-  padding: 0 40px 0 40px;
+  padding: 0 36px 0 34px;
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.25rem;
+  font-size: 13px;
+  line-height: 1.3;
   color: var(--white);
   caret-color: var(--white);
   -webkit-text-fill-color: var(--white);
@@ -403,10 +454,10 @@
 .studioHeroSearchClear {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 6px;
   display: inline-flex;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   align-items: center;
   justify-content: center;
   transform: translateY(-50%);
@@ -427,51 +478,131 @@
 }
 .studioHeroBtn {
   display: inline-flex;
-  min-height: 40px;
+  min-height: 36px;
+  height: 36px;
   min-width: 0;
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  padding: 10px 12px;
-  border: 1px solid var(--white);
-  border-radius: var(--radius-md);
+  padding: 0 12px;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--white) !important;
   font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
   text-decoration: none !important;
   white-space: nowrap;
+  cursor: pointer;
 }
 .studioHeroBtn:hover {
   background: rgba(255, 255, 255, 0.06);
   color: var(--white) !important;
 }
+.studioHeroBindIcon {
+  display: none;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
 @media (min-width: 720px) {
   .studioHero {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) minmax(274.8125px, 20rem);
+    grid-template-rows: auto auto;
+    align-items: stretch;
+    column-gap: 24px;
+    row-gap: 16px;
   }
-  .studioHeroTitle {
-    font-size: 48px;
+  .studioHeroMain {
+    grid-column: 1;
+    grid-row: 1;
   }
   .studioHeroSide {
     /* Match Library's used desktop column: 20rem base, shrinks to the two-button row. */
-    width: min(100%, 20rem);
-    min-width: min(100%, 274.8125px);
-    align-items: flex-end;
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    min-width: 0;
+    align-items: stretch;
+  }
+  .studioHero > .libToolbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .studioHeroTitle {
+    font-size: min(48px, 10cqi);
+  }
+}
+/* Select + Sort + Filter + View fit beside the search column. */
+@media (min-width: 920px) {
+  .studioHeroSide {
+    grid-row: 1 / 3;
+  }
+  .studioHero > .libToolbar {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: end;
+  }
+  .studioHeroActions {
+    margin-top: auto;
   }
 }
 @media (min-width: 1280px) {
   .studioHeroTitle {
-    font-size: 56px;
+    font-size: min(56px, 10cqi);
+  }
+  .studioHeroTitleDefault {
+    display: none;
+  }
+  .studioHeroTitleDesktop {
+    display: block;
+  }
+}
+@media (max-width: 767px) {
+  .studioHeroBindBtn {
+    gap: 6px;
+    border: none;
+    background: var(--lime);
+    color: var(--deep-steel) !important;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .studioHeroBindBtn:hover {
+    background: var(--lime);
+    color: var(--deep-steel) !important;
+    filter: brightness(0.96);
+  }
+  .studioHeroBindIcon {
+    display: block;
   }
 }
 @media (max-width: 720px) {
+  .studioHeroSearchInput {
+    height: 40px;
+    font-size: 12px;
+  }
+  .studioHeroBtn {
+    min-height: 40px;
+    height: 40px;
+    font-size: 12px;
+  }
+  .studioHeroBindBtn {
+    font-size: 13px;
+  }
   .libStack.studioHeroStack {
-    gap: 24px;
+    gap: 0;
+  }
+  .libStack.studioHeroStack .libTabsRow {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+  }
+  .libStack.studioHeroStack .libTabsRow .tabs {
+    width: auto;
+    margin-bottom: -1px;
   }
 }
 /* Steel Blue band (artist header) */
@@ -1841,6 +1972,37 @@ textarea.input {
 }
 .libToolbarLeft {
   order: 1;
+  flex-wrap: nowrap;
+}
+.libToolbarSelectBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--steel-600);
+  border-radius: var(--radius-sm);
+  background: var(--deep-steel);
+  color: var(--white);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.libToolbarSelectBtn:focus {
+  outline: 2px solid var(--mist-200);
+  outline-offset: 1px;
+}
+.libSelectBulkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  order: 3;
+  width: 100%;
 }
 .libToolbarRight {
   order: 2;
@@ -2413,14 +2575,14 @@ textarea.input {
   }
   .libToolbarLeft {
     order: 2;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: nowrap;
     width: 100%;
     gap: 8px;
     align-items: stretch;
   }
   .libToolbarLeft .libField {
-    width: 100%;
+    width: auto;
     min-width: 0;
   }
   .libSelectDesktop {
@@ -2428,8 +2590,8 @@ textarea.input {
   }
   .libSelectMobile {
     display: block;
-    width: 100%;
-    min-width: 0;
+    width: auto;
+    min-width: 12.75rem;
     min-height: 40px;
     height: 40px;
     padding: 0 28px 0 10px;
@@ -2442,11 +2604,16 @@ textarea.input {
     background-size: 16px 16px;
   }
   .libToolbarLeft .libFilterBtn,
-  .libToolbarLeft .libViewMenuBtn {
-    width: 100%;
-    min-width: 0;
+  .libToolbarLeft .libViewMenuBtn,
+  .libToolbarLeft .libToolbarSelectBtn {
+    width: auto;
     min-height: 40px;
     height: 40px;
+    flex-shrink: 0;
+  }
+  .libToolbarSelectBtn {
+    padding: 0 8px;
+    font-size: 12px;
   }
   .libFilterBtn {
     padding: 0 8px;
@@ -2548,6 +2715,20 @@ textarea.input {
     margin-top: 0;
   }
 }
+/* Select + fixed Sort / Filter / View widths no longer fit on one line. */
+@media (max-width: 497px) {
+  .libToolbarLeft .libField:has(.libSelect) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .libToolbarLeft .libField:not(:has(.libSelect)) {
+    flex: 0 0 auto;
+  }
+  .libSelectMobile {
+    width: 100%;
+    min-width: 0;
+  }
+}
 
 /* Dashboard artists-only media cards (DashboardMediaCard). */
 .dashMedia {
@@ -2575,7 +2756,7 @@ textarea.input {
   }
 }
 /*
- * Full cards: media uses true aspect (video) / square (image via --dash-thumb-ar).
+ * Full cards: media uses the file's true aspect via --dash-thumb-ar.
  * Title → frame → status → actions. Equal-pair flattened so no side column.
  */
 .dashCardGrid .dashWmShare {
@@ -2708,8 +2889,9 @@ textarea.input {
 .dashListThumb {
   position: relative;
   flex-shrink: 0;
-  width: 56px;
+  width: auto;
   height: 56px;
+  aspect-ratio: var(--dash-thumb-ar, 16 / 9);
   padding: 0;
   overflow: hidden;
   border: none;
@@ -2725,7 +2907,7 @@ textarea.input {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
 }
 .dashListThumbEmpty {
@@ -2779,7 +2961,7 @@ textarea.input {
 .dashListDelete {
   flex-shrink: 0;
 }
-/* Compact: dense square thumbnail wall (matches viewer Library cols/gaps). */
+/* Compact: dense true-aspect thumbnail wall (same cols/gaps as before). */
 .dashCompactGrid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -2894,7 +3076,7 @@ textarea.input {
 .dashCompactTileMedia {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: var(--dash-thumb-ar, 16 / 9);
   overflow: hidden;
   border-radius: var(--radius-sm);
   border: 1px solid var(--steel-600);
@@ -2909,7 +3091,7 @@ textarea.input {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
 }
 .dashCompactTileEmpty {

@@ -36,7 +36,7 @@ const VIEW_LABELS: Record<LibraryViewMode, "List" | "Compact" | "Full"> = {
 export type LibraryViewToggleProps = {
   viewMode: LibraryViewMode;
   onViewModeChange: (mode: LibraryViewMode) => void;
-  /** When false, omit the field label (for the featuring row). Default true. */
+  /** When false, omit the field label. Default true. */
   labeled?: boolean;
 };
 
@@ -168,6 +168,10 @@ export type LibraryToolbarProps = {
    * Desktop keeps this hidden so layout stays unchanged.
    */
   searchTrailing?: ReactNode;
+  /** Binding Studio Select button, shown to the left of Sort. */
+  leadingControl?: ReactNode;
+  /** Extra row under the toolbar, used for Select-mode bulk actions. */
+  toolbarFooter?: ReactNode;
 };
 
 /** Search + Sort / Filter / View controls shared by dashboard and profile Work. */
@@ -190,6 +194,8 @@ export function LibraryToolbar({
   showViewToggle = true,
   showSearch = true,
   searchTrailing,
+  leadingControl,
+  toolbarFooter,
 }: LibraryToolbarProps) {
   const searchOn = Boolean(showSearch && searchId && onQueryChange);
   return (
@@ -227,6 +233,7 @@ export function LibraryToolbar({
         </div>
       ) : null}
       <div className={styles.libToolbarLeft}>
+        {leadingControl}
         <label className={styles.libField}>
           <span className={styles.libFieldLabel}>Sort</span>
           <select
@@ -268,6 +275,7 @@ export function LibraryToolbar({
           <LibraryViewToggle viewMode={viewMode} onViewModeChange={onViewModeChange} />
         ) : null}
       </div>
+      {toolbarFooter}
     </div>
   );
 }

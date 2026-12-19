@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckSquareIcon, XIcon } from "lucide-react";
+import { CheckSquareIcon, UploadIcon, XIcon } from "lucide-react";
 import styles from "../pilot.module.css";
 import { content, fill } from "../content";
 import { Shell, cx } from "../ui";
@@ -415,13 +415,6 @@ export default function DashboardScreen() {
   const showFilteredEmpty =
     filtersOn && activeFiltered.length === 0 && !(tab === "videos" ? videosLoading : imagesLoading);
 
-  const countsLabel =
-    videosLoading || imagesLoading
-      ? "…"
-      : `${videoCount} ${videoCount === 1 ? "video" : "videos"} · ${imageCount} ${
-          imageCount === 1 ? "image" : "images"
-        }`;
-
   return (
     <Shell active="dashboard" showMockBanner={false} tone="studioDark">
       <section className={cx(styles.section, styles.studioHeroSection)}>
@@ -432,18 +425,36 @@ export default function DashboardScreen() {
                 <span className={styles.studioHeroEyebrowMark} aria-hidden="true" />
                 {c.eyebrow}
               </p>
-              <h1 className={styles.studioHeroTitle}>{c.title}</h1>
+              <h1 className={styles.studioHeroTitle} aria-label={c.title}>
+                <span className={styles.studioHeroTitleDefault} aria-hidden="true">
+                  <span className={styles.studioHeroTitleLine}>{c.titleLine1}</span>
+                  <span className={styles.studioHeroTitleLine}>{c.titleLine2}</span>
+                </span>
+                <span className={styles.studioHeroTitleDesktop} aria-hidden="true">
+                  <span className={styles.studioHeroTitleLine}>{c.titleLine1Desktop}</span>
+                  <span className={styles.studioHeroTitleLine}>{c.titleLine2Desktop}</span>
+                </span>
+              </h1>
             </div>
             <div className={styles.studioHeroSide}>
-              <p className={styles.studioHeroCounts} aria-live="polite">
-                {countsLabel}
-              </p>
+              <div className={styles.studioHeroActions}>
+                <a href={content.nav.libraryHref} className={styles.studioHeroBtn}>
+                  {c.viewLibrary}
+                </a>
+                <Link
+                  href="/artists/upload"
+                  className={cx(styles.studioHeroBtn, styles.studioHeroBindBtn)}
+                >
+                  <UploadIcon className={styles.studioHeroBindIcon} aria-hidden="true" />
+                  {content.nav.startBinding}
+                </Link>
+              </div>
               <div className={styles.studioHeroSearch}>
                 <label htmlFor="library-search" className={styles.visuallyHidden}>
                   {c.searchPlaceholder}
                 </label>
                 <span className={styles.studioHeroSearchIcon} aria-hidden="true">
-                  <Mark height={20} />
+                  <Mark height={16} />
                 </span>
                 <input
                   id="library-search"
@@ -465,78 +476,54 @@ export default function DashboardScreen() {
                   </button>
                 ) : null}
               </div>
-              <div className={styles.studioHeroActions}>
-                <Link href="/artists/profile" className={styles.studioHeroBtn}>
-                  {c.viewProfile}
-                </Link>
-                <Link href="/artists/upload" className={styles.studioHeroBtn}>
-                  {content.nav.startBinding}
-                </Link>
-              </div>
             </div>
-          </div>
 
-          <LibraryToolbar
-            showSearch={false}
-            sort={sort}
-            onSortChange={setSort}
-            filterOpen={filterOpen}
-            onFilterOpenChange={setFilterOpen}
-            panel={panel}
-            onPanelChange={setPanel}
-            onClearPanel={clearPanelFilters}
-            fileTypeOptions={fileTypeOptions}
-            showLength={showLengthFilter}
-            viewMode={viewMode}
-            onViewModeChange={setAndStoreViewMode}
-            showViewToggle
-          />
-
-          <div className={styles.libSelectPagerRow}>
-            <div
-              className={styles.libSelectCluster}
-              role="group"
-              aria-label="Profile featuring"
-            >
-              <button
-                type="button"
-                className={cx(styles.onProfileSelectBtn, selectMode && styles.onProfileSelectBtnOn)}
-                aria-pressed={selectMode}
-                onClick={toggleSelectMode}
-              >
-                <CheckSquareIcon className="h-4 w-4" aria-hidden="true" />
-                {selectMode ? c.doneSelecting : c.select}
-              </button>
-              {selectMode ? (
-                <div className={styles.onProfileBulk}>
-                  <button type="button" className={styles.libClearAll} onClick={selectVisible}>
-                    {c.selectThisPage}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.libClearAll}
-                    onClick={clearSelection}
-                    disabled={selectedIds.size === 0}
-                  >
-                    {c.clearSelection}
-                  </button>
-                  <span className={styles.onProfileBulkCount}>
-                    {fill(c.selectedCount, { count: selectedIds.size })}
-                  </span>
-                </div>
-              ) : null}
-            </div>
-            <LibraryPagination
-              page={activePage}
-              totalPages={activeTotalPages}
-              total={activeVaultTotal}
-              pageSize={PAGE_SIZE}
-              itemLabel={tab === "videos" ? "video" : "image"}
-              itemLabelPlural={tab === "videos" ? "videos" : "images"}
-              disabled={tab === "videos" ? videosLoading : imagesLoading}
-              onPageChange={handlePageChange}
+            <LibraryToolbar
+              showSearch={false}
+              sort={sort}
+              onSortChange={setSort}
+              filterOpen={filterOpen}
+              onFilterOpenChange={setFilterOpen}
+              panel={panel}
+              onPanelChange={setPanel}
+              onClearPanel={clearPanelFilters}
+              fileTypeOptions={fileTypeOptions}
+              showLength={showLengthFilter}
+              viewMode={viewMode}
+              onViewModeChange={setAndStoreViewMode}
+              showViewToggle
+              leadingControl={
+                <button
+                  type="button"
+                  className={cx(styles.libToolbarSelectBtn, selectMode && styles.libToolbarSelectBtnOn)}
+                  aria-pressed={selectMode}
+                  onClick={toggleSelectMode}
+                >
+                  <CheckSquareIcon className="h-4 w-4" aria-hidden="true" />
+                  {selectMode ? c.doneSelecting : c.select}
+                </button>
+              }
             />
           </div>
+
+          {selectMode ? (
+            <div className={styles.libSelectBulkRow} role="group" aria-label={c.selectActions}>
+              <button type="button" className={styles.libClearAll} onClick={selectVisible}>
+                {c.selectThisPage}
+              </button>
+              <button
+                type="button"
+                className={styles.libClearAll}
+                onClick={clearSelection}
+                disabled={selectedIds.size === 0}
+              >
+                {c.clearSelection}
+              </button>
+              <span className={styles.onProfileBulkCount}>
+                {fill(c.selectedCount, { count: selectedIds.size })}
+              </span>
+            </div>
+          ) : null}
 
           {filtersOn ? (
             <div className={styles.libShowing}>
@@ -578,6 +565,16 @@ export default function DashboardScreen() {
                 Images
               </button>
             </div>
+            <LibraryPagination
+              page={activePage}
+              totalPages={activeTotalPages}
+              total={activeVaultTotal}
+              pageSize={PAGE_SIZE}
+              itemLabel={tab === "videos" ? "video" : "image"}
+              itemLabelPlural={tab === "videos" ? "videos" : "images"}
+              disabled={tab === "videos" ? videosLoading : imagesLoading}
+              onPageChange={handlePageChange}
+            />
           </div>
 
           <BrokenOriginalPreviewFallback watchKey={mediaKey}>

@@ -26,7 +26,7 @@ const FONTS =
   "https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap";
 
 /** Viewer Library (same tab). Address is external; label only changes here. */
-const VIEWER_LIBRARY_URL = "https://viewer.saivd.io/artists/videos";
+const VIEWER_LIBRARY_URL = content.nav.libraryHref;
 
 function navLinkClass(pathname: string, href: string): string {
   const on = pathname === href || (href !== "/artists" && pathname.startsWith(`${href}/`));
