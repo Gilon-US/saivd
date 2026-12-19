@@ -553,9 +553,8 @@ export function DashboardImageCard({
     imgNatural.width > 0 &&
     imgNatural.height > 0
       ? imgNatural.width / imgNatural.height
-      : 1;
-  // Full view matches viewer Library (square). Compact expand keeps true aspect.
-  const thumbAr = compactExpand ? naturalAr : 1;
+      : 16 / 9;
+  const thumbAr = naturalAr;
   const thumbStyle = {
     ["--dash-thumb-ar" as string]: String(thumbAr),
   } as CSSProperties;

@@ -325,8 +325,12 @@ export const content = {
   dashboard: {
     eyebrow: "Binding Studio",
     title: "Watermark, bind and store your originals.",
+    titleLine1: "Watermark, bind and",
+    titleLine2: "store your originals.",
+    titleLine1Desktop: "Watermark, bind and store",
+    titleLine2Desktop: "your originals.",
     searchPlaceholder: "Search your originals",
-    viewProfile: "View profile",
+    viewLibrary: "View library",
     select: "Select",
     doneSelecting: "Done",
     selectThisPage: "Select this page",

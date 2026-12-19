@@ -6,12 +6,13 @@ import styles from "./pilot.module.css";
 import { cx } from "./ui";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
+import { useThumbAspect } from "./dashThumbAspect";
 
 type DashboardCompactTileProps = {
   filename: string;
   thumbSrc: string | null;
   thumbAlt: string;
-  thumbStyle?: CSSProperties;
+  thumbAspect?: number | null;
   imgFilter?: CSSProperties;
   expanded: boolean;
   /** @deprecated Public copy-link is disabled until viewer.saivd.io. Kept optional for call sites. */
@@ -25,12 +26,12 @@ type DashboardCompactTileProps = {
   onSelectedChange?: (next: boolean) => void;
 };
 
-/** Dense compact wall tile: square thumb, truncated title, overlay More + Copy. */
+/** Dense compact wall tile: true-aspect thumb, truncated title, overlay More + Copy. */
 export function DashboardCompactRow({
   filename,
   thumbSrc,
   thumbAlt,
-  thumbStyle,
+  thumbAspect,
   imgFilter,
   expanded,
   onToggle,
@@ -39,11 +40,12 @@ export function DashboardCompactRow({
   selected = false,
   onSelectedChange,
 }: DashboardCompactTileProps) {
+  const thumb = useThumbAspect(thumbAspect);
   return (
     <article className={cx(styles.dashCompactTile, selected && styles.dashCardSelected)}>
       <div
         className={styles.dashCompactTileMedia}
-        style={thumbStyle}
+        style={thumb.style}
         role="button"
         tabIndex={0}
         aria-label={`Expand ${filename}`}
@@ -77,6 +79,7 @@ export function DashboardCompactRow({
             alt=""
             className={styles.dashCompactTileImg}
             style={imgFilter}
+            onLoad={thumb.onImgLoad}
           />
         ) : (
           <span className={styles.dashCompactTileEmpty} aria-hidden="true" />

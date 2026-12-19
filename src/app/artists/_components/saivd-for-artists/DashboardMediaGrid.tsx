@@ -20,6 +20,7 @@ import { DashboardListRow } from "./DashboardListRow";
 import { DashboardImageViewer } from "./DashboardImageViewer";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
+import { knownAspect, knownAspectFromDimensions } from "./dashThumbAspect";
 import type { LibraryViewMode } from "./libraryViewMode";
 
 function viewGridClass(viewMode: LibraryViewMode): string {
@@ -141,7 +142,7 @@ export function DashboardVideoGrid({
     );
   }
 
-  // List: dense rows. Compact: square wall (expand → card). Full: large gallery cards.
+  // List: dense rows. Compact: true-aspect wall (expand → card). Full: large gallery cards.
   return (
     <>
       <div className={viewGridClass(viewMode)}>
@@ -155,6 +156,7 @@ export function DashboardVideoGrid({
                 detailLine={detailsById[video.id] || ""}
                 thumbSrc={videoThumbSrc(video)}
                 thumbAlt={`${video.filename} thumbnail`}
+                thumbAspect={knownAspect(video.source_display_aspect)}
                 status={videoDashStatus(video)}
                 onOpen={() => void handleVideoClick(video, wm ? "watermarked" : "original")}
                 selectMode={selectMode}
@@ -189,6 +191,7 @@ export function DashboardVideoGrid({
                 filename={video.filename}
                 thumbSrc={videoThumbSrc(video)}
                 thumbAlt={`${video.filename} thumbnail`}
+                thumbAspect={knownAspect(video.source_display_aspect)}
                 expanded={false}
                 status={videoDashStatus(video)}
                 onToggle={() => toggleExpanded(video.id)}
@@ -356,7 +359,7 @@ export function DashboardImageGrid({
 
   const imgStyle = displayFilter ? { filter: displayFilter } : undefined;
 
-  // List: dense rows. Compact: square wall (expand → card). Full: large gallery cards.
+  // List: dense rows. Compact: true-aspect wall (expand → card). Full: large gallery cards.
   return (
     <>
       <div className={viewGridClass(viewMode)}>
@@ -376,6 +379,7 @@ export function DashboardImageGrid({
                 detailLine={detailsById[image.id] || ""}
                 thumbSrc={thumbSrc}
                 thumbAlt={`${image.filename} thumbnail`}
+                thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                 status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}
                 onOpen={() => {
                   if (watermarked) setListViewerImage(image);
@@ -412,6 +416,7 @@ export function DashboardImageGrid({
                 filename={image.filename}
                 thumbSrc={thumbSrc}
                 thumbAlt={`${image.filename} thumbnail`}
+                thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                 imgFilter={imgStyle}
                 expanded={false}
                 status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}

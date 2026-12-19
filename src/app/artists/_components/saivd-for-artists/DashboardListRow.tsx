@@ -5,12 +5,14 @@ import styles from "./pilot.module.css";
 import { cx } from "./ui";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
+import { useThumbAspect } from "./dashThumbAspect";
 
 type DashboardListRowProps = {
   filename: string;
   detailLine: string;
   thumbSrc: string | null;
   thumbAlt: string;
+  thumbAspect?: number | null;
   status: DashMediaStatus;
   onOpen: () => void;
   selectMode?: boolean;
@@ -19,12 +21,13 @@ type DashboardListRowProps = {
   deleteControl?: ReactNode;
 };
 
-/** List view row: 56px square thumb, title + date, status. */
+/** List view row: true-aspect thumb, title + date, status. */
 export function DashboardListRow({
   filename,
   detailLine,
   thumbSrc,
   thumbAlt,
+  thumbAspect,
   status,
   onOpen,
   selectMode = false,
@@ -32,6 +35,7 @@ export function DashboardListRow({
   onSelectedChange,
   deleteControl,
 }: DashboardListRowProps) {
+  const thumb = useThumbAspect(thumbAspect);
   return (
     <article className={cx(styles.dashListRow, selected && styles.dashCardSelected)}>
       {selectMode ? (
@@ -47,12 +51,19 @@ export function DashboardListRow({
       <button
         type="button"
         className={styles.dashListThumb}
+        style={thumb.style}
         onClick={onOpen}
         aria-label={`Open ${filename}`}
       >
         {thumbSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbSrc} alt="" className={styles.dashListThumbImg} loading="lazy" />
+          <img
+            src={thumbSrc}
+            alt=""
+            className={styles.dashListThumbImg}
+            loading="lazy"
+            onLoad={thumb.onImgLoad}
+          />
         ) : (
           <span className={styles.dashListThumbEmpty} aria-hidden="true">
             —
