@@ -6,6 +6,7 @@
  */
 
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { RegisterForm } from '../RegisterForm';
 import { LoginForm } from '../LoginForm';
 import { LogoutButton } from '../LogoutButton';
 import { AuthProvider } from '@/contexts/AuthContext';
@@ -97,6 +98,26 @@ describe('Authentication Flow', () => {
       
       await waitFor(() => {
         expect(screen.getByText('Email is invalid')).toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('RegisterForm', () => {
+    it('shows phone validation on blur', async () => {
+      render(
+        <AuthProvider>
+          <RegisterForm />
+        </AuthProvider>
+      );
+
+      const phoneInput = screen.getByLabelText('Phone number');
+      fireEvent.change(phoneInput, { target: { value: '123' } });
+      fireEvent.blur(phoneInput);
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Enter a valid US number (10 digits) or international +country code'),
+        ).toBeInTheDocument();
       });
     });
   });
