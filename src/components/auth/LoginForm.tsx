@@ -165,12 +165,6 @@ export function LoginForm() {
 
         <div className={styles.footer}>
           <p>
-            Don&apos;t have an account?{" "}
-            <Link href="/register" className={styles.footerLink}>
-              Sign up
-            </Link>
-          </p>
-          <p>
             <Link href="/terms" target="_blank" rel="noopener noreferrer" className={styles.footerLink}>
               Terms and conditions
             </Link>

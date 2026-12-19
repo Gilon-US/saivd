@@ -10,7 +10,6 @@ type AuthContextType = {
   loading: boolean;
   initialized: boolean;
   signIn: (email: string, password: string) => Promise<{error: AuthError | null}>;
-  signUp: (email: string, password: string) => Promise<{error: AuthError | null}>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
 };
@@ -117,12 +116,6 @@ export function AuthProvider({children}: {children: ReactNode}) {
     return {error};
   };
 
-  const signUp = async (email: string, password: string) => {
-    const supabase = createClient();
-    const {error} = await supabase.auth.signUp({email, password});
-    return {error};
-  };
-
   const signOut = async () => {
     try {
       const supabase = createClient();
@@ -151,7 +144,6 @@ export function AuthProvider({children}: {children: ReactNode}) {
         loading,
         initialized,
         signIn,
-        signUp,
         signOut,
         refreshSession,
       }}>

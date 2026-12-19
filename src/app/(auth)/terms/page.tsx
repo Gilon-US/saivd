@@ -670,8 +670,8 @@ export default function TermsPage() {
 
         <footer className="space-y-4 border-t border-border pt-6 text-sm text-muted-foreground">
           <p>© 2026 Saivd, Inc. All rights reserved.</p>
-          <Link href="/register" className="inline-block text-blue-500 hover:underline">
-            ← Back to registration
+          <Link href="/login" className="inline-block text-blue-500 hover:underline">
+            ← Back to sign in
           </Link>
         </footer>
       </div>
