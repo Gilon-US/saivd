@@ -41,7 +41,6 @@ import {
 } from "@/lib/image-verification-url";
 import { TrashIcon, XIcon } from "lucide-react";
 import SaivdStamp from "../SaivdStamp";
-import { OnProfileSwitch } from "./OnProfileSwitch";
 import { DashStatusChip } from "./DashStatusChip";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
 import { workPageHref, type WorkKind } from "./screens/WorkPieceScreen";
@@ -234,7 +233,6 @@ function CardHead({
   detailLine,
   deleteControl,
   collapseControl,
-  onProfileControl,
   selectControl,
   showStamp = false,
 }: {
@@ -242,7 +240,6 @@ function CardHead({
   detailLine: string;
   deleteControl: ReactNode;
   collapseControl?: ReactNode;
-  onProfileControl?: ReactNode;
   selectControl?: ReactNode;
   /** Full view: Saivd stamp at Library size (never under 48px). */
   showStamp?: boolean;
@@ -256,7 +253,6 @@ function CardHead({
             {displayTitle}
           </h3>
           {detailLine ? <p className={styles.dashFileDetails}>{detailLine}</p> : null}
-          {onProfileControl}
         </div>
       </div>
       <div className={styles.dashCardHeadActions}>
@@ -303,8 +299,6 @@ export type DashboardVideoCardProps = {
   collapseControl?: ReactNode;
   /** Compact-wall expand: modest true-aspect thumb beside share. */
   compactExpand?: boolean;
-  onProfile?: boolean;
-  onOnProfileChange?: (next: boolean) => void;
   selectMode?: boolean;
   selected?: boolean;
   onSelectedChange?: (next: boolean) => void;
@@ -321,8 +315,6 @@ export function DashboardVideoCard({
   onDelete,
   collapseControl,
   compactExpand = false,
-  onProfile = false,
-  onOnProfileChange,
   selectMode = false,
   selected = false,
   onSelectedChange,
@@ -377,15 +369,6 @@ export function DashboardVideoCard({
                 onChange={(e) => onSelectedChange?.(e.target.checked)}
               />
             </label>
-          ) : null
-        }
-        onProfileControl={
-          onOnProfileChange ? (
-            <OnProfileSwitch
-              id={`on-profile-video-${video.id}`}
-              checked={onProfile}
-              onChange={onOnProfileChange}
-            />
           ) : null
         }
         deleteControl={
@@ -515,8 +498,6 @@ export type DashboardImageCardProps = {
   collapseControl?: ReactNode;
   /** Compact-wall expand: modest true-aspect thumb beside share. */
   compactExpand?: boolean;
-  onProfile?: boolean;
-  onOnProfileChange?: (next: boolean) => void;
   selectMode?: boolean;
   selected?: boolean;
   onSelectedChange?: (next: boolean) => void;
@@ -533,8 +514,6 @@ export function DashboardImageCard({
   conversionRevision,
   collapseControl,
   compactExpand = false,
-  onProfile = false,
-  onOnProfileChange,
   selectMode = false,
   selected = false,
   onSelectedChange,
@@ -635,15 +614,6 @@ export function DashboardImageCard({
                 onChange={(e) => onSelectedChange?.(e.target.checked)}
               />
             </label>
-          ) : null
-        }
-        onProfileControl={
-          onOnProfileChange ? (
-            <OnProfileSwitch
-              id={`on-profile-image-${image.id}`}
-              checked={onProfile}
-              onChange={onOnProfileChange}
-            />
           ) : null
         }
         deleteControl={

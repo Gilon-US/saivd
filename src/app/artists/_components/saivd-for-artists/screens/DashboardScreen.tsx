@@ -13,12 +13,10 @@ import { Mark } from "../Logo";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { LibraryToolbar } from "../LibraryToolbar";
-import { useOnProfileFeatured } from "../onProfileFeatured";
 import { UploadModal } from "@/components/video/UploadModal";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
 import { useToast } from "@/hooks/useToast";
-import { useProfile } from "@/contexts/ProfileContext";
 import type { MediaUploadResult } from "@/components/media/MediaUploader";
 import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
 import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
@@ -88,8 +86,6 @@ function imageWaitingForWatermark(
 export default function DashboardScreen() {
   const c = content.dashboard;
   const { toast } = useToast();
-  const { profile } = useProfile();
-  const ownerId = profile?.id ?? null;
   const [tab, setTab] = useState<MediaTab>("videos");
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -148,15 +144,6 @@ export default function DashboardScreen() {
     limit: PAGE_SIZE,
   });
 
-  const refreshActiveSilently = () => {
-    if (tab === "videos") void refreshSilently();
-    else void refreshImagesSilently();
-  };
-
-  const { isFeatured, setFeatured, setFeaturedBulk } = useOnProfileFeatured(ownerId, {
-    onAfterWrite: refreshActiveSilently,
-  });
-
   // Vault totals from list API pagination (signed-in user), not the loaded page length.
   const videoCount = videosPagination.total;
   const imageCount = imagesPagination.total;
@@ -203,7 +190,7 @@ export default function DashboardScreen() {
 
   const filtersOn = libraryFiltersActive({ query, panel, sort });
 
-  // Client filter/sort on the loaded page; featured sort uses show_on_profile via isFeatured.
+  // Client filter/sort on the loaded page.
   const filteredVideos = useMemo(
     () =>
       filterLibraryItems(videosWithExtras, {
@@ -218,10 +205,9 @@ export default function DashboardScreen() {
         getContentType: (v) => v.content_type,
         getBytes: (v) => v.filesize,
         getDurationSeconds: (v) => v.duration,
-        getFeatured: (v) => isFeatured(v, "video"),
         getTitle: (v) => v.title,
       }),
-    [videosWithExtras, query, panel, sort, showLengthFilter, isFeatured],
+    [videosWithExtras, query, panel, sort, showLengthFilter],
   );
 
   const filteredImages = useMemo(
@@ -233,15 +219,13 @@ export default function DashboardScreen() {
         getDate: (img) => img.created_at,
         getContentType: (img) => img.content_type,
         getBytes: (img) => img.file_size,
-        getFeatured: (img) => isFeatured(img, "image"),
         getTitle: (img) => img.title,
       }),
-    [images, query, panel, sort, isFeatured],
+    [images, query, panel, sort],
   );
 
   const activeFiltered = tab === "videos" ? filteredVideos : filteredImages;
   const activeTotal = tab === "videos" ? videos.length : images.length;
-  const activeKind = tab === "videos" ? "video" : "image";
 
   useEffect(() => {
     setSelectedIds(new Set());
@@ -405,19 +389,6 @@ export default function DashboardScreen() {
 
   const clearSelection = () => setSelectedIds(new Set());
 
-  const bulkSetFeatured = (featured: boolean) => {
-    const ids = [...selectedIds];
-    if (ids.length === 0) return;
-    void setFeaturedBulk(activeKind, ids, featured).then(() => {
-      toast({
-        title: featured ? "Added to profile" : "Removed from profile",
-        description: `${ids.length} ${ids.length === 1 ? "item" : "items"}`,
-        variant: "success",
-      });
-      setSelectedIds(new Set());
-    });
-  };
-
   const handleUploadComplete = (result: MediaUploadResult) => {
     if (result.kind !== "video") return;
     setTab("videos");
@@ -549,22 +520,6 @@ export default function DashboardScreen() {
                   >
                     {c.clearSelection}
                   </button>
-                  <button
-                    type="button"
-                    className={styles.onProfileBulkBtn}
-                    disabled={selectedIds.size === 0}
-                    onClick={() => bulkSetFeatured(true)}
-                  >
-                    {c.addToProfile}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.onProfileBulkBtn}
-                    disabled={selectedIds.size === 0}
-                    onClick={() => bulkSetFeatured(false)}
-                  >
-                    {c.removeFromProfile}
-                  </button>
                   <span className={styles.onProfileBulkCount}>
                     {fill(c.selectedCount, { count: selectedIds.size })}
                   </span>
@@ -645,13 +600,6 @@ export default function DashboardScreen() {
                   onRefresh={refresh}
                   onSilentRefresh={refreshSilently}
                   onOpenUploadModal={openUpload}
-                  isOnProfile={(id) => {
-                    const row = videosWithExtras.find((v) => v.id === id);
-                    return row ? isFeatured(row, "video") : false;
-                  }}
-                  onOnProfileChange={(id, next) => {
-                    void setFeatured("video", id, next);
-                  }}
                   selectMode={selectMode}
                   selectedIds={selectedIds}
                   onSelectedChange={setItemSelected}
@@ -672,13 +620,6 @@ export default function DashboardScreen() {
                     await deleteImage(id);
                     toast({ title: "Image deleted", variant: "success" });
                     void refreshImagesSilently();
-                  }}
-                  isOnProfile={(id) => {
-                    const row = images.find((img) => img.id === id);
-                    return row ? isFeatured(row, "image") : false;
-                  }}
-                  onOnProfileChange={(id, next) => {
-                    void setFeatured("image", id, next);
                   }}
                   selectMode={selectMode}
                   selectedIds={selectedIds}

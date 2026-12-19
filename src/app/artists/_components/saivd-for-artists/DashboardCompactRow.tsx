@@ -4,7 +4,6 @@ import { LinkIcon, MoreHorizontalIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
-import { OnProfileSwitch } from "./OnProfileSwitch";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
 
@@ -21,12 +20,9 @@ type DashboardCompactTileProps = {
   /** @deprecated Ignored; public links are not offered. */
   onCopyLink?: () => void;
   status: DashMediaStatus;
-  onProfile?: boolean;
-  onOnProfileChange?: (next: boolean) => void;
   selectMode?: boolean;
   selected?: boolean;
   onSelectedChange?: (next: boolean) => void;
-  switchId?: string;
 };
 
 /** Dense compact wall tile: square thumb, truncated title, overlay More + Copy. */
@@ -39,12 +35,9 @@ export function DashboardCompactRow({
   expanded,
   onToggle,
   status,
-  onProfile = false,
-  onOnProfileChange,
   selectMode = false,
   selected = false,
   onSelectedChange,
-  switchId,
 }: DashboardCompactTileProps) {
   return (
     <article className={cx(styles.dashCompactTile, selected && styles.dashCardSelected)}>
@@ -123,14 +116,6 @@ export function DashboardCompactRow({
       <p className={styles.dashCompactTileName} title={filename}>
         {filename}
       </p>
-      {onOnProfileChange ? (
-        <OnProfileSwitch
-          id={switchId}
-          compact
-          checked={onProfile}
-          onChange={onOnProfileChange}
-        />
-      ) : null}
     </article>
   );
 }
