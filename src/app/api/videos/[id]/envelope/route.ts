@@ -43,7 +43,7 @@ export async function GET(request: NextRequest, context: {params: Promise<{id: s
 
     const {data: video, error} = await supabase
       .from("videos")
-      .select("id, user_id, filename, original_url, processed_url, status")
+      .select("id, user_id, filename, original_url, processed_url, status, title, description")
       .eq("id", videoId)
       .eq("user_id", authData.user.id)
       .single();
@@ -98,6 +98,8 @@ export async function GET(request: NextRequest, context: {params: Promise<{id: s
             assetId: videoId,
             version,
             filename,
+            title: video.title ?? null,
+            description: video.description ?? null,
             sha256,
             wrappedKey: wrapped.wrappedKey,
             nonce: wrapped.nonce,
