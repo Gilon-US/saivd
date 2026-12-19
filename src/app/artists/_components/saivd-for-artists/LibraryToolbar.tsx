@@ -36,7 +36,7 @@ const VIEW_LABELS: Record<LibraryViewMode, "List" | "Compact" | "Full"> = {
 export type LibraryViewToggleProps = {
   viewMode: LibraryViewMode;
   onViewModeChange: (mode: LibraryViewMode) => void;
-  /** When false, omit the field label (for the featuring row). Default true. */
+  /** When false, omit the field label. Default true. */
   labeled?: boolean;
 };
 

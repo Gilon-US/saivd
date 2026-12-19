@@ -438,9 +438,9 @@ export default function DashboardScreen() {
             </div>
             <div className={styles.studioHeroSide}>
               <div className={styles.studioHeroActions}>
-                <button type="button" className={styles.studioHeroBtn}>
+                <a href={content.nav.libraryHref} className={styles.studioHeroBtn}>
                   {c.viewLibrary}
-                </button>
+                </a>
                 <Link
                   href="/artists/upload"
                   className={cx(styles.studioHeroBtn, styles.studioHeroBindBtn)}
@@ -507,7 +507,7 @@ export default function DashboardScreen() {
           </div>
 
           {selectMode ? (
-            <div className={styles.libSelectBulkRow} role="group" aria-label="Profile featuring">
+            <div className={styles.libSelectBulkRow} role="group" aria-label={c.selectActions}>
               <button type="button" className={styles.libClearAll} onClick={selectVisible}>
                 {c.selectThisPage}
               </button>
