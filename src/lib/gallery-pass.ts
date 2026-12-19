@@ -16,13 +16,19 @@ function pem(value: string) {
   return value.includes("\\n") ? value.replace(/\\n/g, "\n") : value;
 }
 
+function requiredAddress(name: string): string {
+  const value = (process.env[name] || "").trim().replace(/\/$/, "");
+  if (!value) throw new Error(`${name} is missing; no pass issued`);
+  return value;
+}
+
 export function issueGalleryPass(input: {sub: string; name: string; plan: string; planEndsAt: string}): string {
   const raw = process.env.DRM_PASS_PRIVATE_KEY?.trim();
   if (!raw) throw new Error("DRM_PASS_PRIVATE_KEY is missing; no pass issued");
   const now = Math.floor(Date.now() / 1000);
   const claims: GalleryPassClaims = {
-    iss: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3100",
-    aud: process.env.NEXT_PUBLIC_VIEWER_URL || "http://127.0.0.1:3101",
+    iss: requiredAddress("NEXT_PUBLIC_APP_URL"),
+    aud: requiredAddress("NEXT_PUBLIC_SAIVD_VIEWER_URL"),
     sub: input.sub,
     name: input.name,
     plan: input.plan,

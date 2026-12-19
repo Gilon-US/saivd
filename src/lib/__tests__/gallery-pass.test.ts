@@ -12,6 +12,8 @@ describe("gallery pass", () => {
   it("signs a pass with the expected fields", () => {
     const {privateKey} = generateKeyPairSync("ed25519");
     process.env.DRM_PASS_PRIVATE_KEY = privateKey.export({type: "pkcs8", format: "pem"}).toString();
+    process.env.NEXT_PUBLIC_APP_URL = "https://creator.example.test";
+    process.env.NEXT_PUBLIC_SAIVD_VIEWER_URL = "https://viewer.example.test";
     const pass = issueGalleryPass({sub: "creator-1", name: "Ada", plan: "premium", planEndsAt: "2027-01-01T00:00:00.000Z"});
     const claims = JSON.parse(Buffer.from(pass.split(".")[0], "base64url").toString("utf8"));
     expect(Object.keys(claims).sort()).toEqual(["aud", "exp", "iat", "iss", "jti", "name", "plan", "planEndsAt", "sub"]);
