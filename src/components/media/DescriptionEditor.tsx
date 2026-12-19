@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import {Button} from "@/components/ui/button";
 
 export function DescriptionEditor({
   kind,
@@ -20,9 +21,9 @@ export function DescriptionEditor({
   return (
     <div className="mt-2">
       {value ? <p className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300">{value}</p> : null}
-      <button type="button" className="text-sm text-blue-600" onClick={() => { setText(value || ""); setOpen(true); }}>
+      <Button type="button" variant="outline" onClick={() => { setText(value || ""); setOpen(true); }}>
         Edit description
-      </button>
+      </Button>
       {open ? (
         <div className="mt-2 space-y-2">
           <label className="block text-sm">
@@ -34,7 +35,7 @@ export function DescriptionEditor({
             />
           </label>
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
-          <button
+          <Button
             type="button"
             onClick={async () => {
               setError(null);
@@ -52,7 +53,7 @@ export function DescriptionEditor({
               onSaved?.(body?.data?.description ?? null);
             }}>
             Save description
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>
