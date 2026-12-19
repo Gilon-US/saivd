@@ -26,6 +26,8 @@ interface AdminUserDetail {
   tiktok_url: string | null;
   website_url: string | null;
   role: string;
+  plan?: string | null;
+  plan_ends_at?: string | null;
 }
 
 interface AdminUserFormValues {
@@ -65,11 +67,14 @@ export default function SettingsUserDetailPage() {
   const [saving, setSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [premiumOn, setPremiumOn] = useState(false);
+  const [premiumEnds, setPremiumEnds] = useState("");
+  const [planBusy, setPlanBusy] = useState(false);
 
   const isStaff = isStaffProfile(profile, user?.email);
 
   useEffect(() => {
-    if (!initialized || profileLoading) return;
+    if (!initialized || profileLoading || !profile) return;
     if (!isStaff) {
       router.replace("/dashboard");
     }
@@ -93,6 +98,12 @@ export default function SettingsUserDetailPage() {
 
         const data = result.data as AdminUserDetail;
         setUserDetail(data);
+        setPremiumOn(data.plan === "premium");
+        setPremiumEnds(
+          data.plan_ends_at
+            ? data.plan_ends_at.slice(0, 10)
+            : new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10),
+        );
         setFormValues({
           login_email: data.login_email || data.email || "",
           email: data.email || "",
@@ -252,6 +263,56 @@ export default function SettingsUserDetailPage() {
               <Label className="text-xs font-semibold uppercase text-gray-500">Role</Label>
               <p className="mt-1 text-sm uppercase tracking-wide">{userDetail.role}</p>
             </div>
+          </div>
+
+          <div className="mb-6 space-y-3 rounded-md border p-4">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={premiumOn}
+                onChange={(e) => setPremiumOn(e.target.checked)}
+              />
+              Premium
+            </label>
+            <div>
+              <Label htmlFor="premium-ends">End date</Label>
+              <Input
+                id="premium-ends"
+                type="date"
+                value={premiumEnds}
+                onChange={(e) => setPremiumEnds(e.target.value)}
+                disabled={!premiumOn}
+              />
+            </div>
+            <Button
+              type="button"
+              disabled={planBusy}
+              onClick={async () => {
+                setPlanBusy(true);
+                setError(null);
+                try {
+                  const response = await fetch(`/api/admin/users/${id}/plan`, {
+                    method: "PUT",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify(
+                      premiumOn
+                        ? {plan: "premium", endsAt: new Date(`${premiumEnds}T23:59:59.000Z`).toISOString()}
+                        : {plan: "standard"},
+                    ),
+                  });
+                  const result = await response.json();
+                  if (!response.ok || !result.success) {
+                    setError(result?.error?.message || "Failed to update premium");
+                    return;
+                  }
+                  setSuccessMessage("Premium updated");
+                  setUserDetail((prev) => (prev ? {...prev, plan: result.data.plan, plan_ends_at: result.data.plan_ends_at} : prev));
+                } finally {
+                  setPlanBusy(false);
+                }
+              }}>
+              Save premium
+            </Button>
           </div>
 
           {error && (
