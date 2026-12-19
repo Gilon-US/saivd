@@ -44,7 +44,13 @@ export async function POST(request: NextRequest) {
     }
 
     const body = (await request.json()) as Record<string, unknown>;
-    const {key, filename, filesize, contentType, title, caption} = body;
+    const {key, filename, filesize, contentType, title, caption, description} = body;
+    if (typeof description === "string" && description.length > 2000) {
+      return NextResponse.json(
+        {success: false, error: {code: "validation_error", message: "Description must be 2000 characters or fewer"}},
+        {status: 400},
+      );
+    }
 
     if (
       typeof key !== "string" ||
@@ -87,6 +93,7 @@ export async function POST(request: NextRequest) {
     };
     if (titleValue !== null) imageRow.title = titleValue;
     if (captionValue !== null) imageRow.caption = captionValue;
+    if (typeof description === "string" && description.trim()) imageRow.description = description;
     applyProvenanceToInsertRow(imageRow, provenance);
 
     const serviceClient = createServiceRoleClient();

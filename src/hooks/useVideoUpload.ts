@@ -69,6 +69,7 @@ export type VideoUploadOptions = {
   title?: string | null;
   /** Optional caption saved on confirm. */
   caption?: string | null;
+  description?: string | null;
   /** Optional C2PA / location from bind-time client inspection. */
   provenance?: MediaProvenanceConfirmInput | null;
 };
@@ -83,6 +84,7 @@ export type VideoBatchUploadOptions = {
   /** Applied to every file in the batch on confirm. */
   title?: string | null;
   caption?: string | null;
+  description?: string | null;
   provenance?: MediaProvenanceConfirmInput | null;
 };
 
@@ -154,6 +156,7 @@ export function useVideoUpload() {
     const silentToasts = options?.silentToasts ?? false;
     const batchId = options?.batchId;
     const title = options?.title ?? null;
+    const description = options?.description ?? null;
     const caption = options?.caption ?? null;
     const provenance = options?.provenance ?? null;
 
@@ -327,6 +330,7 @@ export function useVideoUpload() {
           previewThumbnailData: previewThumbnail,
           sourceDisplayAspect,
           ...(typeof title === "string" && title.trim() ? {title: title.trim()} : {}),
+          ...(typeof description === "string" && description.trim() ? {description} : {}),
           ...(typeof caption === "string" && caption.trim() ? {caption: caption.trim()} : {}),
           ...provenanceConfirmPayload(provenance),
         }),
@@ -512,6 +516,7 @@ export function useVideoUpload() {
           batchId,
           title: options?.title,
           caption: options?.caption,
+          description: options?.description,
           provenance: options?.provenance,
         });
         succeeded.push(result);

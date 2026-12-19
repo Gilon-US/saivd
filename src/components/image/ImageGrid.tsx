@@ -16,6 +16,7 @@ import {useImageWatermarkVerification} from "@/hooks/useImageWatermarkVerificati
 import {PresentationQrFlipButton} from "@/components/presentation/PresentationQrFlipButton";
 import {useProfile} from "@/contexts/ProfileContext";
 import {parseQrOverlayPosition} from "@/lib/presentation-qr/position";
+import {DescriptionEditor} from "@/components/media/DescriptionEditor";
 import {
   imageProcessedVerificationUrl,
   imageStandardizedPreviewUrl,
@@ -177,6 +178,7 @@ function ImagePairCard({
                 Uploaded {new Date(image.created_at).toLocaleDateString()}
                 {image.file_size ? ` · ${formatFileSize(image.file_size)}` : ""}
               </p>
+              <DescriptionEditor kind="image" id={image.id} value={image.description} onSaved={() => onRefresh()} />
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
               <MediaShareDropdown

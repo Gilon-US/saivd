@@ -58,6 +58,7 @@ export type ImageUploadOptions = {
   title?: string | null;
   /** Optional caption saved on confirm. */
   caption?: string | null;
+  description?: string | null;
   /** Optional C2PA / location from bind-time client inspection. */
   provenance?: MediaProvenanceConfirmInput | null;
 };
@@ -72,6 +73,7 @@ export type ImageBatchUploadOptions = {
   /** Applied to every file in the batch on confirm. */
   title?: string | null;
   caption?: string | null;
+  description?: string | null;
   provenance?: MediaProvenanceConfirmInput | null;
 };
 
@@ -130,6 +132,7 @@ export function useImageUpload() {
     const batchId = options?.batchId;
     const title = options?.title ?? null;
     const caption = options?.caption ?? null;
+    const description = options?.description ?? null;
     const provenance = options?.provenance ?? null;
 
     setUploads((prev) => ({
@@ -199,6 +202,7 @@ export function useImageUpload() {
           contentType: file.type,
           ...(typeof title === "string" && title.trim() ? {title: title.trim()} : {}),
           ...(typeof caption === "string" && caption.trim() ? {caption: caption.trim()} : {}),
+          ...(typeof description === "string" && description.trim() ? {description} : {}),
           ...provenanceConfirmPayload(provenance),
         }),
         credentials: "include",
@@ -290,6 +294,7 @@ export function useImageUpload() {
           batchId,
           title: options?.title,
           caption: options?.caption,
+          description: options?.description,
           provenance: options?.provenance,
         });
         succeeded.push(result);

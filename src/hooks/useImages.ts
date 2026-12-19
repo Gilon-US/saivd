@@ -8,6 +8,7 @@ export type ImageRecord = {
   title?: string | null;
   /** Optional caption from bind details. */
   caption?: string | null;
+  description?: string | null;
   location_lat?: number | null;
   location_lng?: number | null;
   location_label?: string | null;
