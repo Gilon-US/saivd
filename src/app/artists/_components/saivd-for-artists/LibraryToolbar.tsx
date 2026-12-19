@@ -144,10 +144,10 @@ export function LibraryViewToggle({
 }
 
 export type LibraryToolbarProps = {
-  searchId: string;
+  searchId?: string;
   searchPlaceholder?: string;
-  query: string;
-  onQueryChange: (query: string) => void;
+  query?: string;
+  onQueryChange?: (query: string) => void;
   sort: SortOption;
   onSortChange: (sort: SortOption) => void;
   filterOpen: boolean;
@@ -161,6 +161,8 @@ export type LibraryToolbarProps = {
   onViewModeChange: (mode: LibraryViewMode) => void;
   /** Profile Work uses large tiles only; hide List/Compact/Full there. */
   showViewToggle?: boolean;
+  /** Binding Studio keeps search in the hero; omit the toolbar search row. */
+  showSearch?: boolean;
   /**
    * Optional control shown next to search on narrow dashboards (≤560px).
    * Desktop keeps this hidden so layout stays unchanged.
@@ -186,40 +188,44 @@ export function LibraryToolbar({
   viewMode,
   onViewModeChange,
   showViewToggle = true,
+  showSearch = true,
   searchTrailing,
 }: LibraryToolbarProps) {
+  const searchOn = Boolean(showSearch && searchId && onQueryChange);
   return (
     <div className={styles.libToolbar} role="group" aria-label="Library filters">
-      <div className={styles.libToolbarRight}>
-        <div className={styles.libSearchBindRow}>
-          <label className={styles.libSearch} htmlFor={searchId}>
-            <SaivdSearchIcon className={styles.libSearchIcon} size={22} />
-            <span className={styles.visuallyHidden}>{searchPlaceholder}</span>
-            <input
-              id={searchId}
-              type="search"
-              className={styles.libSearchInput}
-              placeholder={searchPlaceholder}
-              value={query}
-              onChange={(e) => onQueryChange(e.target.value)}
-              autoComplete="off"
-            />
-            {query ? (
-              <button
-                type="button"
-                className={styles.libSearchClear}
-                onClick={() => onQueryChange("")}
-                aria-label="Clear search"
-              >
-                <XIcon className="h-4 w-4" aria-hidden="true" />
-              </button>
+      {searchOn ? (
+        <div className={styles.libToolbarRight}>
+          <div className={styles.libSearchBindRow}>
+            <label className={styles.libSearch} htmlFor={searchId}>
+              <SaivdSearchIcon className={styles.libSearchIcon} size={22} />
+              <span className={styles.visuallyHidden}>{searchPlaceholder}</span>
+              <input
+                id={searchId}
+                type="search"
+                className={styles.libSearchInput}
+                placeholder={searchPlaceholder}
+                value={query ?? ""}
+                onChange={(e) => onQueryChange?.(e.target.value)}
+                autoComplete="off"
+              />
+              {query ? (
+                <button
+                  type="button"
+                  className={styles.libSearchClear}
+                  onClick={() => onQueryChange?.("")}
+                  aria-label="Clear search"
+                >
+                  <XIcon className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : null}
+            </label>
+            {searchTrailing ? (
+              <div className={styles.libSearchTrailing}>{searchTrailing}</div>
             ) : null}
-          </label>
-          {searchTrailing ? (
-            <div className={styles.libSearchTrailing}>{searchTrailing}</div>
-          ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
       <div className={styles.libToolbarLeft}>
         <label className={styles.libField}>
           <span className={styles.libFieldLabel}>Sort</span>

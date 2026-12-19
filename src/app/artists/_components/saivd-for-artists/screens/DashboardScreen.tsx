@@ -5,10 +5,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckSquareIcon, UploadIcon } from "lucide-react";
+import { CheckSquareIcon, XIcon } from "lucide-react";
 import styles from "../pilot.module.css";
 import { content, fill } from "../content";
-import { Shell, Eyebrow, cx } from "../ui";
+import { Shell, cx } from "../ui";
+import { Mark } from "../Logo";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { LibraryToolbar } from "../LibraryToolbar";
@@ -443,46 +444,69 @@ export default function DashboardScreen() {
   const showFilteredEmpty =
     filtersOn && activeFiltered.length === 0 && !(tab === "videos" ? videosLoading : imagesLoading);
 
+  const countsLabel =
+    videosLoading || imagesLoading
+      ? "…"
+      : `${videoCount} ${videoCount === 1 ? "video" : "videos"} · ${imageCount} ${
+          imageCount === 1 ? "image" : "images"
+        }`;
+
   return (
     <Shell active="dashboard" showMockBanner={false} tone="studioDark">
-      <section className={styles.section}>
-        <div className={cx(styles.container, styles.stack, styles.libStack)}>
-          <div className={styles.libHead}>
-            <div className={styles.libHeadMain}>
-              {/* Same hierarchy as viewer Library: mono eyebrow + hero line under it. */}
-              <Eyebrow>{c.eyebrow}</Eyebrow>
-              <h1 className={styles.h1}>{c.title}</h1>
+      <section className={cx(styles.section, styles.studioHeroSection)}>
+        <div className={cx(styles.container, styles.stack, styles.libStack, styles.studioHeroStack)}>
+          <div className={styles.studioHero}>
+            <div className={styles.studioHeroMain}>
+              <p className={styles.studioHeroEyebrow}>
+                <span className={styles.studioHeroEyebrowMark} aria-hidden="true" />
+                {c.eyebrow}
+              </p>
+              <h1 className={styles.studioHeroTitle}>{c.title}</h1>
             </div>
-            <div className={styles.libHeadSide}>
-              <div className={styles.libVaultBlock}>
-                <p className={styles.libCounts} aria-live="polite">
-                  <span className={styles.libVaultLabel}>{c.vaultHoldsLabel}</span>
-                  <span className={styles.libVaultNums}>
-                    {videosLoading || imagesLoading
-                      ? "…"
-                      : `${videoCount} ${
-                          videoCount === 1 ? "Video" : "Videos"
-                        } • ${imageCount} ${imageCount === 1 ? "Image" : "Images"}`}
-                  </span>
-                </p>
-                <Link href="/artists/profile" className={styles.libVaultProfileLink}>
+            <div className={styles.studioHeroSide}>
+              <p className={styles.studioHeroCounts} aria-live="polite">
+                {countsLabel}
+              </p>
+              <div className={styles.studioHeroSearch}>
+                <label htmlFor="library-search" className={styles.visuallyHidden}>
+                  {c.searchPlaceholder}
+                </label>
+                <span className={styles.studioHeroSearchIcon} aria-hidden="true">
+                  <Mark height={20} />
+                </span>
+                <input
+                  id="library-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={c.searchPlaceholder}
+                  className={styles.studioHeroSearchInput}
+                  autoComplete="off"
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    className={styles.studioHeroSearchClear}
+                    aria-label="Clear search"
+                    onClick={() => setQuery("")}
+                  >
+                    <XIcon className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+              <div className={styles.studioHeroActions}>
+                <Link href="/artists/profile" className={styles.studioHeroBtn}>
                   {c.viewProfile}
                 </Link>
+                <Link href="/artists/upload" className={styles.studioHeroBtn}>
+                  {content.nav.startBinding}
+                </Link>
               </div>
-              <Link
-                href="/artists/upload"
-                className={cx(styles.btn, styles.btnGhost, styles.libBindBtnDesktop)}
-              >
-                <UploadIcon className="h-4 w-4" aria-hidden="true" />
-                {content.nav.startBinding}
-              </Link>
             </div>
           </div>
 
           <LibraryToolbar
-            searchId="library-search"
-            query={query}
-            onQueryChange={setQuery}
+            showSearch={false}
             sort={sort}
             onSortChange={setSort}
             filterOpen={filterOpen}
@@ -495,15 +519,6 @@ export default function DashboardScreen() {
             viewMode={viewMode}
             onViewModeChange={setAndStoreViewMode}
             showViewToggle
-            searchTrailing={
-              <Link
-                href="/artists/upload"
-                className={cx(styles.btn, styles.btnGhost, styles.libBindBtnMobile)}
-              >
-                <UploadIcon className="h-4 w-4" aria-hidden="true" />
-                {content.nav.startBinding}
-              </Link>
-            }
           />
 
           <div className={styles.libSelectPagerRow}>
