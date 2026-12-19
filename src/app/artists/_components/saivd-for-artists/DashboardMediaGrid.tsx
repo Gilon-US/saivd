@@ -56,8 +56,6 @@ type DashboardVideoGridProps = {
   onRefresh: () => void;
   onSilentRefresh: () => void;
   onOpenUploadModal: () => void;
-  isOnProfile?: (id: string) => boolean;
-  onOnProfileChange?: (id: string, next: boolean) => void;
   selectMode?: boolean;
   selectedIds?: ReadonlySet<string>;
   onSelectedChange?: (id: string, next: boolean) => void;
@@ -73,8 +71,6 @@ export function DashboardVideoGrid({
   onRefresh,
   onSilentRefresh,
   onOpenUploadModal,
-  isOnProfile,
-  onOnProfileChange,
   selectMode = false,
   selectedIds,
   onSelectedChange,
@@ -161,13 +157,6 @@ export function DashboardVideoGrid({
                 thumbAlt={`${video.filename} thumbnail`}
                 status={videoDashStatus(video)}
                 onOpen={() => void handleVideoClick(video, wm ? "watermarked" : "original")}
-                switchId={`on-profile-video-list-${video.id}`}
-                onProfile={isOnProfile?.(video.id) ?? false}
-                onOnProfileChange={
-                  onOnProfileChange
-                    ? (next) => onOnProfileChange(video.id, next)
-                    : undefined
-                }
                 selectMode={selectMode}
                 selected={selectedIds?.has(video.id) ?? false}
                 onSelectedChange={
@@ -203,13 +192,6 @@ export function DashboardVideoGrid({
                 expanded={false}
                 status={videoDashStatus(video)}
                 onToggle={() => toggleExpanded(video.id)}
-                switchId={`on-profile-video-compact-${video.id}`}
-                onProfile={isOnProfile?.(video.id) ?? false}
-                onOnProfileChange={
-                  onOnProfileChange
-                    ? (next) => onOnProfileChange(video.id, next)
-                    : undefined
-                }
                 selectMode={selectMode}
                 selected={selectedIds?.has(video.id) ?? false}
                 onSelectedChange={
@@ -235,10 +217,6 @@ export function DashboardVideoGrid({
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(video.id)} />
                 ) : null
-              }
-              onProfile={isOnProfile?.(video.id) ?? false}
-              onOnProfileChange={
-                onOnProfileChange ? (next) => onOnProfileChange(video.id, next) : undefined
               }
               selectMode={selectMode}
               selected={selectedIds?.has(video.id) ?? false}
@@ -304,8 +282,6 @@ type DashboardImageGridProps = {
   watermarkPendingIds?: ReadonlySet<string>;
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
-  isOnProfile?: (id: string) => boolean;
-  onOnProfileChange?: (id: string, next: boolean) => void;
   selectMode?: boolean;
   selectedIds?: ReadonlySet<string>;
   onSelectedChange?: (id: string, next: boolean) => void;
@@ -323,8 +299,6 @@ export function DashboardImageGrid({
   watermarkPendingIds,
   onOpenUploadModal,
   onDelete,
-  isOnProfile,
-  onOnProfileChange,
   selectMode = false,
   selectedIds,
   onSelectedChange,
@@ -406,13 +380,6 @@ export function DashboardImageGrid({
                 onOpen={() => {
                   if (watermarked) setListViewerImage(image);
                 }}
-                switchId={`on-profile-image-list-${image.id}`}
-                onProfile={isOnProfile?.(image.id) ?? false}
-                onOnProfileChange={
-                  onOnProfileChange
-                    ? (next) => onOnProfileChange(image.id, next)
-                    : undefined
-                }
                 selectMode={selectMode}
                 selected={selectedIds?.has(image.id) ?? false}
                 onSelectedChange={
@@ -449,13 +416,6 @@ export function DashboardImageGrid({
                 expanded={false}
                 status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}
                 onToggle={() => toggleExpanded(image.id)}
-                switchId={`on-profile-image-compact-${image.id}`}
-                onProfile={isOnProfile?.(image.id) ?? false}
-                onOnProfileChange={
-                  onOnProfileChange
-                    ? (next) => onOnProfileChange(image.id, next)
-                    : undefined
-                }
                 selectMode={selectMode}
                 selected={selectedIds?.has(image.id) ?? false}
                 onSelectedChange={
@@ -483,10 +443,6 @@ export function DashboardImageGrid({
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(image.id)} />
                 ) : null
-              }
-              onProfile={isOnProfile?.(image.id) ?? false}
-              onOnProfileChange={
-                onOnProfileChange ? (next) => onOnProfileChange(image.id, next) : undefined
               }
               selectMode={selectMode}
               selected={selectedIds?.has(image.id) ?? false}

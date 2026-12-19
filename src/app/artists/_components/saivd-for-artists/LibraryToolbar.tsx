@@ -239,7 +239,6 @@ export function LibraryToolbar({
             <option value="oldest">Oldest first</option>
             <option value="name_asc">Name A to Z</option>
             <option value="name_desc">Name Z to A</option>
-            <option value="featured">Featured in Profile</option>
           </select>
           <select
             className={cx(styles.libSelect, styles.libSelectMobile)}
@@ -251,7 +250,6 @@ export function LibraryToolbar({
             <option value="oldest">Oldest</option>
             <option value="name_asc">A to Z</option>
             <option value="name_desc">Z to A</option>
-            <option value="featured">Featured</option>
           </select>
         </label>
         <div className={styles.libField}>

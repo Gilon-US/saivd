@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
-import { OnProfileSwitch } from "./OnProfileSwitch";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
 
@@ -14,16 +13,13 @@ type DashboardListRowProps = {
   thumbAlt: string;
   status: DashMediaStatus;
   onOpen: () => void;
-  onProfile?: boolean;
-  onOnProfileChange?: (next: boolean) => void;
   selectMode?: boolean;
   selected?: boolean;
   onSelectedChange?: (next: boolean) => void;
-  switchId?: string;
   deleteControl?: ReactNode;
 };
 
-/** List view row: 56px square thumb, title + date, status, Add to Library. */
+/** List view row: 56px square thumb, title + date, status. */
 export function DashboardListRow({
   filename,
   detailLine,
@@ -31,12 +27,9 @@ export function DashboardListRow({
   thumbAlt,
   status,
   onOpen,
-  onProfile = false,
-  onOnProfileChange,
   selectMode = false,
   selected = false,
   onSelectedChange,
-  switchId,
   deleteControl,
 }: DashboardListRowProps) {
   return (
@@ -76,15 +69,6 @@ export function DashboardListRow({
       <div className={styles.dashListStatus}>
         <DashStatusChip status={status} />
       </div>
-      {onOnProfileChange ? (
-        <div className={styles.dashListLibrary}>
-          <OnProfileSwitch
-            id={switchId}
-            checked={onProfile}
-            onChange={onOnProfileChange}
-          />
-        </div>
-      ) : null}
       {deleteControl ? <div className={styles.dashListDelete}>{deleteControl}</div> : null}
     </article>
   );

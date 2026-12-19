@@ -183,7 +183,6 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
       ? hasWatermarkedCopy(image)
       : false;
 
-  const onProfile = Boolean(video?.show_on_profile ?? image?.show_on_profile ?? false);
   const videoThumb =
     video &&
     (video.processed_thumbnail_url ||
@@ -333,7 +332,6 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                             c2paIssuer ? `${c2paLine} · ${c2paIssuer}` : c2paLine,
                           ],
                           ["Location", locationLine ?? "—"],
-                          ["Add to Library", onProfile ? "Yes" : "No"],
                         ] as const
                       ).map(([label, value]) => (
                         <div key={label} className={styles.recordRow}>

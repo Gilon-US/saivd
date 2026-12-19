@@ -10,8 +10,7 @@ export type SortOption =
   | "newest"
   | "oldest"
   | "name_asc"
-  | "name_desc"
-  | "featured";
+  | "name_desc";
 
 export type PanelFilters = {
   fileTypes: string[];
@@ -178,7 +177,6 @@ export function sortLibraryItems<T extends { filename: string }>(
   items: T[],
   sort: SortOption,
   getDate: (item: T) => string | null | undefined,
-  getFeatured?: (item: T) => boolean,
   getTitle?: (item: T) => string | null | undefined,
 ): T[] {
   const dateMs = (item: T): number => {
@@ -191,13 +189,6 @@ export function sortLibraryItems<T extends { filename: string }>(
   };
   const copy = [...items];
   copy.sort((a, b) => {
-    if (sort === "featured") {
-      const fa = getFeatured?.(a) ? 1 : 0;
-      const fb = getFeatured?.(b) ? 1 : 0;
-      if (fa !== fb) return fb - fa;
-      // Secondary: newest first within featured / non-featured groups.
-      return dateMs(b) - dateMs(a);
-    }
     if (sort === "name_asc" || sort === "name_desc") {
       const cmp = sortName(a).localeCompare(sortName(b));
       return sort === "name_asc" ? cmp : -cmp;
@@ -214,7 +205,6 @@ export type LibraryFilterAccessors<T> = {
   getContentType: (item: T) => string | null | undefined;
   getBytes: (item: T) => number | null | undefined;
   getDurationSeconds?: (item: T) => number | null | undefined;
-  getFeatured?: (item: T) => boolean;
   /** Optional display title for search and name sort. */
   getTitle?: (item: T) => string | null | undefined;
 };
@@ -255,7 +245,7 @@ export function filterLibraryItems<T extends { filename: string }>(
     return true;
   });
 
-  return sortLibraryItems(filtered, opts.sort, opts.getDate, opts.getFeatured, opts.getTitle);
+  return sortLibraryItems(filtered, opts.sort, opts.getDate, opts.getTitle);
 }
 
 export function libraryFiltersActive(opts: {
