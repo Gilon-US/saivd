@@ -325,7 +325,7 @@ export const content = {
   dashboard: {
     eyebrow: "Binding Studio",
     title: "Watermark, bind and store your originals.",
-    vaultHoldsLabel: "Your Binding Studio holds ",
+    searchPlaceholder: "Search your originals",
     viewProfile: "View profile",
     select: "Select",
     doneSelecting: "Done",
