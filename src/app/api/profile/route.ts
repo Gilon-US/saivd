@@ -67,7 +67,11 @@ export async function GET() {
         .select(PROFILE_WITH_KEYS_SELECT_WITHOUT_PLAN)
         .eq("id", user.id)
         .single();
-      profileWithKeys = fallback.data ? {...fallback.data, plan: "standard", plan_ends_at: null} : null;
+      profileWithKeys = (
+        fallback.data
+          ? {...(fallback.data as unknown as Record<string, unknown>), plan: "standard", plan_ends_at: null}
+          : null
+      ) as typeof profileWithKeys;
       error = fallback.error;
     }
 
@@ -167,8 +171,12 @@ export async function GET() {
       }
     }
 
+    if (!profileWithKeys) {
+      return NextResponse.json({success: false, error: "Failed to fetch profile"}, {status: 500});
+    }
+
     // Strip RSA fields before returning to client
-    const {rsa_public, rsa_private, ...safeProfile} = profileWithKeys || {};
+    const {rsa_public, rsa_private, ...safeProfile} = profileWithKeys;
     void rsa_public;
     void rsa_private;
 
@@ -313,7 +321,11 @@ export async function PUT(request: Request) {
         .select(PROFILE_RESPONSE_SELECT_WITHOUT_PLAN)
         .eq("id", user.id)
         .single();
-      profile = fallback.data ? {...fallback.data, plan: "standard", plan_ends_at: null} : null;
+      profile = (
+        fallback.data
+          ? {...(fallback.data as unknown as Record<string, unknown>), plan: "standard", plan_ends_at: null}
+          : null
+      ) as typeof profile;
       fetchError = fallback.error;
     }
 
