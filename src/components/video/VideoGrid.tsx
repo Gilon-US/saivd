@@ -145,7 +145,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                     Uploaded {new Date(video.upload_date).toLocaleDateString()}
                   </p>
                   <VideoProcessingStatus video={video} pendingJob={pendingJobs[video.id]} />
-                  <DescriptionEditor kind="video" id={video.id} value={video.description} onSaved={() => onRefresh()} />
+                  <DescriptionEditor kind="video" id={video.id} value={video.description} onSaved={() => onSilentRefresh()} />
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <MediaShareDropdown

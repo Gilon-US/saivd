@@ -11,7 +11,7 @@ import type {ImageUploadResult, ImageBatchUploadResult} from "@/hooks/useImageUp
 
 export default function ImagesPage() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const {images, isLoading, error, refresh, deleteImage} = useImages();
+  const {images, isLoading, error, refresh, refreshSilently, deleteImage} = useImages();
   const {toast} = useToast();
 
   const handleUploadComplete = (_result: ImageUploadResult) => {
@@ -61,6 +61,7 @@ export default function ImagesPage() {
         isLoading={isLoading}
         error={error}
         onRefresh={refresh}
+        onSilentRefresh={refreshSilently}
         onOpenUploadModal={() => setIsUploadOpen(true)}
         onDelete={async (id) => {
           await deleteImage(id);

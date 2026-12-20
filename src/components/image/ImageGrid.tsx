@@ -17,10 +17,8 @@ import {PresentationQrFlipButton} from "@/components/presentation/PresentationQr
 import {useProfile} from "@/contexts/ProfileContext";
 import {parseQrOverlayPosition} from "@/lib/presentation-qr/position";
 import {DescriptionEditor} from "@/components/media/DescriptionEditor";
-import {
-  imageProcessedVerificationUrl,
-  imageStandardizedPreviewUrl,
-} from "@/lib/image-verification-url";
+import {imageProcessedVerificationUrl} from "@/lib/image-verification-url";
+import {OriginalPreviewImage} from "@/components/image/OriginalPreviewImage";
 import {useImageCardActions, useImageWatermarkDelete} from "@/hooks/useImageActions";
 import {ShareTransferDialog} from "@/components/video/ShareTransferDialog";
 import {DeleteWatermarkedConfirmDialog} from "@/components/video/DeleteWatermarkedConfirmDialog";
@@ -32,6 +30,7 @@ type ImageGridProps = {
   isLoading: boolean;
   error: string | null;
   onRefresh: () => void;
+  onSilentRefresh?: () => void;
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
 };
@@ -61,10 +60,6 @@ function ImageLightbox({
   const {profile} = useProfile();
   const qrOverlayPosition = parseQrOverlayPosition(profile?.qr_overlay_position);
   const watermarkedReady = variant === "watermarked" && image.status === "processed" && Boolean(image.processed_url);
-  const url =
-    watermarkedReady
-      ? imageProcessedVerificationUrl(image.id)
-      : imageStandardizedPreviewUrl(image.id, conversionRevision);
 
   const imgStyle = displayFilter ? {filter: displayFilter} : undefined;
 
@@ -72,7 +67,7 @@ function ImageLightbox({
     enabled: watermarkedReady,
   });
 
-  if (!url) return null;
+  if (variant === "watermarked" && !watermarkedReady) return null;
 
   return (
     <div
@@ -81,13 +76,25 @@ function ImageLightbox({
       <div
         className="relative inline-block max-w-full max-h-full"
         onClick={(e) => e.stopPropagation()}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={url}
-          alt={`${image.filename} — ${variant}`}
-          className="block max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
-          style={imgStyle}
-        />
+        {variant === "original" ? (
+          <OriginalPreviewImage
+            imageId={image.id}
+            filename={image.filename}
+            contentType={image.content_type}
+            conversionRevision={conversionRevision}
+            alt={`${image.filename} — original`}
+            className="block max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+            style={imgStyle}
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={imageProcessedVerificationUrl(image.id)}
+            alt={`${image.filename} — ${variant}`}
+            className="block max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+            style={imgStyle}
+          />
+        )}
 
         {variant === "watermarked" && verification.verifiedUserId !== null && !verification.isVerificationFailed && (
           <PresentationQrFlipButton
@@ -134,6 +141,7 @@ function ImagePairCard({
   image,
   onDelete,
   onRefresh,
+  onSilentRefresh,
   onShare,
   onDeleteWatermarked,
   displayFilter,
@@ -142,6 +150,7 @@ function ImagePairCard({
   image: ImageRecord;
   onDelete: (id: string) => Promise<void>;
   onRefresh: () => void;
+  onSilentRefresh: () => void;
   onShare: (image: ImageRecord) => void;
   onDeleteWatermarked: (image: ImageRecord) => void;
   displayFilter?: string;
@@ -163,7 +172,6 @@ function ImagePairCard({
     "w-44 sm:w-52 max-w-[208px] aspect-square relative bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden";
 
   const imgStyle = displayFilter ? {filter: displayFilter} : undefined;
-  const previewUrl = imageStandardizedPreviewUrl(image.id, conversionRevision);
 
   return (
     <>
@@ -178,7 +186,7 @@ function ImagePairCard({
                 Uploaded {new Date(image.created_at).toLocaleDateString()}
                 {image.file_size ? ` · ${formatFileSize(image.file_size)}` : ""}
               </p>
-              <DescriptionEditor kind="image" id={image.id} value={image.description} onSaved={() => onRefresh()} />
+              <DescriptionEditor kind="image" id={image.id} value={image.description} onSaved={() => onSilentRefresh()} />
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
               <MediaShareDropdown
@@ -257,12 +265,13 @@ function ImagePairCard({
                   </Button>
                 )}
                 {image.original_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={previewUrl}
+                  <OriginalPreviewImage
+                    imageId={image.id}
+                    filename={image.filename}
+                    contentType={image.content_type}
+                    conversionRevision={conversionRevision}
                     alt={`${image.filename} — Original (sRGB preview)`}
                     className="w-full h-full object-cover"
-                    loading="lazy"
                     style={imgStyle}
                   />
                 ) : (
@@ -394,7 +403,7 @@ function ImagePairCard({
   );
 }
 
-export function ImageGrid({images, isLoading, error, onRefresh, onOpenUploadModal, onDelete}: ImageGridProps) {
+export function ImageGrid({images, isLoading, error, onRefresh, onSilentRefresh, onOpenUploadModal, onDelete}: ImageGridProps) {
   const {displayFilter, conversionRevision, reload: reloadDisplayPreferences} = useImageDisplayPreferences();
   const [shareDialog, setShareDialog] = useState<{isOpen: boolean; image: ImageRecord | null}>({
     isOpen: false,
@@ -460,6 +469,7 @@ export function ImageGrid({images, isLoading, error, onRefresh, onOpenUploadModa
             image={img}
             onDelete={onDelete}
             onRefresh={handleRefresh}
+            onSilentRefresh={onSilentRefresh ?? handleRefresh}
             onShare={(image) => setShareDialog({isOpen: true, image})}
             onDeleteWatermarked={handleDeleteWatermarkedClick}
             displayFilter={displayFilter}
