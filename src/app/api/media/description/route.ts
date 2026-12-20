@@ -27,7 +27,11 @@ export async function PATCH(request: NextRequest) {
   }
   const {data, error} = await supabase.from(table).update({description}).eq("id", body.id).eq("user_id", user.id).select("id, description").single();
   if (error || !data) {
-    return NextResponse.json({success: false, error: {code: "server_error", message: "Could not save description"}}, {status: 500});
+    const missingDescription = typeof error?.message === "string" && error.message.toLowerCase().includes("description");
+    return NextResponse.json(
+      {success: false, error: {code: "server_error", message: missingDescription ? "Description cannot be saved yet" : "Could not save description"}},
+      {status: 500},
+    );
   }
   return NextResponse.json({success: true, data});
 }

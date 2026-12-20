@@ -41,12 +41,14 @@ export async function POST(request: NextRequest) {
   const table = body.kind === "video" ? "videos" : "images";
   const {data: row} = await supabase
     .from(table)
-    .select("id, user_id, original_url, description, location_lat, location_lng")
+    .select("id, user_id, original_url, location_lat, location_lng")
     .eq("id", body.id)
     .maybeSingle();
   if (!row || row.user_id !== user.id) {
     return NextResponse.json({success: false, error: {code: "not_found", message: "Work not found"}}, {status: 404});
   }
+  const {data: descriptionRow} = await supabase.from(table).select("description").eq("id", body.id).maybeSingle();
+  const currentDescription = typeof descriptionRow?.description === "string" ? descriptionRow.description : null;
 
   const key = storageKey(row.original_url);
   if (!key) {
@@ -80,7 +82,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const description = descriptionWithCreatedLine(row.description, line);
+  const description = descriptionWithCreatedLine(currentDescription, line);
   if (description.length > 2000) {
     return NextResponse.json(
       {success: false, error: {code: "validation_error", message: "Description must be 2000 characters or fewer"}},
@@ -96,7 +98,11 @@ export async function POST(request: NextRequest) {
     .select("id, description")
     .single();
   if (error || !data) {
-    return NextResponse.json({success: false, error: {code: "server_error", message: "Could not save media information"}}, {status: 500});
+    const missingDescription = typeof error?.message === "string" && error.message.toLowerCase().includes("description");
+    return NextResponse.json(
+      {success: false, error: {code: "server_error", message: missingDescription ? "Description cannot be saved yet" : "Could not save media information"}},
+      {status: 500},
+    );
   }
   return NextResponse.json({success: true, data});
 }
