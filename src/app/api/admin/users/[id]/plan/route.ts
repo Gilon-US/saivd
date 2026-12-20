@@ -39,10 +39,18 @@ export async function PUT(request: NextRequest, context: {params: Promise<{id: s
   }
 
   const svc = createServiceRoleClient();
-  const {data: before, error: readError} = await svc.from("profiles").select("id, role, plan, plan_ends_at").eq("id", id).maybeSingle();
-  if (readError || !before) {
+  const existing = await svc.from("profiles").select("id, role").eq("id", id).maybeSingle();
+  if (existing.error || !existing.data) {
     return NextResponse.json({success: false, error: {code: "not_found", message: "User not found"}}, {status: 404});
   }
+  const planRead = await svc.from("profiles").select("id, role, plan, plan_ends_at").eq("id", id).maybeSingle();
+  if (planRead.error || !planRead.data) {
+    return NextResponse.json(
+      {success: false, error: {code: "server_error", message: "Premium cannot be saved yet"}},
+      {status: 500},
+    );
+  }
+  const before = planRead.data;
 
   const {data: after, error: updateError} = await svc
     .from("profiles")
