@@ -34,6 +34,12 @@ const PROFILE_WITH_KEYS_SELECT = `
 
 const PROFILE_RESPONSE_SELECT =
   "id, email, display_name, avatar_url, photo, logo, bio, numeric_user_id, twitter_url, instagram_url, facebook_url, youtube_url, tiktok_url, website_url, qr_overlay_position, role, plan, plan_ends_at, created_at, updated_at";
+const PROFILE_WITH_KEYS_SELECT_WITHOUT_PLAN = PROFILE_WITH_KEYS_SELECT.replace("        plan,\n        plan_ends_at,\n", "");
+const PROFILE_RESPONSE_SELECT_WITHOUT_PLAN = PROFILE_RESPONSE_SELECT.replace(", plan, plan_ends_at", "");
+
+function missingPlanColumn(error: {message?: string} | null): boolean {
+  return typeof error?.message === "string" && /plan/i.test(error.message);
+}
 
 // GET /api/profile
 export async function GET() {
@@ -50,11 +56,20 @@ export async function GET() {
 
     // Sensitive columns are read with the service client after the session check.
     const svc = createServiceRoleClient();
-    const {data: profileWithKeys, error} = await svc
+    let {data: profileWithKeys, error} = await svc
       .from("profiles")
       .select(PROFILE_WITH_KEYS_SELECT)
       .eq("id", user.id)
       .single();
+    if (error && missingPlanColumn(error)) {
+      const fallback = await svc
+        .from("profiles")
+        .select(PROFILE_WITH_KEYS_SELECT_WITHOUT_PLAN)
+        .eq("id", user.id)
+        .single();
+      profileWithKeys = fallback.data ? {...fallback.data, plan: "standard", plan_ends_at: null} : null;
+      error = fallback.error;
+    }
 
     if (error) {
       // If profile doesn't exist, create one
@@ -287,11 +302,20 @@ export async function PUT(request: Request) {
     }
 
     const svc = createServiceRoleClient();
-    const {data: profile, error: fetchError} = await svc
+    let {data: profile, error: fetchError} = await svc
       .from("profiles")
       .select(PROFILE_RESPONSE_SELECT)
       .eq("id", user.id)
       .single();
+    if (fetchError && missingPlanColumn(fetchError)) {
+      const fallback = await svc
+        .from("profiles")
+        .select(PROFILE_RESPONSE_SELECT_WITHOUT_PLAN)
+        .eq("id", user.id)
+        .single();
+      profile = fallback.data ? {...fallback.data, plan: "standard", plan_ends_at: null} : null;
+      fetchError = fallback.error;
+    }
 
     if (fetchError || !profile) {
       console.error("Error updating profile:", fetchError);

@@ -41,14 +41,17 @@ export async function POST(request: NextRequest) {
   const table = body.kind === "video" ? "videos" : "images";
   const {data: row} = await supabase
     .from(table)
-    .select("id, user_id, original_url, location_lat, location_lng")
+    .select("id, user_id, original_url")
     .eq("id", body.id)
     .maybeSingle();
   if (!row || row.user_id !== user.id) {
     return NextResponse.json({success: false, error: {code: "not_found", message: "Work not found"}}, {status: 404});
   }
   const {data: descriptionRow} = await supabase.from(table).select("description").eq("id", body.id).maybeSingle();
+  const {data: locationRow} = await supabase.from(table).select("location_lat, location_lng").eq("id", body.id).maybeSingle();
   const currentDescription = typeof descriptionRow?.description === "string" ? descriptionRow.description : null;
+  const storedLat = typeof locationRow?.location_lat === "number" ? locationRow.location_lat : null;
+  const storedLng = typeof locationRow?.location_lng === "number" ? locationRow.location_lng : null;
 
   const key = storageKey(row.original_url);
   if (!key) {
@@ -69,9 +72,9 @@ export async function POST(request: NextRequest) {
   }
 
   const info = await readOriginalMediaInfo(file, body.kind);
-  if (info.lat == null && typeof row.location_lat === "number" && typeof row.location_lng === "number") {
-    info.lat = row.location_lat;
-    info.lng = row.location_lng;
+  if (info.lat == null && storedLat != null && storedLng != null) {
+    info.lat = storedLat;
+    info.lng = storedLng;
   }
 
   const line = formatCreatedLine(info);
