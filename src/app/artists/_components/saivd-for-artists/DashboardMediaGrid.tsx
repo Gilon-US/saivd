@@ -189,6 +189,8 @@ export function DashboardVideoGrid({
               <DashboardCompactRow
                 key={video.id}
                 filename={video.filename}
+                mediaKind="video"
+                mediaId={video.id}
                 thumbSrc={videoThumbSrc(video)}
                 thumbAlt={`${video.filename} thumbnail`}
                 thumbAspect={knownAspect(video.source_display_aspect)}
@@ -414,6 +416,8 @@ export function DashboardImageGrid({
               <DashboardCompactRow
                 key={image.id}
                 filename={image.filename}
+                mediaKind="image"
+                mediaId={image.id}
                 thumbSrc={thumbSrc}
                 thumbAlt={`${image.filename} thumbnail`}
                 thumbAspect={knownAspectFromDimensions(image.width, image.height)}

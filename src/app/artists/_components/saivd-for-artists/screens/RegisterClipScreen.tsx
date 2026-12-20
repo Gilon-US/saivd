@@ -26,6 +26,8 @@ import {
 } from "@/lib/media-provenance";
 import styles from "../../ArtistRegister.module.css";
 import { Shell, cx } from "../ui";
+import { content } from "../content";
+import { SendToLibraryControl } from "../SendToLibraryControl";
 import {
   dashMediaStatusMeta,
   imageDashStatus,
@@ -41,7 +43,6 @@ import {
   isContentCategorySlug,
   type ContentCategorySlug,
 } from "../contentCategories";
-import { content } from "../content";
 
 type Step = 1 | 2 | 3;
 type MediaKind = "video" | "image";
@@ -704,9 +705,12 @@ export default function RegisterClipScreen() {
 
               <div className={styles.shareBlock}>
                 <p className={styles.shareTitle}>Share it</p>
-                <button type="button" className={cx(styles.btn, styles.btnOutline)} disabled>
-                  Public link coming soon
-                </button>
+                <SendToLibraryControl
+                  mediaKind={receipt.kind}
+                  mediaId={receipt.id}
+                  filename={receipt.filename}
+                  buttonClassName={cx(styles.btn, styles.btnOutline)}
+                />
               </div>
 
               <div className={styles.actions}>

@@ -1,7 +1,7 @@
 import { content } from "./content";
 
 // Where each screen lives. Change a path here and every link follows.
-// Paths stay under /artists/* (studio only). No absolute public origin.
+// Creator paths stay under /artists/*. Library links go to the viewer.
 export const routes = {
   discover: "/artists/discover",
   dashboard: "/artists/dashboard",
