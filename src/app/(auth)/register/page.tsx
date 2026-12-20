@@ -1,11 +1,5 @@
-import {Metadata} from "next";
-import {RegisterForm} from "@/components/auth/RegisterForm";
-
-export const metadata: Metadata = {
-  title: "Sign up | Saivd",
-  description: "Create a new Saivd account",
-};
+import {redirect} from "next/navigation";
 
 export default function RegisterPage() {
-  return <RegisterForm />;
+  redirect("/login");
 }

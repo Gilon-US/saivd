@@ -14,6 +14,7 @@ import {resolveWatermarkProgress} from "@/lib/watermark-progress";
 import {VideoProcessingStatus} from "./VideoProcessingStatus";
 import {useVideoActions} from "@/hooks/useVideoActions";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
+import {DescriptionEditor} from "@/components/media/DescriptionEditor";
 
 export type Video = {
   id: string;
@@ -22,6 +23,7 @@ export type Video = {
   title?: string | null;
   /** Optional caption from bind details. */
   caption?: string | null;
+  description?: string | null;
   location_lat?: number | null;
   location_lng?: number | null;
   location_label?: string | null;
@@ -143,6 +145,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                     Uploaded {new Date(video.upload_date).toLocaleDateString()}
                   </p>
                   <VideoProcessingStatus video={video} pendingJob={pendingJobs[video.id]} />
+                  <DescriptionEditor kind="video" id={video.id} value={video.description} onSaved={() => onSilentRefresh()} />
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <MediaShareDropdown

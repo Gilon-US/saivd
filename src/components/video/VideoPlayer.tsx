@@ -542,7 +542,7 @@ export function VideoPlayer({
                   <img
                     src={profile?.logo || "/images/saivd-logo.png"}
                     alt="Creator logo"
-                    className="w-16 h-16 object-cover rounded-md shadow-md"
+                    className="w-16 h-16 object-contain rounded-md shadow-md"
                   />
                 </div>
               </div>

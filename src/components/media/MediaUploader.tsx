@@ -35,6 +35,7 @@ type MediaUploaderProps = {
   onVideoBatchComplete?: (result: VideoBatchUploadResult) => void;
   className?: string;
   existingVideos?: Video[];
+  description?: string;
 };
 
 type MediaKind = "video" | "image";
@@ -123,6 +124,7 @@ export function MediaUploader({
   onVideoBatchComplete,
   className = "",
   existingVideos = [],
+  description = "",
 }: MediaUploaderProps) {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [mediaKind, setMediaKind] = useState<MediaKind | null>(null);
@@ -305,6 +307,7 @@ export function MediaUploader({
           concurrency: 1,
           batchId,
           existingVideos,
+          description,
         });
 
         setVideoBatchResult(result);
@@ -321,6 +324,7 @@ export function MediaUploader({
         maxBatch: limits.image.maxBatchUpload,
         concurrency: 2,
         batchId,
+        description,
       });
 
       setImageBatchResult(result);

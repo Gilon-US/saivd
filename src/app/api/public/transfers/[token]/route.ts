@@ -50,7 +50,7 @@ export async function GET(_request: NextRequest, context: {params: Promise<{toke
     const {data: transfer, error} = await supabase
       .from("transfers")
       .select(
-        "filename, filesize, content_type, storage_key, expires_at, claimed_at, videos(source_display_aspect)",
+        "filename, filesize, content_type, storage_key, expires_at, claimed_at, video_id, image_id, videos(source_display_aspect, title, description), images(title, description)",
       )
       .eq("token_hash", tokenHash)
       .maybeSingle();
@@ -86,11 +86,19 @@ export async function GET(_request: NextRequest, context: {params: Promise<{toke
     }
 
     const videoJoin = transfer.videos as
-      | {source_display_aspect?: number | null}
-      | {source_display_aspect?: number | null}[]
+      | {source_display_aspect?: number | null; title?: string | null; description?: string | null}
+      | {source_display_aspect?: number | null; title?: string | null; description?: string | null}[]
       | null
       | undefined;
     const videoRow = Array.isArray(videoJoin) ? videoJoin[0] : videoJoin;
+    const imageJoin = transfer.images as
+      | {title?: string | null; description?: string | null}
+      | {title?: string | null; description?: string | null}[]
+      | null
+      | undefined;
+    const imageRow = Array.isArray(imageJoin) ? imageJoin[0] : imageJoin;
+    const title = videoRow?.title ?? imageRow?.title ?? null;
+    const description = videoRow?.description ?? imageRow?.description ?? null;
     const sourceDisplayAspect =
       typeof videoRow?.source_display_aspect === "number" &&
       Number.isFinite(videoRow.source_display_aspect) &&
@@ -107,6 +115,8 @@ export async function GET(_request: NextRequest, context: {params: Promise<{toke
           content_type: transfer.content_type,
           download_url: downloadUrl,
           source_display_aspect: sourceDisplayAspect,
+          title,
+          description,
         },
         expires_at: transfer.expires_at,
       },

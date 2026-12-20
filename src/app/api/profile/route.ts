@@ -24,6 +24,8 @@ const PROFILE_WITH_KEYS_SELECT = `
         website_url,
         qr_overlay_position,
         role,
+        plan,
+        plan_ends_at,
         rsa_public,
         rsa_private,
         created_at,
@@ -31,7 +33,7 @@ const PROFILE_WITH_KEYS_SELECT = `
       `;
 
 const PROFILE_RESPONSE_SELECT =
-  "id, email, display_name, avatar_url, photo, logo, bio, numeric_user_id, twitter_url, instagram_url, facebook_url, youtube_url, tiktok_url, website_url, qr_overlay_position, role, created_at, updated_at";
+  "id, email, display_name, avatar_url, photo, logo, bio, numeric_user_id, twitter_url, instagram_url, facebook_url, youtube_url, tiktok_url, website_url, qr_overlay_position, role, plan, plan_ends_at, created_at, updated_at";
 
 // GET /api/profile
 export async function GET() {

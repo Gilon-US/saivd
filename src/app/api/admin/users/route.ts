@@ -51,7 +51,7 @@ export async function GET(request: Request) {
 
     const {data, error, count} = await createServiceRoleClient()
       .from("profiles")
-      .select("id, numeric_user_id, display_name, email, avatar_url, role", {count: "exact"})
+      .select("id, numeric_user_id, display_name, email, avatar_url, role, plan, plan_ends_at", {count: "exact"})
       .range(from, to)
       .order("numeric_user_id", {ascending: true});
 

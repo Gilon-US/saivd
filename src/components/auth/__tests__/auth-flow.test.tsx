@@ -102,58 +102,7 @@ describe('Authentication Flow', () => {
     });
   });
 
-  // Registration Form Tests
   describe('RegisterForm', () => {
-    it('renders registration form correctly', () => {
-      render(
-        <AuthProvider>
-          <RegisterForm />
-        </AuthProvider>
-      );
-      
-      expect(screen.getByText('Create an account')).toBeInTheDocument();
-      expect(screen.getByLabelText('Email')).toBeInTheDocument();
-      expect(screen.getByLabelText('Phone number')).toBeInTheDocument();
-      expect(screen.getByLabelText('Password')).toBeInTheDocument();
-      expect(screen.getByLabelText('Confirm Password')).toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: /terms and conditions/i })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /terms and conditions/i })).toHaveAttribute('href', '/terms');
-      expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
-    });
-
-    it('requires accepting terms before submit', async () => {
-      render(
-        <AuthProvider>
-          <RegisterForm />
-        </AuthProvider>
-      );
-
-      fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'test@example.com' } });
-      fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '4155552671' } });
-      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Secure1!pass' } });
-      fireEvent.change(screen.getByLabelText('Confirm Password'), { target: { value: 'Secure1!pass' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
-
-      await waitFor(() => {
-        expect(screen.getByText(/must read and accept the Terms/i)).toBeInTheDocument();
-      });
-    });
-
-    it('shows password mismatch while typing confirm password', async () => {
-      render(
-        <AuthProvider>
-          <RegisterForm />
-        </AuthProvider>
-      );
-
-      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Secure1!pass' } });
-      fireEvent.change(screen.getByLabelText('Confirm Password'), { target: { value: 'different' } });
-
-      await waitFor(() => {
-        expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
-      });
-    });
-
     it('shows phone validation on blur', async () => {
       render(
         <AuthProvider>

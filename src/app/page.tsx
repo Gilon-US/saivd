@@ -45,11 +45,8 @@ export default function Home() {
         {/* Show login button if not authenticated */}
         {!loading && !user ? (
           <div className="text-center mb-8">
-            <Button asChild className="mr-4">
+            <Button asChild>
               <Link href="/login">Login</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/register">Register</Link>
             </Button>
           </div>
         ) : null}

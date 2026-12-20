@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { XIcon } from 'lucide-react';
 import type { ImageBatchUploadResult } from '@/hooks/useImageUpload';
 import type { VideoBatchUploadResult } from '@/hooks/useVideoUpload';
+import { useState } from 'react';
 
 type UploadModalProps = {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export function UploadModal({
   onVideoBatchComplete,
   existingVideos = [],
 }: UploadModalProps) {
+  const [description, setDescription] = useState('');
   const handleUploadComplete = (result: MediaUploadResult) => {
     onUploadComplete(result);
     onClose();
@@ -63,11 +65,20 @@ export function UploadModal({
               Upload up to 5 videos (one at a time) or up to 100 images per batch. Videos are processed for
               watermarking; images are watermarked on upload. Limits are configured in Settings → General.
             </p>
+            <label className="block text-sm">
+              Description
+              <textarea
+                className="mt-1 w-full rounded border px-2 py-1"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
             <MediaUploader
               onUploadComplete={handleUploadComplete}
               onImageBatchComplete={handleImageBatchComplete}
               onVideoBatchComplete={handleVideoBatchComplete}
               existingVideos={existingVideos}
+              description={description}
             />
           </div>
         </div>

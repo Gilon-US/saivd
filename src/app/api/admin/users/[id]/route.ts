@@ -40,7 +40,9 @@ export async function GET(_request: NextRequest, context: {params: Promise<{id: 
         youtube_url,
         tiktok_url,
         website_url,
-        role
+        role,
+        plan,
+        plan_ends_at
       `
       )
       .eq("id", id)

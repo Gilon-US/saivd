@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import {useProfileEditor, BIO_MAX, DISPLAY_NAME_MIN, DISPLAY_NAME_MAX} from "@/hooks/useProfileEditor";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
@@ -101,14 +100,14 @@ export function ProfileEditorForm({profileHref = "/dashboard/profile"}: {profile
           <Label>Profile photo</Label>
           <div className="flex items-center gap-4">
             {/* Avatar preview */}
-            <div className="relative w-20 h-20 rounded-full border-2 border-border overflow-hidden bg-muted flex items-center justify-center shrink-0">
+            <div className="relative w-20 h-20 rounded-md border-2 border-border overflow-hidden bg-muted flex items-center justify-center shrink-0">
               {displayedPhoto ? (
-                <Image
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   src={displayedPhoto}
                   alt="Profile photo"
-                  fill
-                  className="object-cover"
-                  unoptimized={displayedPhoto.startsWith("blob:") || displayedPhoto.includes("wasabisys.com") || displayedPhoto.includes("X-Amz-")}
+                  className="max-h-full max-w-full"
+                  style={{width: "auto", height: "auto", objectFit: "contain"}}
                 />
               ) : (
                 <User className="w-8 h-8 text-muted-foreground" />
@@ -165,16 +164,12 @@ export function ProfileEditorForm({profileHref = "/dashboard/profile"}: {profile
           </p>
           <div className="flex items-center gap-4">
             <div className="relative w-20 h-20 rounded-md border-2 border-border overflow-hidden bg-muted flex items-center justify-center shrink-0">
-              <Image
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={displayedLogo}
                 alt="Creator logo"
-                fill
-                className="object-contain p-1"
-                unoptimized={
-                  displayedLogo.startsWith("blob:") ||
-                  displayedLogo.includes("wasabisys.com") ||
-                  displayedLogo.includes("X-Amz-")
-                }
+                className="max-h-full max-w-full"
+                style={{width: "auto", height: "auto", objectFit: "contain"}}
               />
               {isUploadingLogo && (
                 <div className="absolute inset-0 bg-black/50 flex items-center justify-center">

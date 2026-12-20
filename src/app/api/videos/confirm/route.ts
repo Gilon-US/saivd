@@ -60,7 +60,14 @@ export async function POST(request: NextRequest) {
       sourceDisplayAspect,
       title,
       caption,
+      description,
     } = body;
+    if (typeof description === "string" && description.length > 2000) {
+      return NextResponse.json(
+        {success: false, error: {code: "validation_error", message: "Description must be 2000 characters or fewer"}},
+        {status: 400},
+      );
+    }
 
     // Validate input
     if (
@@ -120,6 +127,7 @@ export async function POST(request: NextRequest) {
     };
     if (titleValue !== null) videoRow.title = titleValue;
     if (captionValue !== null) videoRow.caption = captionValue;
+    if (typeof description === "string" && description.trim()) videoRow.description = description;
     applyProvenanceToInsertRow(videoRow, provenance);
 
     // Store video metadata in Supabase (normalization_status pending until normalize callback runs)

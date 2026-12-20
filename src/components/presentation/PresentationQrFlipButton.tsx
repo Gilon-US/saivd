@@ -98,7 +98,7 @@ export function PresentationQrFlipButton({
           <img
             src={backLogoSrc}
             alt="Creator logo"
-            className="w-16 h-16 object-cover rounded-md shadow-md"
+            className="w-16 h-16 object-contain rounded-md shadow-md"
             onError={() => {
               if (backLogoSrc !== DEFAULT_LOGO_URL) {
                 setBackLogoSrc(DEFAULT_LOGO_URL);
