@@ -24,6 +24,7 @@ export const content = {
     dashboard: "Studio",
     library: "Library",
     libraryHref: "https://viewer.saivd.io/artists/videos",
+    preferences: "Preferences",
     sendToLibrary: "Send to Library",
     sendToLibraryHint: "Copy the link, then paste it in your Library's Claim tab.",
     profile: "Profile",
