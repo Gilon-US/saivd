@@ -66,11 +66,15 @@ export default function EditProfileScreen() {
   if (loading && !profile) {
     return (
       <Shell showMockBanner={false}>
-        <section className={styles.section}>
-          <div className={cx(styles.container, styles.stack)} style={{ gap: 16 }}>
-            <Eyebrow>{c.eyebrow}</Eyebrow>
-            <h1 className={styles.h1}>{c.title}</h1>
-            <p className={styles.p}>{c.loading}</p>
+        <section className={styles.pageTopSection}>
+          <div className={cx(styles.container, styles.stack)}>
+            <div className={cx(styles.stack, styles.editProfileStack)}>
+              <div>
+                <Eyebrow>{c.eyebrow}</Eyebrow>
+                <h1 className={styles.h1}>{c.title}</h1>
+              </div>
+              <p className={styles.p}>{c.loading}</p>
+            </div>
           </div>
         </section>
       </Shell>
@@ -79,25 +83,26 @@ export default function EditProfileScreen() {
 
   return (
     <Shell showMockBanner={false}>
-      <section className={styles.section}>
-        <div className={cx(styles.container, styles.stack, styles.editProfileStack)}>
-          <div className={styles.libHead}>
-            <div className={styles.libHeadMain}>
-              <Eyebrow>{c.eyebrow}</Eyebrow>
-              <h1 className={styles.h1}>{c.title}</h1>
-              <p className={styles.lede}>{c.intro}</p>
+      <section className={styles.pageTopSection}>
+        <div className={cx(styles.container, styles.stack)}>
+          <div className={cx(styles.stack, styles.editProfileStack)}>
+            <div className={styles.libHead}>
+              <div className={styles.libHeadMain}>
+                <Eyebrow>{c.eyebrow}</Eyebrow>
+                <h1 className={styles.h1}>{c.title}</h1>
+                <p className={styles.lede}>{c.intro}</p>
+              </div>
+              <div className={styles.libHeadSide}>
+                <Link href={PROFILE_HREF} className={cx(styles.btn, styles.btnGhost)}>
+                  {c.cancel}
+                </Link>
+              </div>
             </div>
-            <div className={styles.libHeadSide}>
-              <Link href={PROFILE_HREF} className={cx(styles.btn, styles.btnGhost)}>
-                {c.cancel}
-              </Link>
-            </div>
-          </div>
 
-          <form
-            onSubmit={handleSubmit}
-            className={cx(styles.card, styles.cardTint, styles.editProfileForm)}
-          >
+            <form
+              onSubmit={handleSubmit}
+              className={cx(styles.card, styles.cardTint, styles.editProfileForm)}
+            >
             <label className={styles.field} htmlFor="artists-edit-email">
               <span className={styles.label}>{c.email}</span>
               <input
@@ -378,7 +383,8 @@ export default function EditProfileScreen() {
                 {c.cancel}
               </Link>
             </div>
-          </form>
+            </form>
+          </div>
         </div>
       </section>
     </Shell>

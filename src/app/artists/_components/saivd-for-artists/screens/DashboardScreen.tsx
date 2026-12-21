@@ -8,7 +8,7 @@ import Link from "next/link";
 import { CheckSquareIcon, UploadIcon, XIcon } from "lucide-react";
 import styles from "../pilot.module.css";
 import { content, fill } from "../content";
-import { Shell, cx } from "../ui";
+import { Shell, Eyebrow, cx } from "../ui";
 import { Mark } from "../Logo";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
@@ -421,10 +421,7 @@ export default function DashboardScreen() {
         <div className={cx(styles.container, styles.stack, styles.libStack, styles.studioHeroStack)}>
           <div className={styles.studioHero}>
             <div className={styles.studioHeroMain}>
-              <p className={styles.studioHeroEyebrow}>
-                <span className={styles.studioHeroEyebrowMark} aria-hidden="true" />
-                {c.eyebrow}
-              </p>
+              <Eyebrow>{c.eyebrow}</Eyebrow>
               <h1 className={styles.studioHeroTitle} aria-label={c.title}>
                 <span className={styles.studioHeroTitleDefault} aria-hidden="true">
                   <span className={styles.studioHeroTitleLine}>{c.titleLine1}</span>

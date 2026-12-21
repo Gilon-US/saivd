@@ -24,7 +24,7 @@ import {
 import { hasWatermarkedCopy } from "../dashLibraryUtils";
 import { mediaDisplayTitle } from "../mediaDisplayTitle";
 import SaivdStamp from "../../SaivdStamp";
-import { Shell, cx } from "../ui";
+import { Shell, Eyebrow, cx } from "../ui";
 import { SendToLibraryControl } from "../SendToLibraryControl";
 import {
   c2paStatusLabel,
@@ -226,18 +226,18 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
       <div className={styles.page}>
         <div className={styles.body}>
           <div className={styles.container}>
+            <div className={styles.pageHead}>
+              <Eyebrow>Saivd</Eyebrow>
+              <h1 className={styles.certDocTitle}>Registered with Saivd</h1>
+              <p className={styles.certDocMeta}>
+                {kind === "video" ? "Video" : "Image"}
+                {shortDate ? ` · Registered ${shortDate}` : ""}
+              </p>
+            </div>
             <div className={styles.layout}>
               <div className={styles.sideCol}>
                 <aside className={styles.record} aria-label="Registered with Saivd">
                   <div className={styles.certTop}>
-                    <div className={styles.certHeading}>
-                      <p className={styles.eyebrow}>Saivd</p>
-                      <h1 className={styles.certDocTitle}>Registered with Saivd</h1>
-                      <p className={styles.certDocMeta}>
-                        {kind === "video" ? "Video" : "Image"}
-                        {shortDate ? ` · Registered ${shortDate}` : ""}
-                      </p>
-                    </div>
                     <span className={styles.stampWrap}>
                       <SaivdStamp size={72} />
                       <span className={styles.stampLabel}>Registered</span>
