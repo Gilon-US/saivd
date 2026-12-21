@@ -24,6 +24,7 @@ export const content = {
     dashboard: "Studio",
     library: "Library",
     libraryHref: "https://viewer.saivd.io/artists/videos",
+    preferences: "Preferences",
     profile: "Profile",
     settings: "Settings",
     startBinding: "Start binding",
