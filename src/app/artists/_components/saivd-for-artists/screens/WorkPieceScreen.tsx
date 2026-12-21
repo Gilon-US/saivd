@@ -25,6 +25,7 @@ import { hasWatermarkedCopy } from "../dashLibraryUtils";
 import { mediaDisplayTitle } from "../mediaDisplayTitle";
 import SaivdStamp from "../../SaivdStamp";
 import { Shell, cx } from "../ui";
+import { SendToLibraryControl } from "../SendToLibraryControl";
 import {
   c2paStatusLabel,
   formatOwnerLocationLine,
@@ -402,13 +403,12 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                   </div>
 
                   <div className={styles.evidenceActions}>
-                    <button
-                      type="button"
-                      className={cx(styles.btn, styles.btnPaper)}
-                      disabled
-                    >
-                      Public link coming soon
-                    </button>
+                    <SendToLibraryControl
+                      mediaKind={kind}
+                      mediaId={id}
+                      filename={filename || displayTitle || "this piece"}
+                      buttonClassName={cx(styles.btn, styles.btnPaper)}
+                    />
                     {ready ? (
                       <button
                         type="button"

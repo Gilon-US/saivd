@@ -4,22 +4,22 @@ import { LinkIcon, MoreHorizontalIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
+import { content } from "./content";
+import { SendToLibraryControl } from "./SendToLibraryControl";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
 import { useThumbAspect } from "./dashThumbAspect";
 
 type DashboardCompactTileProps = {
   filename: string;
+  mediaKind: "video" | "image";
+  mediaId: string;
   thumbSrc: string | null;
   thumbAlt: string;
   thumbAspect?: number | null;
   imgFilter?: CSSProperties;
   expanded: boolean;
-  /** @deprecated Public copy-link is disabled until viewer.saivd.io. Kept optional for call sites. */
-  copyEnabled?: boolean;
   onToggle: () => void;
-  /** @deprecated Ignored; public links are not offered. */
-  onCopyLink?: () => void;
   status: DashMediaStatus;
   selectMode?: boolean;
   selected?: boolean;
@@ -29,6 +29,8 @@ type DashboardCompactTileProps = {
 /** Dense compact wall tile: true-aspect thumb, truncated title, overlay More + Copy. */
 export function DashboardCompactRow({
   filename,
+  mediaKind,
+  mediaId,
   thumbSrc,
   thumbAlt,
   thumbAspect,
@@ -101,24 +103,21 @@ export function DashboardCompactRow({
           >
             <MoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            className={styles.dashCompactTileIconBtn}
-            disabled
-            aria-label={`Public link coming soon for ${filename}`}
-            title="Public link coming soon"
-            onClick={(e) => {
-              e.stopPropagation();
-            }}
-          >
-            <LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          <SendToLibraryControl
+            mediaKind={mediaKind}
+            mediaId={mediaId}
+            filename={filename}
+            buttonClassName={styles.dashCompactTileIconBtn}
+            compact
+            icon={<LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+          />
         </div>
         <span className={styles.visuallyHidden}>{thumbAlt}</span>
       </div>
       <p className={styles.dashCompactTileName} title={filename}>
         {filename}
       </p>
+      <p className={styles.sendToLibraryHint}>{content.nav.sendToLibraryHint}</p>
     </article>
   );
 }
