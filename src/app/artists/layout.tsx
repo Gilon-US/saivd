@@ -7,6 +7,7 @@ import {ChevronDownIcon, MenuIcon, UploadIcon, XIcon} from "lucide-react";
 import {LogoutButton} from "@/components/auth/LogoutButton";
 import {ProfileProvider, useProfile} from "@/contexts/ProfileContext";
 import {useAuth} from "@/contexts/AuthContext";
+import {isStaffProfile} from "@/lib/app-role";
 import packageJson from "../../../package.json";
 import {Lockup} from "./_components/saivd-for-artists/Logo";
 import {content} from "./_components/saivd-for-artists/content";
@@ -27,6 +28,8 @@ const FONTS =
 
 /** Viewer Library (same tab). Address is external; label only changes here. */
 const VIEWER_LIBRARY_URL = content.nav.libraryHref;
+/** Viewer Preferences, on the same origin as the Library nav link. */
+const VIEWER_PREFERENCES_URL = new URL("/artists/preferences", VIEWER_LIBRARY_URL).href;
 
 function navLinkClass(pathname: string, href: string): string {
   const on = pathname === href || (href !== "/artists" && pathname.startsWith(`${href}/`));
@@ -62,6 +65,7 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
   const menuWrapRef = useRef<HTMLDivElement>(null);
   const accountWrapRef = useRef<HTMLDivElement>(null);
   const signedIn = Boolean(user);
+  const isStaff = isStaffProfile(profile, user?.email);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -158,14 +162,26 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
                 </button>
                 {accountOpen ? (
                   <div id={accountMenuId} className={styles.navAccountMenu} role="menu">
-                    <Link
-                      href="/artists/settings"
-                      className={styles.navAccountMenuItem}
-                      role="menuitem"
-                      onClick={() => setAccountOpen(false)}
-                    >
-                      {c.settings}
-                    </Link>
+                    {signedIn ? (
+                      <a
+                        href={VIEWER_PREFERENCES_URL}
+                        className={styles.navAccountMenuItem}
+                        role="menuitem"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        {c.preferences}
+                      </a>
+                    ) : null}
+                    {isStaff ? (
+                      <Link
+                        href="/artists/settings"
+                        className={styles.navAccountMenuItem}
+                        role="menuitem"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        {c.settings}
+                      </Link>
+                    ) : null}
                     <div className={styles.navAccountMenuLogout} role="none">
                       <LogoutButton
                         variant="ghost"
@@ -238,14 +254,26 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
                   <div className={styles.navMobileMenuAccount}>
                     {accountName ? <span className={styles.navAccountName}>{accountName}</span> : null}
                     {accountEmail ? <span className={styles.navAccountEmail}>{accountEmail}</span> : null}
-                    <Link
-                      href="/artists/settings"
-                      className={styles.navLink}
-                      role="menuitem"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      {c.settings}
-                    </Link>
+                    {signedIn ? (
+                      <a
+                        href={VIEWER_PREFERENCES_URL}
+                        className={styles.navLink}
+                        role="menuitem"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        {c.preferences}
+                      </a>
+                    ) : null}
+                    {isStaff ? (
+                      <Link
+                        href="/artists/settings"
+                        className={styles.navLink}
+                        role="menuitem"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        {c.settings}
+                      </Link>
+                    ) : null}
                     <LogoutButton
                       variant="ghost"
                       size="sm"
