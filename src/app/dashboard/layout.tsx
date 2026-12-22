@@ -6,6 +6,8 @@ import {LogoutButton} from "@/components/auth/LogoutButton";
 import {ProfileProvider, useProfile} from "@/contexts/ProfileContext";
 import {useAuth} from "@/contexts/AuthContext";
 import {isStaffProfile} from "@/lib/app-role";
+import {isPremiumActive} from "@/lib/plan";
+import {OpenGalleryButton} from "@/components/gallery/OpenGalleryButton";
 import packageJson from "../../../package.json";
 
 interface DashboardLayoutProps {
@@ -55,6 +57,7 @@ function DashboardShell({children}: DashboardLayoutProps) {
               </nav>
             </div>
             <div className="flex items-center gap-4">
+              {isPremiumActive(profile) ? <OpenGalleryButton /> : null}
               <div className="hidden md:flex flex-col items-end text-sm leading-tight">
                 <span className="font-medium text-gray-900 dark:text-gray-100">
                   {profile?.display_name ?? user?.email ?? ""}
