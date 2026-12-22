@@ -42,26 +42,7 @@
 .head {
   background: var(--deep-steel);
   color: var(--mist-100);
-  padding: 30px 0 28px;
-}
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--lime);
-}
-.eyebrow::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  background: var(--lime);
-  flex-shrink: 0;
+  padding: 24px 0 28px;
 }
 .title {
   margin: 0;
@@ -620,7 +601,7 @@ textarea.input {
 .receiptHead {
   background: var(--deep-steel);
   color: var(--mist-100);
-  padding: clamp(40px, 7vw, 80px) 0;
+  padding: 24px 0 28px;
 }
 .receiptStamp {
   display: block;

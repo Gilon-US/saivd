@@ -56,8 +56,19 @@ export function Shell({
   );
 }
 
-export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className={styles.eyebrow}>{children}</p>;
+export function Eyebrow({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <p className={cx(styles.eyebrow, className)}>
+      <span className={styles.eyebrowMark} aria-hidden="true" />
+      {children}
+    </p>
+  );
 }
 
 export function CheckIcon({ size = 14 }: { size?: number }) {

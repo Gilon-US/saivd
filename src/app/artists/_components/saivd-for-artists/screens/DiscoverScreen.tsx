@@ -68,10 +68,12 @@ export default function DiscoverScreen() {
         <div className={styles.container}>
           <div className={cx(styles.hubHero, styles.hubHeroRow)}>
             <div className={styles.stack} style={{ gap: 18, flex: "1 1 420px", minWidth: 0 }}>
-              <Eyebrow>{c.eyebrow}</Eyebrow>
-              <h1 className={styles.h1}>
-                {c.title} <span className={styles.hl}>{c.titleHighlight}</span>
-              </h1>
+              <div>
+                <Eyebrow>{c.eyebrow}</Eyebrow>
+                <h1 className={styles.h1}>
+                  {c.title} <span className={styles.hl}>{c.titleHighlight}</span>
+                </h1>
+              </div>
               <p className={styles.lede}>{c.intro}</p>
             </div>
             <div className={styles.hubStamp}>
@@ -220,10 +222,12 @@ export default function DiscoverScreen() {
           <div className={styles.joinBand}>
             <BadgeDisc size={64} />
             <div className={styles.stack} style={{ gap: 10, flex: "1 1 320px", minWidth: 0 }}>
-              <Eyebrow>{c.forArtists}</Eyebrow>
-              <h2 className={styles.h2} style={{ margin: 0 }}>
-                {c.joinTitle} <span className={styles.hl}>{c.joinHighlight}</span>
-              </h2>
+              <div>
+                <Eyebrow>{c.forArtists}</Eyebrow>
+                <h2 className={styles.h2} style={{ margin: 0 }}>
+                  {c.joinTitle} <span className={styles.hl}>{c.joinHighlight}</span>
+                </h2>
+              </div>
               <p className={styles.p} style={{ margin: 0 }}>
                 {c.joinBody}
               </p>
@@ -241,10 +245,12 @@ export default function DiscoverScreen() {
               paddingTop: 24,
             }}
           >
-            <Eyebrow>{c.reachEyebrow}</Eyebrow>
-            <h3 className={styles.h3} style={{ margin: 0 }}>
-              {c.reachTitle} <span className={styles.hl}>{c.reachHighlight}</span>
-            </h3>
+            <div>
+              <Eyebrow>{c.reachEyebrow}</Eyebrow>
+              <h3 className={styles.h3} style={{ margin: 0 }}>
+                {c.reachTitle} <span className={styles.hl}>{c.reachHighlight}</span>
+              </h3>
+            </div>
             <p className={styles.p}>{c.reachBody}</p>
             <p className={cx(styles.p, styles.muted)}>{c.reachShare}</p>
           </div>

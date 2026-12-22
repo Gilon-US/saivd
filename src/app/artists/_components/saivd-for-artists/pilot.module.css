@@ -360,25 +360,6 @@
   min-width: 0;
   container-type: inline-size;
 }
-.studioHeroEyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--lime);
-}
-.studioHeroEyebrowMark {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  flex-shrink: 0;
-  background: var(--lime);
-}
 .studioHeroTitle {
   margin: 0;
   font-family: var(--font-display);
@@ -979,21 +960,21 @@
 .eyebrow {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0;
+  gap: 8px;
+  margin: 0 0 8px;
   font-family: var(--font-mono);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ink-label);
+  color: var(--lime);
 }
-.eyebrow::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  background: var(--accent);
+.eyebrowMark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
   flex-shrink: 0;
+  background: var(--lime);
 }
 .h1 {
   font-family: var(--font-display);
@@ -1750,6 +1731,9 @@ textarea.input {
   gap: 8px;
   min-width: 0;
   flex: 1 1 280px;
+}
+.libHeadMain > .eyebrow {
+  margin-bottom: 0;
 }
 .libHeadSide {
   display: flex;
@@ -4376,7 +4360,7 @@ a.dashShareCopyBtn:hover {
 
 /* ── Discovery hub ──────────────────────────────────────────────────────── */
 .hubHero {
-  padding: clamp(40px, 7vw, 80px) 0 clamp(32px, 5vw, 56px);
+  padding: 24px 0 clamp(32px, 5vw, 56px);
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -4925,7 +4909,7 @@ a.dashShareCopyBtn:hover {
 .hubHeroRow {
   flex-direction: row;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 28px 48px;
 }
@@ -4971,11 +4955,14 @@ a.dashShareCopyBtn:hover {
 .takedown {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   padding: 16px;
   border-radius: var(--radius-md, 8px);
   background: var(--white);
   box-shadow: inset 0 0 0 1px var(--mist-200);
+}
+.takedown > .eyebrow {
+  margin-bottom: 0;
 }
 .noticeBox {
   font-family: var(--font-mono);
@@ -5559,9 +5546,16 @@ a.dashShareCopyBtn:hover {
 }
 
 /* ── Edit profile (artists) ──────────────────────────────────────────────── */
+.pageTopSection {
+  padding: 24px 0;
+}
 .editProfileStack {
   gap: 28px;
   max-width: 720px;
+  width: 100%;
+  margin-left: 0;
+  margin-right: auto;
+  align-self: flex-start;
 }
 .editProfileForm {
   gap: 22px;

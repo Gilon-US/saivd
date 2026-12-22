@@ -25,7 +25,7 @@ import {
   type LocationVisibility,
 } from "@/lib/media-provenance";
 import styles from "../../ArtistRegister.module.css";
-import { Shell, cx } from "../ui";
+import { Shell, Eyebrow, cx } from "../ui";
 import { content } from "../content";
 import { SendToLibraryControl } from "../SendToLibraryControl";
 import {
@@ -661,11 +661,11 @@ export default function RegisterClipScreen() {
           <header className={styles.receiptHead}>
             <div className={styles.container}>
               <div className={styles.narrow}>
-                <ReceiptStamp />
-                <p className={styles.eyebrow}>Registration receipt</p>
+                <Eyebrow>Registration receipt</Eyebrow>
                 <h1 className={styles.title} ref={receiptTitleRef} tabIndex={-1}>
                   It&apos;s bound.
                 </h1>
+                <ReceiptStamp />
                 <p className={styles.lede}>
                   {`Registered by you on ${formatRegisteredLine(receipt.registeredAt)}.`}
                 </p>
@@ -741,7 +741,7 @@ export default function RegisterClipScreen() {
       <div className={styles.page}>
         <header className={styles.head}>
           <div className={styles.container}>
-            <p className={styles.eyebrow}>Bind a clip</p>
+            <Eyebrow>Bind a clip</Eyebrow>
             <h1 className={styles.title}>Bind it before you post it.</h1>
             <p className={styles.lede}>Your name and the date, locked to this exact file.</p>
           </div>

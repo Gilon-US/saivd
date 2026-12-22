@@ -15,7 +15,7 @@ import { useImages, type ImageRecord } from "@/hooks/useImages";
 import type { Video } from "@/components/video/VideoGrid";
 import { publicImageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import styles from "../../ArtistProfile.module.css";
-import { Shell, cx } from "../ui";
+import { Shell, Eyebrow, cx } from "../ui";
 import { LibraryPagination, type LibraryPageSize } from "../LibraryPagination";
 import {
   type ProfilePublicWorkItem,
@@ -523,8 +523,10 @@ export default function ProfileScreen() {
           <div className={styles.container}>
             {tab === "about" && bio && shortBio ? (
               <div className={styles.about}>
-                <p className={styles.eyebrow}>{`About ${first}`}</p>
-                <p className={styles.quote}>{shortBio}</p>
+                <div>
+                  <Eyebrow>{`About ${first}`}</Eyebrow>
+                  <p className={styles.quote}>{shortBio}</p>
+                </div>
                 {aboutRest ? <p className={styles.lede}>{aboutRest}</p> : null}
                 <p className={styles.note}>
                   {`In ${first}'s own words. Saivd doesn't check what's written here.`}
