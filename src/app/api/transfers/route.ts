@@ -2,6 +2,7 @@ import {NextRequest, NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
 import {extractKeyFromUrl} from "@/lib/wasabi-urls";
 import {generateTransferToken, hashTransferToken} from "@/lib/transfer-tokens";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
 
 /**
  * POST /api/transfers
@@ -144,6 +145,9 @@ export async function POST(request: NextRequest) {
       contentType = image.content_type ?? "image/png";
       insertRow = {image_id: image.id};
     }
+
+    const quotaError = await refuseIfOverQuota(user.id, filesize);
+    if (quotaError) return quotaError;
 
     const token = generateTransferToken();
     const tokenHash = hashTransferToken(token);

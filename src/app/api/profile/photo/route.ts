@@ -4,6 +4,7 @@ import {v4 as uuidv4} from "uuid";
 import {createClient} from "@/utils/supabase/server";
 import {createServiceRoleClient} from "@/utils/supabase/service";
 import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
 
 const MAX_PHOTO_BYTES = 50 * 1024; // 50 KB
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -49,6 +50,9 @@ export async function POST(request: NextRequest) {
     if (file.size > MAX_PHOTO_BYTES) {
       return NextResponse.json({success: false, error: "Image must be 50 KB or smaller."}, {status: 400});
     }
+
+    const quotaError = await refuseIfOverQuota(user.id, file.size);
+    if (quotaError) return quotaError;
 
     const ext = ALLOWED_EXTENSIONS[file.type] ?? "jpg";
     const key = `avatars/${user.id}/${uuidv4()}.${ext}`;

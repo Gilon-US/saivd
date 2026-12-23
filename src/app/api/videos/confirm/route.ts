@@ -1,11 +1,11 @@
 import {NextRequest, NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
-import {HeadObjectCommand} from "@aws-sdk/client-s3";
-import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
 import {
   applyProvenanceToInsertRow,
   parseProvenanceFromConfirmBody,
 } from "@/lib/media-provenance";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
+import {deleteStoredObject, storedObjectBytes} from "@/lib/billing/stored-object";
 
 /**
  * POST /api/videos/confirm
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     const {
       key,
       filename,
-      filesize,
+      filesize: _filesize,
       contentType,
       previewThumbnailData,
       sourceDisplayAspect,
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     if (
       typeof key !== "string" ||
       typeof filename !== "string" ||
-      typeof filesize !== "number" ||
+      typeof _filesize !== "number" ||
       typeof contentType !== "string"
     ) {
       return NextResponse.json(
@@ -86,19 +86,19 @@ export async function POST(request: NextRequest) {
     const captionValue = optionalText(caption);
     const provenance = parseProvenanceFromConfirmBody(body);
 
-    // Verify the file exists in Wasabi
-    try {
-      const headCommand = new HeadObjectCommand({
-        Bucket: WASABI_BUCKET,
-        Key: key,
-      });
-      await wasabiClient.send(headCommand);
-    } catch (error) {
-      console.error("Error verifying file in Wasabi:", error);
+    const storedBytes = await storedObjectBytes(key);
+    if (storedBytes == null) {
       return NextResponse.json(
         {success: false, error: {code: "not_found", message: "Uploaded file not found or inaccessible"}},
         {status: 404}
       );
+    }
+
+    // The object is already in Wasabi, so usage already includes these bytes.
+    const quotaError = await refuseIfOverQuota(userData.user.id, 0);
+    if (quotaError) {
+      await deleteStoredObject(key);
+      return quotaError;
     }
 
     // Thumbnail generation is now handled in the browser via preview_thumbnail_data
@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
     const videoRow: Record<string, unknown> = {
       user_id: userData.user.id, // We know user is authenticated here
       filename,
-      filesize,
+      filesize: storedBytes,
       content_type: contentType,
       original_url: key,
       original_thumbnail_url: thumbnailUrl,

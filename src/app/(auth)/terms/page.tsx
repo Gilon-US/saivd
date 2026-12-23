@@ -426,9 +426,13 @@ export default function TermsPage() {
           <div className="space-y-2">
             <Subheading>10.4 Fees.</Subheading>
             <p>
-              Fees, usage tiers, and payment terms are set out in the applicable Order or pricing
-              page. Unless stated otherwise, fees are non-refundable and exclusive of taxes. [Confirm
-              billing model, overage handling, and taxes.]
+              Storage plans are Free, Base, Standard, and Enterprise, as shown on the pricing page.
+              Paid plans are billed monthly in USD. Listed prices are before tax; Stripe Tax adds
+              applicable tax at checkout. Watermarking and playback are included. If an account
+              reaches its storage cap, existing files stay available and new stored objects are
+              blocked until usage is back under the cap or the plan is upgraded. Enterprise and
+              network accounts are arranged with SAIVD and are not processed through Stripe. Unless
+              stated otherwise, fees are non-refundable.
             </p>
           </div>
           <div className="space-y-2">
