@@ -9,6 +9,7 @@ const tabs = [
   {suffix: "/users", label: "Users"},
   {suffix: "/admins", label: "Admins"},
   {suffix: "/activity", label: "Activity"},
+  {suffix: "/billing", label: "Billing"},
 ] as const;
 
 const basePath = "/artists/settings";

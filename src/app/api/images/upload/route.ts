@@ -4,6 +4,7 @@ import {createPresignedPost} from "@aws-sdk/s3-presigned-post";
 import {wasabiClient, WASABI_BUCKET, URL_EXPIRATION_SECONDS} from "@/lib/wasabi";
 import {getAllowedImageTypes, getMaxImageSizeBytes, getMaxImageSizeMb, getMinImageSizeBytes, getMinImageSizeKb} from "@/lib/app-settings";
 import {v4 as uuidv4} from "uuid";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
 
 /**
  * POST /api/images/upload
@@ -59,6 +60,9 @@ export async function POST(request: NextRequest) {
         {status: 400}
       );
     }
+
+    const quotaError = await refuseIfOverQuota(user.id, Number(filesize) || 0);
+    if (quotaError) return quotaError;
 
     const ext = filename.split(".").pop() ?? "jpg";
     const key = `images/${user.id}/${Date.now()}-${uuidv4()}.${ext}`;

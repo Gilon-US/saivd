@@ -54,7 +54,15 @@ export async function GET(_request: NextRequest, context: {params: Promise<{id: 
 
     const authUser = await createServiceRoleClient().auth.admin.getUserById(id);
     const loginEmail = authUser.data.user?.email ?? profile.email;
-    return NextResponse.json({success: true, data: {...profile, login_email: loginEmail}});
+    const storage = await createServiceRoleClient()
+      .from("profiles")
+      .select("storage_plan, storage_plan_source, storage_cap_bytes, pending_storage_plan")
+      .eq("id", id)
+      .maybeSingle();
+    return NextResponse.json({
+      success: true,
+      data: {...profile, ...(storage.data ?? {}), login_email: loginEmail},
+    });
   } catch (err) {
     console.error("Unexpected error in GET /api/admin/users/[id]:", err);
     return NextResponse.json({success: false, error: "Server error"}, {status: 500});
@@ -302,6 +310,13 @@ export async function DELETE(request: NextRequest, context: {params: Promise<{id
 
     if (isBootstrapSuperuserEmail(targetProfile.email)) {
       return NextResponse.json({success: false, error: "Cannot delete the platform superuser"}, {status: 403});
+    }
+
+    try {
+      const {cancelStripeForUser} = await import("@/lib/billing/change-plan");
+      await cancelStripeForUser(id);
+    } catch (stripeErr) {
+      console.error("Stripe cancel failed before user deletion:", stripeErr);
     }
 
     // Delete auth user — profiles row is removed via ON DELETE CASCADE

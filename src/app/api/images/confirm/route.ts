@@ -1,13 +1,13 @@
 import {NextRequest, NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
 import {createServiceRoleClient} from "@/utils/supabase/service";
-import {HeadObjectCommand} from "@aws-sdk/client-s3";
-import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
 import {watermarkImageSync} from "@/lib/watermark-image";
+import {deleteStoredObject, storedObjectBytes} from "@/lib/billing/stored-object";
 import {
   applyProvenanceToInsertRow,
   parseProvenanceFromConfirmBody,
 } from "@/lib/media-provenance";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
 
 /**
  * POST /api/images/confirm
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = (await request.json()) as Record<string, unknown>;
-    const {key, filename, filesize, contentType, title, caption, description} = body;
+    const {key, filename, filesize: _filesize, contentType, title, caption, description} = body;
     if (typeof description === "string" && description.length > 2000) {
       return NextResponse.json(
         {success: false, error: {code: "validation_error", message: "Description must be 2000 characters or fewer"}},
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     if (
       typeof key !== "string" ||
       typeof filename !== "string" ||
-      typeof filesize !== "number" ||
+      typeof _filesize !== "number" ||
       typeof contentType !== "string"
     ) {
       return NextResponse.json(
@@ -68,14 +68,19 @@ export async function POST(request: NextRequest) {
     const captionValue = optionalText(caption);
     const provenance = parseProvenanceFromConfirmBody(body);
 
-    // Step 1: verify the file is in Wasabi.
-    try {
-      await wasabiClient.send(new HeadObjectCommand({Bucket: WASABI_BUCKET, Key: key}));
-    } catch {
+    const storedBytes = await storedObjectBytes(key);
+    if (storedBytes == null) {
       return NextResponse.json(
         {success: false, error: {code: "not_found", message: "Uploaded file not found in storage"}},
         {status: 404}
       );
+    }
+
+    // The object is already in Wasabi, so usage already includes these bytes.
+    const quotaError = await refuseIfOverQuota(user.id, 0);
+    if (quotaError) {
+      await deleteStoredObject(key);
+      return quotaError;
     }
 
     // Step 2: insert row with status='uploaded'.
@@ -84,7 +89,7 @@ export async function POST(request: NextRequest) {
     const imageRow: Record<string, unknown> = {
       user_id: user.id,
       filename,
-      file_size: filesize,
+      file_size: storedBytes,
       content_type: contentType,
       original_url: key,
       status: "uploaded",

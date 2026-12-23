@@ -28,6 +28,8 @@ interface AdminUserDetail {
   role: string;
   plan?: string | null;
   plan_ends_at?: string | null;
+  storage_plan?: string | null;
+  storage_cap_bytes?: number | null;
 }
 
 interface AdminUserFormValues {
@@ -70,6 +72,9 @@ export default function SettingsUserDetailPage() {
   const [premiumOn, setPremiumOn] = useState(false);
   const [premiumEnds, setPremiumEnds] = useState("");
   const [planBusy, setPlanBusy] = useState(false);
+  const [storagePlan, setStoragePlan] = useState("free");
+  const [storageCap, setStorageCap] = useState("");
+  const [storageBusy, setStorageBusy] = useState(false);
 
   const isStaff = isStaffProfile(profile, user?.email);
 
@@ -104,6 +109,8 @@ export default function SettingsUserDetailPage() {
             ? data.plan_ends_at.slice(0, 10)
             : new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10),
         );
+        setStoragePlan(data.storage_plan || "free");
+        setStorageCap(data.storage_cap_bytes ? String(data.storage_cap_bytes) : "");
         setFormValues({
           login_email: data.login_email || data.email || "",
           email: data.email || "",
@@ -312,6 +319,55 @@ export default function SettingsUserDetailPage() {
                 }
               }}>
               Save premium
+            </Button>
+          </div>
+
+          <div className="mb-6 space-y-3 rounded-md border p-4">
+            <Label htmlFor="storage-plan">Storage plan</Label>
+            <select
+              id="storage-plan"
+              className="w-full rounded-md border px-3 py-2 text-sm"
+              value={storagePlan}
+              onChange={(e) => setStoragePlan(e.target.value)}
+            >
+              <option value="free">Free</option>
+              <option value="base">Base</option>
+              <option value="standard">Standard</option>
+              <option value="enterprise">Enterprise</option>
+            </select>
+            <div>
+              <Label htmlFor="storage-cap">Custom cap bytes (optional)</Label>
+              <Input
+                id="storage-cap"
+                value={storageCap}
+                onChange={(e) => setStorageCap(e.target.value)}
+                placeholder="Leave blank to use the plan default"
+              />
+            </div>
+            <Button
+              type="button"
+              disabled={storageBusy}
+              onClick={async () => {
+                setStorageBusy(true);
+                setError(null);
+                try {
+                  const response = await fetch(`/api/admin/users/${id}/storage-plan`, {
+                    method: "PUT",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({plan: storagePlan, capBytes: storageCap.trim() ? Number(storageCap) : null}),
+                  });
+                  const result = await response.json();
+                  if (!response.ok || !result.success) {
+                    setError(result?.error?.message || "Failed to update storage plan");
+                    return;
+                  }
+                  setSuccessMessage("Storage plan updated");
+                  setUserDetail((prev) => (prev ? {...prev, storage_plan: result.data.storage_plan, storage_cap_bytes: result.data.storage_cap_bytes} : prev));
+                } finally {
+                  setStorageBusy(false);
+                }
+              }}>
+              Save storage plan
             </Button>
           </div>
 

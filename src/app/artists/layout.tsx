@@ -172,6 +172,24 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
                         {c.preferences}
                       </a>
                     ) : null}
+                    {signedIn ? (
+                      <Link
+                        href="/artists/billing"
+                        className={styles.navAccountMenuItem}
+                        role="menuitem"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        Billing
+                      </Link>
+                    ) : null}
+                    <Link
+                      href="/pricing"
+                      className={styles.navAccountMenuItem}
+                      role="menuitem"
+                      onClick={() => setAccountOpen(false)}
+                    >
+                      Pricing
+                    </Link>
                     {isStaff ? (
                       <Link
                         href="/artists/settings"

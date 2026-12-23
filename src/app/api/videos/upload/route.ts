@@ -3,6 +3,7 @@ import { createClient } from '@/utils/supabase/server';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { wasabiClient, WASABI_BUCKET, URL_EXPIRATION_SECONDS } from '@/lib/wasabi';
 import { getMaxVideoSizeBytes, getAllowedVideoTypes } from '@/lib/app-settings';
+import {refuseIfOverQuota} from '@/lib/billing/quota';
 import { v4 as uuidv4 } from 'uuid';
 
 /**
@@ -129,6 +130,11 @@ export async function POST(request: NextRequest) {
         },
         { status: 400 }
       );
+    }
+
+    if (userData.user?.id) {
+      const quotaError = await refuseIfOverQuota(userData.user.id, Number(filesize) || 0);
+      if (quotaError) return quotaError;
     }
     
     // Generate a unique key for the file
