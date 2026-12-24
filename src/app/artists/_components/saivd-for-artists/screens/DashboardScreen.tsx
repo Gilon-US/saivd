@@ -14,6 +14,7 @@ import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback"
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { LibraryToolbar } from "../LibraryToolbar";
 import { UploadModal } from "@/components/video/UploadModal";
+import { PurgeOriginalsButton } from "@/components/video/PurgeOriginalsButton";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
 import { useToast } from "@/hooks/useToast";
@@ -504,6 +505,11 @@ export default function DashboardScreen() {
                 </button>
               }
             />
+            {tab === "videos" ? (
+              <div className={styles.libSelectBulkRow}>
+                <PurgeOriginalsButton onPurged={refresh} />
+              </div>
+            ) : null}
           </div>
 
           {selectMode ? (

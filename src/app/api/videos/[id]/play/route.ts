@@ -1,6 +1,7 @@
 import {NextRequest, NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
 import {generatePresignedVideoUrl, extractKeyFromUrl} from "@/lib/wasabi-urls";
+import {resolveUploadDownloadAsset} from "@/lib/video-original-asset";
 
 export async function GET(request: NextRequest, context: {params: Promise<{id: string}>}) {
   try {
@@ -29,12 +30,14 @@ export async function GET(request: NextRequest, context: {params: Promise<{id: s
 
     // Choose which asset to play based on query param:
     // - watermarked: processed_url
-    // - upload: original_url only (user's uploaded object; not the normalized "clean" file)
+    // - upload: original_url when the uploaded object still exists, else normalized_url
     // - default / original: normalized_url (stable MP4) when available, else original_url
     const url = new URL(request.url);
     const variant = url.searchParams.get("variant");
 
     let key: string | null = null;
+    let downloadFilename: string | null = null;
+    let downloadSource: "original" | "normalized" | null = null;
 
     if (variant === "watermarked" && video.processed_url) {
       if (video.processed_url.startsWith("http")) {
@@ -43,12 +46,10 @@ export async function GET(request: NextRequest, context: {params: Promise<{id: s
         key = video.processed_url;
       }
     } else if (variant === "upload") {
-      const uploadAsset = video.original_url;
-      if (uploadAsset?.startsWith("http")) {
-        key = extractKeyFromUrl(uploadAsset);
-      } else {
-        key = uploadAsset ?? null;
-      }
+      const uploadAsset = await resolveUploadDownloadAsset(video);
+      key = uploadAsset?.key ?? null;
+      downloadFilename = uploadAsset?.downloadFilename ?? null;
+      downloadSource = uploadAsset?.source ?? null;
     } else {
       const originalAsset = video.normalized_url ?? video.original_url;
       if (originalAsset?.startsWith("http")) {
@@ -79,6 +80,8 @@ export async function GET(request: NextRequest, context: {params: Promise<{id: s
       data: {
         playbackUrl,
         sourceDisplayAspect,
+        downloadFilename,
+        downloadSource,
       },
     });
   } catch (error) {

@@ -144,7 +144,19 @@ export async function POST(request: NextRequest) {
         normalization_message: null,
         updated_at: new Date().toISOString(),
       };
+      const {data: existingAspect} = await supabase
+        .from("videos")
+        .select("source_display_aspect")
+        .eq("id", trimmedVideoId)
+        .maybeSingle();
+      const storedAspect =
+        typeof existingAspect?.source_display_aspect === "number" &&
+        Number.isFinite(existingAspect.source_display_aspect) &&
+        existingAspect.source_display_aspect > 0
+          ? existingAspect.source_display_aspect
+          : null;
       if (
+        storedAspect == null &&
         typeof payload.display_aspect === "number" &&
         Number.isFinite(payload.display_aspect) &&
         payload.display_aspect > 0

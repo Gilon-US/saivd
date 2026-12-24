@@ -3,6 +3,7 @@ import {v4 as uuidv4} from "uuid";
 import {useToast} from "@/hooks/useToast";
 import {generateVideoThumbnail} from "@/utils/videoThumbnail";
 import {probeDisplayAspectFromFile} from "@/lib/video-display-aspect";
+import {readOriginalMediaInfoFromBlob, type OriginalMediaInfo} from "@/lib/original-media-info";
 import {
   provenanceConfirmPayload,
   type MediaProvenanceConfirmInput,
@@ -180,6 +181,7 @@ export function useVideoUpload() {
     try {
       let previewThumbnail: string | null = null;
       let sourceDisplayAspect: number | null = null;
+      let mediaInfo: OriginalMediaInfo | null = null;
       try {
         setUploads((prev) => {
           if (!prev[uploadId]) return prev;
@@ -197,13 +199,17 @@ export function useVideoUpload() {
           console.warn("Failed to probe display aspect:", err);
           return null;
         });
+        mediaInfo = await readOriginalMediaInfoFromBlob(file, "video").catch((err) => {
+          console.warn("Failed to read original media information:", err);
+          return null;
+        });
         previewThumbnail = await generateVideoThumbnail(file, {
           sourceDisplayAspect,
         }).catch((err) => {
           console.warn("Failed to generate thumbnail:", err);
           return null;
         });
-        console.log("Prepared upload metadata for", file.name, {sourceDisplayAspect});
+        console.log("Prepared upload metadata for", file.name, {sourceDisplayAspect, mediaInfo});
       } catch (thumbnailError) {
         console.warn("Failed to prepare upload metadata:", thumbnailError);
       }
@@ -332,6 +338,10 @@ export function useVideoUpload() {
           ...(typeof title === "string" && title.trim() ? {title: title.trim()} : {}),
           ...(typeof description === "string" && description.trim() ? {description} : {}),
           ...(typeof caption === "string" && caption.trim() ? {caption: caption.trim()} : {}),
+          ...(mediaInfo?.createdDate ? {createdDate: mediaInfo.createdDate} : {}),
+          ...(mediaInfo?.createdTime ? {createdTime: mediaInfo.createdTime} : {}),
+          ...(mediaInfo?.lat != null ? {mediaLat: mediaInfo.lat} : {}),
+          ...(mediaInfo?.lng != null ? {mediaLng: mediaInfo.lng} : {}),
           ...provenanceConfirmPayload(provenance),
         }),
         credentials: "include",

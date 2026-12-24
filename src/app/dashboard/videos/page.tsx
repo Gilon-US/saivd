@@ -5,6 +5,7 @@ import {Button} from "@/components/ui/button";
 import {VideoGrid} from "@/components/video/VideoGrid";
 import {ImageGrid} from "@/components/image/ImageGrid";
 import {UploadModal} from "@/components/video/UploadModal";
+import {PurgeOriginalsButton} from "@/components/video/PurgeOriginalsButton";
 import {useVideos} from "@/hooks/useVideos";
 import {useImages} from "@/hooks/useImages";
 import {useToast} from "@/hooks/useToast";
@@ -80,6 +81,7 @@ export default function VideosPage() {
             <RefreshCwIcon className="h-4 w-4 mr-2" />
             Refresh
           </Button>
+          {activeTab === "videos" ? <PurgeOriginalsButton onPurged={refresh} /> : null}
           <Button size="sm" onClick={handleOpenUploadModal}>
             <UploadIcon className="h-4 w-4 mr-2" />
             Upload

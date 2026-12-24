@@ -39,11 +39,19 @@ export async function POST(request: NextRequest) {
   }
 
   const table = body.kind === "video" ? "videos" : "images";
-  const {data: row} = await supabase
+  const videoSelect = "id, user_id, original_url, original_purged_at";
+  const imageSelect = "id, user_id, original_url";
+  const initial = await supabase
     .from(table)
-    .select("id, user_id, original_url")
+    .select(body.kind === "video" ? videoSelect : imageSelect)
     .eq("id", body.id)
     .maybeSingle();
+  let row = initial.data;
+  const rowError = initial.error;
+  if (rowError && body.kind === "video") {
+    const fallback = await supabase.from(table).select(imageSelect).eq("id", body.id).maybeSingle();
+    row = fallback.data;
+  }
   if (!row || row.user_id !== user.id) {
     return NextResponse.json({success: false, error: {code: "not_found", message: "Work not found"}}, {status: 404});
   }
@@ -52,6 +60,13 @@ export async function POST(request: NextRequest) {
   const currentDescription = typeof descriptionRow?.description === "string" ? descriptionRow.description : null;
   const storedLat = typeof locationRow?.location_lat === "number" ? locationRow.location_lat : null;
   const storedLng = typeof locationRow?.location_lng === "number" ? locationRow.location_lng : null;
+
+  if (body.kind === "video" && "original_purged_at" in row && row.original_purged_at) {
+    return NextResponse.json(
+      {success: false, error: {code: "invalid_data", message: "The original file is no longer stored"}},
+      {status: 404},
+    );
+  }
 
   const key = storageKey(row.original_url);
   if (!key) {

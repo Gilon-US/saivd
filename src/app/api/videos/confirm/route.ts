@@ -6,6 +6,17 @@ import {
 } from "@/lib/media-provenance";
 import {refuseIfOverQuota} from "@/lib/billing/quota";
 import {deleteStoredObject, storedObjectBytes} from "@/lib/billing/stored-object";
+import {
+  descriptionWithCreatedLine,
+  formatCreatedLine,
+  mediaInfoFromConfirmBody,
+  mergeMediaInfo,
+  readOriginalMediaInfo,
+  type OriginalMediaInfo,
+} from "@/lib/original-media-info";
+import {displayAspectFromIsoBmff} from "@/lib/iso-bmff-display";
+import {GetObjectCommand} from "@aws-sdk/client-s3";
+import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
 
 /**
  * POST /api/videos/confirm
@@ -105,10 +116,35 @@ export async function POST(request: NextRequest) {
     // Server-side thumbnail generation can be added later as an enhancement
     const thumbnailUrl = null;
 
-    const parsedDisplayAspect =
+    const clientDisplayAspect =
       typeof sourceDisplayAspect === "number" && Number.isFinite(sourceDisplayAspect) && sourceDisplayAspect > 0
         ? sourceDisplayAspect
         : null;
+
+    let originalBytes: Uint8Array | null = null;
+    if (storedBytes <= 120 * 1024 * 1024) {
+      try {
+        const object = await wasabiClient.send(new GetObjectCommand({Bucket: WASABI_BUCKET, Key: key}));
+        if (object.Body) originalBytes = await object.Body.transformToByteArray();
+      } catch (readError) {
+        console.warn("Could not read uploaded original for media information:", readError);
+      }
+    }
+
+    const parsedDisplayAspect = (originalBytes ? displayAspectFromIsoBmff(originalBytes) : null) ?? clientDisplayAspect;
+
+    let mediaInfo: OriginalMediaInfo = mediaInfoFromConfirmBody(body);
+    if (originalBytes) {
+      mediaInfo = mergeMediaInfo(mediaInfo, await readOriginalMediaInfo(originalBytes, "video"));
+    }
+    if (mediaInfo.lat == null && provenance.locationLat != null && provenance.locationLng != null) {
+      mediaInfo = {...mediaInfo, lat: provenance.locationLat, lng: provenance.locationLng};
+    }
+    const createdLine = formatCreatedLine(mediaInfo);
+    const userDescription = typeof description === "string" ? description.trim() : "";
+    const storedDescription = createdLine
+      ? descriptionWithCreatedLine(userDescription, createdLine)
+      : userDescription;
 
     // Only include optional keys when non-empty so inserts succeed before
     // title/caption and c2pa/location migrations are applied.
@@ -127,8 +163,26 @@ export async function POST(request: NextRequest) {
     };
     if (titleValue !== null) videoRow.title = titleValue;
     if (captionValue !== null) videoRow.caption = captionValue;
-    if (typeof description === "string" && description.trim()) videoRow.description = description;
+    if (storedDescription) {
+      if (storedDescription.length > 2000) {
+        return NextResponse.json(
+          {success: false, error: {code: "validation_error", message: "Description must be 2000 characters or fewer"}},
+          {status: 400},
+        );
+      }
+      videoRow.description = storedDescription;
+    }
     applyProvenanceToInsertRow(videoRow, provenance);
+    if (
+      videoRow.location_lat == null &&
+      mediaInfo.lat != null &&
+      mediaInfo.lng != null
+    ) {
+      videoRow.location_lat = mediaInfo.lat;
+      videoRow.location_lng = mediaInfo.lng;
+      videoRow.location_visibility = videoRow.location_visibility ?? "hidden";
+      videoRow.location_source = videoRow.location_source ?? "exif";
+    }
 
     // Store video metadata in Supabase (normalization_status pending until normalize callback runs)
     const {data: video, error} = await supabase

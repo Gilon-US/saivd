@@ -94,7 +94,7 @@ export async function DELETE(_request: NextRequest, context: {params: Promise<{i
       return NextResponse.json({success: false, error: {code: "not_found", message: "Video not found"}}, {status: 404});
     }
 
-    // Resolve storage keys for original and processed (watermarked) objects
+    // Resolve storage keys for original, normalized, and processed (watermarked) objects
     let originalKey: string | null = null;
     if (video.original_url?.startsWith("http")) {
       originalKey = extractKeyFromUrl(video.original_url);
@@ -111,37 +111,28 @@ export async function DELETE(_request: NextRequest, context: {params: Promise<{i
       }
     }
 
-    if (!originalKey) {
+    let normalizedKey: string | null = null;
+    if (video.normalized_url) {
+      if (video.normalized_url.startsWith("http")) {
+        normalizedKey = extractKeyFromUrl(video.normalized_url);
+      } else {
+        normalizedKey = video.normalized_url;
+      }
+    }
+
+    if (!originalKey && !normalizedKey && !processedKey) {
       return NextResponse.json(
         {success: false, error: {code: "invalid_data", message: "Missing or invalid video storage key"}},
         {status: 500}
       );
     }
 
-    // Delete original file from Wasabi
-    try {
-      const deleteCommand = new DeleteObjectCommand({
-        Bucket: WASABI_BUCKET,
-        Key: originalKey,
-      });
-      await wasabiClient.send(deleteCommand);
-    } catch (error) {
-      console.error("Error deleting file from Wasabi:", error);
-      // Continue with database deletion even if file deletion fails
-      // In a production environment, you might want to handle this differently
-    }
-
-    // Delete processed (watermarked) file from Wasabi, if it exists and is a different key
-    if (processedKey && processedKey !== originalKey) {
+    const keysToDelete = [...new Set([originalKey, processedKey, normalizedKey].filter((key): key is string => Boolean(key)))];
+    for (const key of keysToDelete) {
       try {
-        const deleteProcessedCommand = new DeleteObjectCommand({
-          Bucket: WASABI_BUCKET,
-          Key: processedKey,
-        });
-        await wasabiClient.send(deleteProcessedCommand);
+        await wasabiClient.send(new DeleteObjectCommand({Bucket: WASABI_BUCKET, Key: key}));
       } catch (error) {
-        console.error("Error deleting processed file from Wasabi:", error);
-        // Continue with database deletion even if processed file deletion fails
+        console.error("Error deleting file from Wasabi:", error);
       }
     }
 

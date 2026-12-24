@@ -7,10 +7,30 @@ export type OriginalMediaInfo = {
   lng: number | null;
 };
 
+export type OriginalMediaBytes = Uint8Array | ArrayBuffer | Buffer;
+
 const QT_EPOCH_MS = Date.UTC(1904, 0, 1);
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
+}
+
+function asBytes(input: OriginalMediaBytes): Uint8Array {
+  if (input instanceof Uint8Array) return input;
+  return new Uint8Array(input);
+}
+
+function u32(buf: Uint8Array, offset: number): number {
+  return ((buf[offset] << 24) | (buf[offset + 1] << 16) | (buf[offset + 2] << 8) | buf[offset + 3]) >>> 0;
+}
+
+function u64(buf: Uint8Array, offset: number): number {
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  return Number(view.getBigUint64(offset));
+}
+
+function ascii(buf: Uint8Array, offset: number, length: number): string {
+  return String.fromCharCode(...buf.subarray(offset, offset + length));
 }
 
 function fromExifDate(value: unknown): {date: string; time: string} | null {
@@ -39,15 +59,15 @@ function finiteCoord(value: unknown): number | null {
 
 type Box = {start: number; end: number};
 
-function findBox(buf: Buffer, type: string, from = 0, to = buf.length): Box | null {
+function findBox(buf: Uint8Array, type: string, from = 0, to = buf.length): Box | null {
   let offset = from;
   while (offset + 8 <= to) {
-    let size = buf.readUInt32BE(offset);
-    const name = buf.toString("ascii", offset + 4, offset + 8);
+    let size = u32(buf, offset);
+    const name = ascii(buf, offset + 4, 4);
     let header = 8;
     if (size === 1) {
       if (offset + 16 > to) return null;
-      size = Number(buf.readBigUInt64BE(offset + 8));
+      size = u64(buf, offset + 8);
       header = 16;
     } else if (size === 0) {
       size = to - offset;
@@ -59,7 +79,7 @@ function findBox(buf: Buffer, type: string, from = 0, to = buf.length): Box | nu
   return null;
 }
 
-function mp4Created(buf: Buffer): {date: string; time: string} | null {
+function mp4Created(buf: Uint8Array): {date: string; time: string} | null {
   const moov = findBox(buf, "moov");
   if (!moov) return null;
   const mvhd = findBox(buf, "mvhd", moov.start, moov.end);
@@ -67,9 +87,9 @@ function mp4Created(buf: Buffer): {date: string; time: string} | null {
   const version = buf[mvhd.start];
   let seconds: number | null = null;
   if (version === 1 && mvhd.start + 12 <= mvhd.end) {
-    seconds = Number(buf.readBigUInt64BE(mvhd.start + 4));
+    seconds = u64(buf, mvhd.start + 4);
   } else if (mvhd.start + 8 <= mvhd.end) {
-    seconds = buf.readUInt32BE(mvhd.start + 4);
+    seconds = u32(buf, mvhd.start + 4);
   }
   if (seconds == null || seconds <= 0) return null;
   const date = new Date(QT_EPOCH_MS + seconds * 1000);
@@ -77,10 +97,11 @@ function mp4Created(buf: Buffer): {date: string; time: string} | null {
   return fromUtcDate(date);
 }
 
-function iso6709(buf: Buffer): {lat: number; lng: number} | null {
-  const text = buf.toString("latin1");
-  const match = text.match(/([+-]\d{1,2}(?:\.\d+)?)([+-]\d{1,3}(?:\.\d+)?)(?:[+-]\d+(?:\.\d+)?)?\//);
-  if (!match) return null;
+const ISO6709_CHUNK = 1024 * 1024;
+const ISO6709_OVERLAP = 64;
+const ISO6709_RE = /([+-]\d{1,2}(?:\.\d+)?)([+-]\d{1,3}(?:\.\d+)?)(?:[+-]\d+(?:\.\d+)?)?\//;
+
+function coordsFromIso6709Match(match: RegExpMatchArray): {lat: number; lng: number} | null {
   const lat = Number(match[1]);
   const lng = Number(match[2]);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
@@ -88,7 +109,34 @@ function iso6709(buf: Buffer): {lat: number; lng: number} | null {
   return {lat, lng};
 }
 
-async function imageInfo(buf: Buffer): Promise<OriginalMediaInfo> {
+function decodeLatin1(buf: Uint8Array): string {
+  const parts: string[] = [];
+  const step = 8192;
+  for (let i = 0; i < buf.length; i += step) {
+    parts.push(String.fromCharCode(...buf.subarray(i, Math.min(buf.length, i + step))));
+  }
+  return parts.join("");
+}
+
+function iso6709(buf: Uint8Array): {lat: number; lng: number} | null {
+  try {
+    if (buf.length <= ISO6709_CHUNK) {
+      const match = decodeLatin1(buf).match(ISO6709_RE);
+      return match ? coordsFromIso6709Match(match) : null;
+    }
+    for (let start = 0; start < buf.length; start += ISO6709_CHUNK - ISO6709_OVERLAP) {
+      const end = Math.min(buf.length, start + ISO6709_CHUNK);
+      const match = decodeLatin1(buf.subarray(start, end)).match(ISO6709_RE);
+      if (match) return coordsFromIso6709Match(match);
+      if (end === buf.length) break;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function imageInfo(buf: Uint8Array): Promise<OriginalMediaInfo> {
   const info: OriginalMediaInfo = {createdDate: null, createdTime: null, lat: null, lng: null};
   try {
     const parsed = await exifr.parse(buf, {reviveValues: false, gps: true});
@@ -122,7 +170,7 @@ async function imageInfo(buf: Buffer): Promise<OriginalMediaInfo> {
   return info;
 }
 
-function videoInfo(buf: Buffer): OriginalMediaInfo {
+function videoInfo(buf: Uint8Array): OriginalMediaInfo {
   const when = mp4Created(buf);
   const gps = iso6709(buf);
   return {
@@ -133,7 +181,11 @@ function videoInfo(buf: Buffer): OriginalMediaInfo {
   };
 }
 
-export async function readOriginalMediaInfo(buf: Buffer, kind: "video" | "image"): Promise<OriginalMediaInfo> {
+export async function readOriginalMediaInfo(
+  input: OriginalMediaBytes,
+  kind: "video" | "image",
+): Promise<OriginalMediaInfo> {
+  const buf = asBytes(input);
   if (kind === "image") return imageInfo(buf);
   const video = videoInfo(buf);
   if (video.createdDate || video.lat != null) return video;
@@ -144,6 +196,13 @@ export async function readOriginalMediaInfo(buf: Buffer, kind: "video" | "image"
     lat: video.lat ?? image.lat,
     lng: video.lng ?? image.lng,
   };
+}
+
+export async function readOriginalMediaInfoFromBlob(
+  blob: Blob,
+  kind: "video" | "image",
+): Promise<OriginalMediaInfo> {
+  return readOriginalMediaInfo(await blob.arrayBuffer(), kind);
 }
 
 export function formatCreatedLine(info: OriginalMediaInfo): string | null {
@@ -161,4 +220,26 @@ export function descriptionWithCreatedLine(existing: string | null | undefined, 
   const current = existing ?? "";
   const rest = current.startsWith("Created ") ? current.split("\n").slice(1).join("\n") : current;
   return rest ? `${line}\n${rest}` : line;
+}
+
+export function mediaInfoFromConfirmBody(body: Record<string, unknown>): OriginalMediaInfo {
+  const createdDate = typeof body.createdDate === "string" && body.createdDate.trim() ? body.createdDate.trim() : null;
+  const createdTime = typeof body.createdTime === "string" && body.createdTime.trim() ? body.createdTime.trim() : null;
+  const lat = finiteCoord(body.mediaLat);
+  const lng = finiteCoord(body.mediaLng);
+  return {
+    createdDate,
+    createdTime,
+    lat: lat != null && Math.abs(lat) <= 90 ? lat : null,
+    lng: lng != null && Math.abs(lng) <= 180 ? lng : null,
+  };
+}
+
+export function mergeMediaInfo(primary: OriginalMediaInfo, fallback: OriginalMediaInfo): OriginalMediaInfo {
+  return {
+    createdDate: primary.createdDate ?? fallback.createdDate,
+    createdTime: primary.createdTime ?? fallback.createdTime,
+    lat: primary.lat ?? fallback.lat,
+    lng: primary.lng ?? fallback.lng,
+  };
 }
