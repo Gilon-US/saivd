@@ -278,10 +278,10 @@ export function useVideoActions({
     }
   };
 
-  /** Download the original upload bytes in the source format (no .saivd encryption). */
+  /** Download the original upload, or the normalized file when the original is gone. */
   const handleDownloadOriginal = async (video: Video) => {
     try {
-      if (!video.original_url) {
+      if (!video.original_url && !video.normalized_url) {
         toast({
           title: "Download unavailable",
           description: "Original upload is not available for download.",
@@ -307,7 +307,10 @@ export function useVideoActions({
         throw new Error("Failed to fetch video file");
       }
 
-      const filename = video.filename.trim() || "video";
+      const filename =
+        (typeof data.data.downloadFilename === "string" && data.data.downloadFilename.trim()) ||
+        video.filename.trim() ||
+        "video";
       downloadBlob(await videoResponse.blob(), filename);
 
       toast({

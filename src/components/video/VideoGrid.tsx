@@ -32,6 +32,7 @@ export type Video = {
   c2pa_status?: string | null;
   c2pa_issuer?: string | null;
   original_url: string;
+  original_purged_at?: string | null;
   original_thumbnail_url: string;
   preview_thumbnail_data: string | null;
   processed_url: string | null;
@@ -189,7 +190,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                   <div
                     className="w-60 max-w-[240px] aspect-video relative bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
                     onClick={() => handleVideoClick(video, "original")}>
-                    {video.original_url && (
+                    {(video.original_url || video.normalized_url) && (
                       <Button
                         type="button"
                         variant="ghost"

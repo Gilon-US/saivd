@@ -1,11 +1,26 @@
 import {createFile} from "mp4box";
 import type {MP4BoxBuffer, Movie} from "mp4box";
+import {displayAspectFromIsoBmff} from "@/lib/iso-bmff-display";
 
-/** Display aspect ratio (width / height) from coded dimensions + SAR when present. */
+function rotationFromMatrix(matrix: Movie["videoTracks"][number]["matrix"] | undefined): number {
+  if (!matrix || matrix.length < 2) return 0;
+  const a = Number(matrix[0]) / 65536;
+  const b = Number(matrix[1]) / 65536;
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  const angle = Math.round((Math.atan2(b, a) * 180) / Math.PI);
+  const normalized = ((angle % 360) + 360) % 360;
+  if (normalized === 90) return 90;
+  if (normalized === 180) return 180;
+  if (normalized === 270) return -90;
+  return 0;
+}
+
+/** Display aspect ratio (width / height) from coded dimensions + SAR, then rotation. */
 export function displayAspectFromTrack(
   width: number,
   height: number,
   sampleAspectRatio?: string | null,
+  rotation = 0,
 ): number | null {
   if (width <= 0 || height <= 0) return null;
   let sarNum = 1;
@@ -17,7 +32,9 @@ export function displayAspectFromTrack(
       sarDen = d;
     }
   }
-  return ((width * sarNum) / sarDen) / height;
+  const codedAspect = ((width * sarNum) / sarDen) / height;
+  if (!Number.isFinite(codedAspect) || codedAspect <= 0) return null;
+  return Math.abs(rotation) % 180 === 90 ? 1 / codedAspect : codedAspect;
 }
 
 function displayAspectFromMovie(info: Movie): number | null {
@@ -25,7 +42,12 @@ function displayAspectFromMovie(info: Movie): number | null {
   if (!track) return null;
   const width = track.video?.width ?? track.track_width;
   const height = track.video?.height ?? track.track_height;
-  return displayAspectFromTrack(width, height, (track as {sample_aspect_ratio?: string | null}).sample_aspect_ratio);
+  return displayAspectFromTrack(
+    width,
+    height,
+    (track as {sample_aspect_ratio?: string | null}).sample_aspect_ratio,
+    rotationFromMatrix(track.matrix),
+  );
 }
 
 /** mp4box only understands ISO-BMFF; QuickTime .mov often logs Invalid box type noise. */
@@ -149,14 +171,14 @@ async function probeDisplayAspectFromVideoElement(file: File): Promise<number | 
 
 /** Probe display aspect from a local File (full read). */
 export async function probeDisplayAspectFromFile(file: File): Promise<number | null> {
-  if (!isMp4BoxFriendlyFile(file)) {
-    return probeDisplayAspectFromVideoElement(file);
-  }
-
   try {
     const buffer = await file.arrayBuffer();
-    const fromMp4 = await probeDisplayAspectFromArrayBuffer(buffer);
-    if (fromMp4 != null) return fromMp4;
+    const fromIso = displayAspectFromIsoBmff(buffer);
+    if (fromIso != null) return fromIso;
+    if (isMp4BoxFriendlyFile(file)) {
+      const fromMp4 = await probeDisplayAspectFromArrayBuffer(buffer);
+      if (fromMp4 != null) return fromMp4;
+    }
   } catch {
     // fall through to HTMLVideoElement
   }

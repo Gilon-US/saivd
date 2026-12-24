@@ -15,6 +15,11 @@ describe("video-display-aspect", () => {
     expect(aspect).toBeCloseTo(16 / 9, 4);
   });
 
+  it("swaps display aspect when rotation is 90 or -90", () => {
+    expect(displayAspectFromTrack(1920, 1080, "1:1", -90)).toBeCloseTo(9 / 16, 4);
+    expect(displayAspectFromTrack(1920, 1080, "1:1", 90)).toBeCloseTo(9 / 16, 4);
+  });
+
   it("applies horizontal scale for watermarked portrait without SAR metadata", () => {
     const scale = watermarkedPlaybackScaleX(1076, 1080, 269 / 480);
     expect(scale).toBeCloseTo(0.562, 2);
