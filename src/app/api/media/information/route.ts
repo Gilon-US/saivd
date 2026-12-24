@@ -39,18 +39,36 @@ export async function POST(request: NextRequest) {
   }
 
   const table = body.kind === "video" ? "videos" : "images";
-  const videoSelect = "id, user_id, original_url, original_purged_at";
-  const imageSelect = "id, user_id, original_url";
-  const initial = await supabase
-    .from(table)
-    .select(body.kind === "video" ? videoSelect : imageSelect)
-    .eq("id", body.id)
-    .maybeSingle();
-  let row = initial.data;
-  const rowError = initial.error;
-  if (rowError && body.kind === "video") {
-    const fallback = await supabase.from(table).select(imageSelect).eq("id", body.id).maybeSingle();
-    row = fallback.data;
+  type MediaRow = {
+    id: string;
+    user_id: string;
+    original_url: string | null;
+    original_purged_at?: string | null;
+  };
+  let row: MediaRow | null = null;
+  if (body.kind === "video") {
+    const initial = await supabase
+      .from("videos")
+      .select("id, user_id, original_url, original_purged_at")
+      .eq("id", body.id)
+      .maybeSingle();
+    if (initial.error) {
+      const fallback = await supabase
+        .from("videos")
+        .select("id, user_id, original_url")
+        .eq("id", body.id)
+        .maybeSingle();
+      row = fallback.data;
+    } else {
+      row = initial.data;
+    }
+  } else {
+    const initial = await supabase
+      .from("images")
+      .select("id, user_id, original_url")
+      .eq("id", body.id)
+      .maybeSingle();
+    row = initial.data;
   }
   if (!row || row.user_id !== user.id) {
     return NextResponse.json({success: false, error: {code: "not_found", message: "Work not found"}}, {status: 404});
