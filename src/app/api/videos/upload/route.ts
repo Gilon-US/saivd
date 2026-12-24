@@ -71,19 +71,11 @@ export async function POST(request: NextRequest) {
       }
     }
     
-    // For debugging purposes, temporarily allow requests without authentication
-    const requireAuth = false; // Set to true in production
-    
-    if (requireAuth && !userData.user) {
+    if (!userData.user) {
       return NextResponse.json(
         { success: false, error: { code: 'unauthorized', message: 'Authentication required' } },
         { status: 401 }
       );
-    }
-    
-    // If no user is found but we're allowing requests for debugging
-    if (!userData.user) {
-      console.log('WARNING: Proceeding without authentication for debugging purposes');
     }
     
     // Parse request body
@@ -132,13 +124,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (userData.user?.id) {
-      const quotaError = await refuseIfOverQuota(userData.user.id, Number(filesize) || 0);
-      if (quotaError) return quotaError;
-    }
+    const quotaError = await refuseIfOverQuota(userData.user.id, Number(filesize) || 0);
+    if (quotaError) return quotaError;
     
     // Generate a unique key for the file
-    const userId = userData.user?.id || 'anonymous';
+    const userId = userData.user.id;
     const timestamp = Date.now();
     const fileExtension = filename.split('.').pop();
     const key = `videos/${userId}/${timestamp}-${uuidv4()}.${fileExtension}`;

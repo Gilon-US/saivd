@@ -70,7 +70,7 @@ export async function updateSession(request: NextRequest) {
     !pathname.startsWith("/api/health") &&
     !pathname.startsWith("/api/auth") &&
     !pathname.startsWith("/api/auth-test") &&
-    !pathname.startsWith("/api/videos/upload") && // Allow upload endpoint (handles its own auth)
+    !pathname.startsWith("/api/videos/upload/limits") && // Public upload constraint lookup
     !pathname.startsWith("/api/callbacks") &&
     !pathname.startsWith("/api/profile") && // Public profile API
     !pathname.startsWith("/api/users/") && // Public user QR API
