@@ -2,6 +2,7 @@
 
 import {useState} from "react";
 import {useToast} from "@/hooks/useToast";
+import {formatBytes} from "@/lib/billing/format";
 
 export function usePurgeOriginals(onPurged?: () => void) {
   const {toast} = useToast();
@@ -9,7 +10,7 @@ export function usePurgeOriginals(onPurged?: () => void) {
 
   const purgeOriginals = async () => {
     const confirmed = window.confirm(
-      "Delete original uploads that are no longer needed? Normalized and watermarked copies stay. This cannot be undone.",
+      "Delete unused original uploads and unreferenced leftover files? Normalized and watermarked copies stay. This cannot be undone.",
     );
     if (!confirmed) return;
 
@@ -21,25 +22,28 @@ export function usePurgeOriginals(onPurged?: () => void) {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.success) {
-        throw new Error(body?.error?.message || "Could not purge originals");
+        throw new Error(body?.error?.message || "Could not purge unused files");
       }
       const purged = Number(body.data?.purged ?? 0);
+      const leftoversDeleted = Number(body.data?.leftoversDeleted ?? 0);
+      const bytesReleased = Number(body.data?.bytesReleased ?? 0);
       const skipped = Array.isArray(body.data?.skipped) ? body.data.skipped.length : 0;
+      const released = purged + leftoversDeleted;
       toast({
-        title: purged > 0 ? "Originals purged" : "No originals purged",
+        title: released > 0 ? "Unused files purged" : "No unused files purged",
         description:
-          purged > 0
-            ? `${purged} original file${purged === 1 ? "" : "s"} deleted.${skipped ? ` ${skipped} skipped.` : ""}`
+          released > 0
+            ? `${released} file${released === 1 ? "" : "s"} deleted, ${formatBytes(bytesReleased)} released.${skipped ? ` ${skipped} skipped.` : ""}`
             : skipped
-              ? `${skipped} video${skipped === 1 ? "" : "s"} could not be purged yet.`
-              : "No finished videos had an original left to delete.",
-        variant: purged > 0 ? "success" : "default",
+              ? `${skipped} item${skipped === 1 ? "" : "s"} could not be purged yet.`
+              : "No unused originals or leftover files were left to delete.",
+        variant: released > 0 ? "success" : "default",
       });
       onPurged?.();
     } catch (error) {
       toast({
         title: "Purge failed",
-        description: error instanceof Error ? error.message : "Could not purge originals",
+        description: error instanceof Error ? error.message : "Could not purge unused files",
         variant: "error",
       });
     } finally {
