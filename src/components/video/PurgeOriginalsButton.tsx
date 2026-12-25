@@ -13,7 +13,7 @@ export function PurgeOriginalsButton({
   const {isPurging, purgeOriginals} = usePurgeOriginals(onPurged);
   return (
     <Button type="button" variant="outline" size="sm" className={className} onClick={() => void purgeOriginals()} disabled={isPurging}>
-      {isPurging ? "Purging…" : "Purge unused originals"}
+      {isPurging ? "Purging…" : "Purge unused files"}
     </Button>
   );
 }

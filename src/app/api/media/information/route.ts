@@ -5,6 +5,7 @@ import {
   formatCreatedLine,
   readOriginalMediaInfo,
 } from "@/lib/original-media-info";
+import {storedObjectBytes} from "@/lib/billing/stored-object";
 import {wasabiClient, WASABI_BUCKET} from "@/lib/wasabi";
 import {extractKeyFromUrl} from "@/lib/wasabi-urls";
 import {createClient} from "@/utils/supabase/server";
@@ -90,6 +91,12 @@ export async function POST(request: NextRequest) {
   if (!key) {
     return NextResponse.json(
       {success: false, error: {code: "invalid_data", message: "The original file is not available"}},
+      {status: 404},
+    );
+  }
+  if ((await storedObjectBytes(key)) == null) {
+    return NextResponse.json(
+      {success: false, error: {code: "invalid_data", message: "The original file is no longer stored"}},
       {status: 404},
     );
   }
