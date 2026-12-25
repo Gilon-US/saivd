@@ -15,6 +15,17 @@ export async function GET(request: NextRequest, context: {params: Promise<{id: s
   const {id: videoId} = await context.params;
   const {searchParams} = new URL(request.url);
   const variantParam = searchParams.get("variant") || "watermarked";
+
+  if (variantParam === "original") {
+    return NextResponse.json(
+      {
+        success: false,
+        error: {code: "original_not_public", message: "Original files are not available on public play"},
+      },
+      {status: 403, headers: {...CORS_HEADERS}},
+    );
+  }
+
   const variant = variantParam as PlaybackVariant;
 
   const result = await getPublicPlaybackData(videoId, variant);
