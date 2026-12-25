@@ -10,10 +10,11 @@ export function PurgeOriginalsButton({
   onPurged?: () => void;
   className?: string;
 }) {
-  const {isPurging, purgeOriginals} = usePurgeOriginals(onPurged);
+  const {isChecking, isPurging, purgeOriginals} = usePurgeOriginals(onPurged);
+  const busy = isChecking || isPurging;
   return (
-    <Button type="button" variant="outline" size="sm" className={className} onClick={() => void purgeOriginals()} disabled={isPurging}>
-      {isPurging ? "Purging…" : "Purge unused files"}
+    <Button type="button" variant="outline" size="sm" className={className} onClick={() => void purgeOriginals()} disabled={busy}>
+      {isPurging ? "Purging…" : isChecking ? "Checking…" : "Purge unused files"}
     </Button>
   );
 }
