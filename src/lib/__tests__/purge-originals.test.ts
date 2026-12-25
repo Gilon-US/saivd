@@ -96,4 +96,22 @@ describe("videoNeedsMetadataBackfill", () => {
       }),
     ).toBe(false);
   });
+
+  it("still treats a finished original as purgeable when location is missing", () => {
+    expect(
+      originalPurgeEligible({
+        id: "v1",
+        user_id: "u1",
+        original_url: "videos/u1/clip.mp4",
+        normalized_url: "videos/u1/clip-clean.mp4",
+        processed_url: "videos/u1/clip-clean-watermarked.mp4",
+        status: "processed",
+        normalization_status: "completed",
+        description: "test",
+        source_display_aspect: 1.777,
+        location_lat: null,
+        location_lng: null,
+      }),
+    ).toBe(true);
+  });
 });

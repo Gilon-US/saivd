@@ -1,7 +1,6 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@/utils/supabase/server";
 import {
-  backfillVideoFromOriginal,
   deleteListedObject,
   keepKeysForUser,
   leftoverObjects,
@@ -119,32 +118,6 @@ export async function POST() {
       try {
         const present = await originalObjectBytes(video);
         if (present == null) continue;
-
-        const backfill = await backfillVideoFromOriginal(video);
-        if (backfill) {
-          const updatePayload: Record<string, unknown> = {
-            updated_at: new Date().toISOString(),
-          };
-          if (backfill.description != null) updatePayload.description = backfill.description;
-          if (backfill.source_display_aspect != null) {
-            updatePayload.source_display_aspect = backfill.source_display_aspect;
-          }
-          if (backfill.location_lat != null && backfill.location_lng != null) {
-            updatePayload.location_lat = backfill.location_lat;
-            updatePayload.location_lng = backfill.location_lng;
-          }
-          const {error: backfillError} = await supabase
-            .from("videos")
-            .update(updatePayload)
-            .eq("id", video.id)
-            .eq("user_id", user.id);
-          if (backfillError) {
-            console.warn("Could not save purge metadata before deleting original", {
-              videoId: video.id,
-              backfillError,
-            });
-          }
-        }
 
         const deleted = await purgeOriginalObject(video);
         if (!deleted.deleted) {
