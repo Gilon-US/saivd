@@ -217,19 +217,30 @@ describe('VideoGrid', () => {
 
     it('shows error message on failed deletion', async () => {
       const mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;
-      const statusResponse = {
-        ok: true,
-        json: async () => ({ success: true, data: { jobs: [] } }),
-      } as Response;
-      const deleteResponse = {
-        ok: false,
-        json: async () => ({
-          success: false,
-          error: { message: 'Failed to delete video' }
-        }),
-      } as Response;
-      mockFetch.mockResolvedValueOnce(statusResponse);
-      mockFetch.mockResolvedValueOnce(deleteResponse);
+      mockFetch.mockImplementation((input: RequestInfo | URL) => {
+        const u =
+          typeof input === 'string'
+            ? input
+            : input instanceof Request
+              ? input.url
+              : String(input);
+        if (u.includes('/api/videos/watermark/status')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({ success: true, data: { jobs: [] } }),
+          } as Response);
+        }
+        if (u.includes('/api/videos/1')) {
+          return Promise.resolve({
+            ok: false,
+            json: async () => ({
+              success: false,
+              error: { message: 'Failed to delete video' }
+            }),
+          } as Response);
+        }
+        return Promise.resolve({ ok: false, json: async () => ({}) } as Response);
+      });
 
       render(<VideoGrid {...mockProps} />);
       

@@ -18,7 +18,7 @@ describe('DeleteConfirmDialog', () => {
   it('renders dialog when isOpen is true', () => {
     render(<DeleteConfirmDialog {...mockProps} />);
     
-    expect(screen.getByText('Delete Video')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Delete Video' })).toBeInTheDocument();
     expect(screen.getByText('Are you sure you want to delete this video?')).toBeInTheDocument();
     expect(screen.getByText(/test-video\.mp4/)).toBeInTheDocument();
   });
@@ -26,7 +26,7 @@ describe('DeleteConfirmDialog', () => {
   it('does not render dialog when isOpen is false', () => {
     render(<DeleteConfirmDialog {...mockProps} isOpen={false} />);
     
-    expect(screen.queryByText('Delete Video')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Delete Video' })).not.toBeInTheDocument();
   });
 
   it('calls onClose when cancel button is clicked', () => {
@@ -50,7 +50,7 @@ describe('DeleteConfirmDialog', () => {
   it('calls onConfirm when delete button is clicked', () => {
     render(<DeleteConfirmDialog {...mockProps} />);
     
-    const deleteButton = screen.getByText('Delete Video');
+    const deleteButton = screen.getByRole('button', { name: 'Delete Video' });
     fireEvent.click(deleteButton);
     
     expect(mockProps.onConfirm).toHaveBeenCalledTimes(1);
@@ -87,7 +87,7 @@ describe('DeleteConfirmDialog', () => {
     render(<DeleteConfirmDialog {...mockProps} />);
     
     // Check for the alert triangle icon (we can't easily test the icon itself, but we can check the structure)
-    const alertIcon = screen.getByText('Are you sure you want to delete this video?').closest('div')?.querySelector('svg');
+    const alertIcon = screen.getByText('Are you sure you want to delete this video?').parentElement?.parentElement?.querySelector('svg');
     expect(alertIcon).toBeInTheDocument();
   });
 });

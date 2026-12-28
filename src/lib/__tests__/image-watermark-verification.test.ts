@@ -11,14 +11,14 @@ if (typeof globalThis.crypto?.subtle === "undefined") {
   });
 }
 
-if (typeof TextEncoder === "undefined") {
-  (global as unknown as { TextEncoder: typeof TextEncoder }).TextEncoder = class {
+if (typeof globalThis.TextEncoder === "undefined") {
+  globalThis.TextEncoder = class {
     encode(s: string): Uint8Array {
       const u8 = new Uint8Array(s.length);
       for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
       return u8;
     }
-  };
+  } as typeof TextEncoder;
 }
 
 import {

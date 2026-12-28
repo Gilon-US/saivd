@@ -25,4 +25,13 @@ const customJestConfig = {
 }
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
-export default createJestConfig(customJestConfig)
+const createConfig = createJestConfig(customJestConfig)
+
+export default async function jestConfig() {
+  const config = await createConfig()
+  config.transformIgnorePatterns = [
+    '/node_modules/(?!(uuid)/)',
+    '^.+\\.module\\.(css|sass|scss)$',
+  ]
+  return config
+}

@@ -88,9 +88,9 @@ describe('Videos Schema', () => {
     const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     
     // Mock process.exit
-    const processExitSpy = jest.spyOn(process, 'exit').mockImplementation(() => {
+    const processExitSpy = jest.spyOn(process, 'exit').mockImplementation((() => {
       throw new Error('process.exit called');
-    });
+    }) as typeof process.exit);
     
     // Mock rpc error
     mockSupabaseClient.rpc.mockReturnValueOnce({
@@ -121,10 +121,9 @@ describe('Videos Schema', () => {
     const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     
     // Mock process.exit
-    const processExitSpy = jest.spyOn(process, 'exit').mockImplementation(() => {
-      // Do not throw an error when process.exit is called
-      return;
-    });
+    const processExitSpy = jest.spyOn(process, 'exit').mockImplementation((() => {
+      throw new Error('process.exit called');
+    }) as typeof process.exit);
     
     // Remove environment variables
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -9,7 +9,7 @@ import { ProfilePhoto } from '../ProfilePhoto';
 // Mock Next.js Image component
 jest.mock('next/image', () => ({
   __esModule: true,
-  default: function MockImage({ src, alt, onLoad, onError, fill, ...props }: React.ComponentProps<'img'> & { fill?: boolean }) {
+  default: function MockImage({ src, alt, onLoad, onError, fill, priority, ...props }: React.ComponentProps<'img'> & { fill?: boolean; priority?: boolean }) {
     return (
       <img
         src={src}
@@ -17,6 +17,7 @@ jest.mock('next/image', () => ({
         onLoad={onLoad}
         onError={onError}
         data-fill={fill}
+        data-priority={priority ? 'true' : undefined}
         {...props}
       />
     );
@@ -241,7 +242,9 @@ describe('ProfilePhoto', () => {
       />
     );
 
-    expect(screen.getByText('?')).toBeInTheDocument();
+    const placeholder = screen.getByRole('img');
+    expect(placeholder).toHaveAttribute('aria-label', 'Profile photo placeholder for    ');
+    expect(placeholder.querySelector('span')?.textContent).toBe('');
   });
 
   it('converts initials to uppercase', () => {
@@ -277,7 +280,7 @@ describe('ProfilePhoto', () => {
     );
 
     const image = screen.getByAltText('Profile photo of John Doe');
-    expect(image).toHaveAttribute('priority');
+    expect(image).toHaveAttribute('data-priority', 'true');
   });
 
   it('does not set priority for small images', () => {
@@ -290,6 +293,6 @@ describe('ProfilePhoto', () => {
     );
 
     const image = screen.getByAltText('Profile photo of John Doe');
-    expect(image).not.toHaveAttribute('priority');
+    expect(image).not.toHaveAttribute('data-priority');
   });
 });

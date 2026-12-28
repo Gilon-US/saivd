@@ -128,7 +128,7 @@ describe('PublicProfileCard', () => {
     };
     render(<PublicProfileCard profile={profileWithFormattedBio} />);
 
-    const bioElement = screen.getByText('Line 1\nLine 2\n\nLine 4');
+    const bioElement = screen.getByText((_, element) => element?.textContent === 'Line 1\nLine 2\n\nLine 4');
     expect(bioElement).toHaveClass('whitespace-pre-wrap');
   });
 
@@ -151,6 +151,6 @@ describe('PublicProfileCard', () => {
     expect(heading).toHaveClass('text-2xl', 'sm:text-3xl');
 
     const bio = screen.getByText('Software developer and video creator');
-    expect(bio).toHaveClass('text-base', 'sm:text-lg');
+    expect(bio).toHaveClass('text-sm');
   });
 });

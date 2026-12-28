@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { supabase } from '@/lib/supabase';
+import { hardRedirect } from '@/lib/hard-redirect';
 
 type AuthGuardProps = {
   children: React.ReactNode;
@@ -55,7 +56,7 @@ export function AuthGuard({ children, fallbackUrl = '/login' }: AuthGuardProps) 
       
       // Use window.location for a hard redirect instead of router.push
       // This ensures a full page reload and proper session handling
-      window.location.href = redirectUrl.pathname + redirectUrl.search;
+      hardRedirect(redirectUrl.pathname + redirectUrl.search);
     } else if (!loading && !isCheckingSession) {
       console.log('AuthGuard: User authenticated, showing protected content');
     }

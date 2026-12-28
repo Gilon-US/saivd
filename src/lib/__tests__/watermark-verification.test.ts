@@ -21,21 +21,21 @@ if (typeof ImageData === "undefined") {
     }
   } as unknown as typeof ImageData;
 }
-if (typeof TextEncoder === "undefined") {
-  (global as unknown as { TextEncoder: typeof TextEncoder }).TextEncoder = class {
+if (typeof globalThis.TextEncoder === "undefined") {
+  globalThis.TextEncoder = class {
     encode(s: string): Uint8Array {
       const u8 = new Uint8Array(s.length);
       for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
       return u8;
     }
-  };
+  } as typeof TextEncoder;
 }
-if (typeof TextDecoder === "undefined") {
-  (global as unknown as { TextDecoder: typeof TextDecoder }).TextDecoder = class {
+if (typeof globalThis.TextDecoder === "undefined") {
+  globalThis.TextDecoder = class {
     decode(b: Uint8Array): string {
       return String.fromCharCode(...b);
     }
-  };
+  } as typeof TextDecoder;
 }
 
 import {
