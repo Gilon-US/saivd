@@ -126,7 +126,7 @@ describe('PublicProfilePage', () => {
 
     render(<PublicProfilePage />);
 
-    expect(mockFetch).toHaveBeenCalledWith(`/api/profile/${userId}`);
+    expect(mockFetch).toHaveBeenCalledWith(`/api/profile/${userId}`, { cache: 'no-store' });
   });
 
   it('handles empty profile data gracefully', async () => {
@@ -187,7 +187,7 @@ describe('PublicProfilePage', () => {
     const { rerender } = render(<PublicProfilePage />);
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(`/api/profile/${userId1}`);
+      expect(mockFetch).toHaveBeenCalledWith(`/api/profile/${userId1}`, { cache: 'no-store' });
     });
 
     // Change userId
@@ -201,7 +201,7 @@ describe('PublicProfilePage', () => {
     rerender(<PublicProfilePage />);
 
     await waitFor(() => {
-      expect(mockFetch).toHaveBeenCalledWith(`/api/profile/${userId2}`);
+      expect(mockFetch).toHaveBeenCalledWith(`/api/profile/${userId2}`, { cache: 'no-store' });
     });
   });
 });

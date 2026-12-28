@@ -1,194 +1,170 @@
-/**
- * Confirm API Tests
- * 
- * This file contains tests for the video upload confirmation API endpoint.
- * Run these tests with: npm test confirm-api
- * 
- * Note: These tests require Jest to be installed:
- * npm install --save-dev jest @testing-library/react @testing-library/jest-dom jest-environment-jsdom
- */
+/** @jest-environment node */
 
-import { NextRequest, NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
-import { HeadObjectCommand } from '@aws-sdk/client-s3';
-import { wasabiClient, WASABI_BUCKET } from '@/lib/wasabi';
-import { POST } from '../route';
+import {NextRequest} from "next/server";
+import {createClient} from "@/utils/supabase/server";
+import {storedObjectBytes} from "@/lib/billing/stored-object";
+import {refuseIfOverQuota} from "@/lib/billing/quota";
+import {wasabiClient} from "@/lib/wasabi";
+import {POST} from "../route";
 
-// Mock dependencies
-jest.mock('next/server', () => ({
-  NextRequest: jest.fn(),
-  NextResponse: {
-    json: jest.fn(),
-  },
+jest.mock("@/utils/supabase/server", () => ({
+  createClient: jest.fn(),
 }));
 
-jest.mock('@supabase/auth-helpers-nextjs', () => ({
-  createRouteHandlerClient: jest.fn(),
+jest.mock("@/lib/billing/stored-object", () => ({
+  storedObjectBytes: jest.fn(),
+  deleteStoredObject: jest.fn(),
 }));
 
-jest.mock('next/headers', () => ({
-  cookies: jest.fn(),
+jest.mock("@/lib/billing/quota", () => ({
+  refuseIfOverQuota: jest.fn(async () => null),
 }));
 
-jest.mock('@aws-sdk/client-s3', () => ({
-  HeadObjectCommand: jest.fn(),
-}));
-
-jest.mock('@/lib/wasabi', () => ({
+jest.mock("@/lib/wasabi", () => ({
   wasabiClient: {
     send: jest.fn(),
   },
-  WASABI_BUCKET: 'test-bucket',
+  WASABI_BUCKET: "test-bucket",
 }));
 
-describe('Upload Confirmation API', () => {
-  const mockSession = {
-    user: {
-      id: 'test-user-id',
-    },
-  };
-  
-  const mockSupabaseClient = {
+const mockCreateClient = createClient as jest.MockedFunction<typeof createClient>;
+const mockStoredBytes = storedObjectBytes as jest.MockedFunction<typeof storedObjectBytes>;
+
+function jsonRequest(body: unknown) {
+  return new NextRequest("http://localhost/api/videos/confirm", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  });
+}
+
+function mockSupabase(user: {id: string} | null, insertResult?: {data: unknown; error: unknown}) {
+  const single = jest.fn().mockResolvedValue(
+    insertResult ?? {
+      data: {
+        id: "video-1",
+        filename: "test-video.mp4",
+        original_url: "uploads/test-user-id/test-video.mp4",
+        original_thumbnail_url: null,
+        upload_date: "2025-09-20T00:00:00Z",
+      },
+      error: null,
+    }
+  );
+  const select = jest.fn().mockReturnValue({single});
+  const insert = jest.fn().mockReturnValue({select});
+  return {
     auth: {
-      getSession: jest.fn().mockResolvedValue({
-        data: { session: mockSession },
-      }),
+      getUser: jest.fn().mockResolvedValue({data: {user}}),
     },
+    from: jest.fn().mockReturnValue({insert}),
+    _insert: insert,
   };
-  
+}
+
+describe("Upload Confirmation API", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    
-    // Mock Supabase client
-    (createRouteHandlerClient as jest.Mock).mockReturnValue(mockSupabaseClient);
-    
-    // Mock successful Wasabi head object
-    (wasabiClient.send as jest.Mock).mockResolvedValue({});
-    
-    // Mock NextResponse.json
-    (NextResponse.json as jest.Mock).mockImplementation((data) => data);
+    mockStoredBytes.mockResolvedValue(1024 * 1024);
+    (refuseIfOverQuota as jest.Mock).mockResolvedValue(null);
+    (wasabiClient.send as jest.Mock).mockRejectedValue(new Error("skip media read"));
+    jest.spyOn(console, "warn").mockImplementation(() => {});
   });
-  
-  it('confirms a successful upload', async () => {
-    // Mock request
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        key: 'uploads/test-user-id/test-video.mp4',
-        filename: 'test-video.mp4',
+
+  it("confirms a successful upload", async () => {
+    const supabase = mockSupabase({id: "test-user-id"});
+    mockCreateClient.mockResolvedValue(supabase as never);
+
+    const response = await POST(
+      jsonRequest({
+        key: "uploads/test-user-id/test-video.mp4",
+        filename: "test-video.mp4",
         filesize: 1024 * 1024,
-        contentType: 'video/mp4',
-      }),
-    } as unknown as NextRequest;
-    
-    // Call the API
-    const response = await POST(mockRequest);
-    
-    // Verify Supabase session was checked
-    expect(mockSupabaseClient.auth.getSession).toHaveBeenCalled();
-    
-    // Verify Wasabi object was checked
-    expect(HeadObjectCommand).toHaveBeenCalledWith({
-      Bucket: WASABI_BUCKET,
-      Key: 'uploads/test-user-id/test-video.mp4',
-    });
-    expect(wasabiClient.send).toHaveBeenCalled();
-    
-    // Verify response
-    expect(response).toEqual({
+        contentType: "video/mp4",
+      })
+    );
+    const body = await response.json();
+
+    expect(mockStoredBytes).toHaveBeenCalledWith("uploads/test-user-id/test-video.mp4");
+    expect(supabase.from).toHaveBeenCalledWith("videos");
+    expect(response.status).toBe(200);
+    expect(body).toEqual({
       success: true,
       data: expect.objectContaining({
-        key: 'uploads/test-user-id/test-video.mp4',
-        filename: 'test-video.mp4',
-        originalUrl: expect.stringContaining('test-video.mp4'),
-        thumbnailUrl: expect.any(String),
-        userId: 'test-user-id',
+        key: "uploads/test-user-id/test-video.mp4",
+        filename: "test-video.mp4",
+        originalUrl: "uploads/test-user-id/test-video.mp4",
       }),
     });
   });
-  
-  it('returns 401 when user is not authenticated', async () => {
-    // Mock unauthenticated session
-    mockSupabaseClient.auth.getSession.mockResolvedValueOnce({
-      data: { session: null },
+
+  it("returns 401 when user is not authenticated", async () => {
+    mockCreateClient.mockResolvedValue(mockSupabase(null) as never);
+
+    const response = await POST(jsonRequest({}));
+    const body = await response.json();
+
+    expect(response.status).toBe(401);
+    expect(body).toEqual({
+      success: false,
+      error: {code: "unauthorized", message: "Authentication required"},
     });
-    
-    // Mock request
-    const mockRequest = {
-      json: jest.fn(),
-    } as unknown as NextRequest;
-    
-    // Call the API
-    await POST(mockRequest);
-    
-    // Verify response
-    expect(NextResponse.json).toHaveBeenCalledWith(
-      { success: false, error: { code: 'unauthorized', message: 'Authentication required' } },
-      { status: 401 }
-    );
   });
-  
-  it('validates required fields', async () => {
-    // Mock request with missing fields
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        key: 'uploads/test-user-id/test-video.mp4',
-        // Missing filename, filesize, and contentType
-      }),
-    } as unknown as NextRequest;
-    
-    // Call the API
-    await POST(mockRequest);
-    
-    // Verify response
-    expect(NextResponse.json).toHaveBeenCalledWith(
-      { success: false, error: { code: 'validation_error', message: 'Missing required fields' } },
-      { status: 400 }
+
+  it("validates required fields", async () => {
+    mockCreateClient.mockResolvedValue(mockSupabase({id: "test-user-id"}) as never);
+
+    const response = await POST(
+      jsonRequest({
+        key: "uploads/test-user-id/test-video.mp4",
+      })
     );
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body).toEqual({
+      success: false,
+      error: {code: "validation_error", message: "Missing required fields"},
+    });
   });
-  
-  it('handles file not found in Wasabi', async () => {
-    // Mock Wasabi head object to throw an error
-    (wasabiClient.send as jest.Mock).mockRejectedValueOnce(new Error('Not found'));
-    
-    // Mock request
-    const mockRequest = {
-      json: jest.fn().mockResolvedValue({
-        key: 'uploads/test-user-id/test-video.mp4',
-        filename: 'test-video.mp4',
+
+  it("handles file not found in Wasabi", async () => {
+    mockCreateClient.mockResolvedValue(mockSupabase({id: "test-user-id"}) as never);
+    mockStoredBytes.mockResolvedValueOnce(null);
+
+    const response = await POST(
+      jsonRequest({
+        key: "uploads/test-user-id/test-video.mp4",
+        filename: "test-video.mp4",
         filesize: 1024 * 1024,
-        contentType: 'video/mp4',
-      }),
-    } as unknown as NextRequest;
-    
-    // Call the API
-    await POST(mockRequest);
-    
-    // Verify response
-    expect(NextResponse.json).toHaveBeenCalledWith(
-      { success: false, error: { code: 'not_found', message: 'Uploaded file not found or inaccessible' } },
-      { status: 404 }
+        contentType: "video/mp4",
+      })
     );
+    const body = await response.json();
+
+    expect(response.status).toBe(404);
+    expect(body).toEqual({
+      success: false,
+      error: {code: "not_found", message: "Uploaded file not found or inaccessible"},
+    });
   });
-  
-  it('handles server errors', async () => {
-    // Mock request to throw an error
-    const mockRequest = {
-      json: jest.fn().mockRejectedValueOnce(new Error('Server error')),
+
+  it("handles server errors", async () => {
+    mockCreateClient.mockResolvedValue(mockSupabase({id: "test-user-id"}) as never);
+    jest.spyOn(console, "error").mockImplementation(() => {});
+
+    const badRequest = {
+      json: jest.fn().mockRejectedValueOnce(new Error("Server error")),
     } as unknown as NextRequest;
-    
-    // Mock console.error to prevent test output pollution
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    
-    // Call the API
-    await POST(mockRequest);
-    
-    // Verify response
-    expect(NextResponse.json).toHaveBeenCalledWith(
-      { success: false, error: { code: 'server_error', message: 'Failed to confirm upload' } },
-      { status: 500 }
-    );
-    
-    // Verify error was logged
+
+    const response = await POST(badRequest);
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body).toEqual({
+      success: false,
+      error: {code: "server_error", message: "Failed to confirm upload"},
+    });
     expect(console.error).toHaveBeenCalled();
   });
 });

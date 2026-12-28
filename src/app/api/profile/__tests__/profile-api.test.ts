@@ -1,211 +1,199 @@
-/**
- * Profile API Tests
- * 
- * This file contains tests for the profile API endpoints.
- * Run these tests with: npm test profile-api
- * 
- * Note: These tests require Jest to be installed:
- * npm install --save-dev jest @testing-library/react @testing-library/jest-dom jest-environment-jsdom
- */
+/** @jest-environment node */
 
-import { GET, PUT } from '../route';
-import { NextRequest, NextResponse } from 'next/server';
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import {GET, PUT} from "../route";
+import {NextRequest} from "next/server";
+import {createClient} from "@/utils/supabase/server";
+import {createServiceRoleClient} from "@/utils/supabase/service";
 
-// Mock Next.js and Supabase
-jest.mock('next/server', () => ({
-  NextRequest: jest.fn(),
-  NextResponse: {
-    json: jest.fn((data, init) => ({ data, init })),
-  },
+jest.mock("@/utils/supabase/server", () => ({
+  createClient: jest.fn(),
 }));
 
-jest.mock('next/headers', () => ({
-  cookies: jest.fn(),
-}));
-
-jest.mock('@supabase/auth-helpers-nextjs', () => ({
-  createRouteHandlerClient: jest.fn(),
-}));
-
-jest.mock('@/utils/supabase/service', () => ({
+jest.mock("@/utils/supabase/service", () => ({
   createServiceRoleClient: jest.fn(),
 }));
 
-describe('Profile API', () => {
-  // Reset mocks before each test
+jest.mock("@/lib/wasabi-urls", () => ({
+  resolvePhotoUrl: jest.fn(async (value: string | null) => value),
+}));
+
+jest.mock("@/lib/qr-codes", () => ({
+  generateAndUploadUserQrCode: jest.fn(),
+}));
+
+const mockCreateClient = createClient as jest.MockedFunction<typeof createClient>;
+const mockCreateServiceRoleClient = createServiceRoleClient as jest.MockedFunction<typeof createServiceRoleClient>;
+
+function profileQuery(result: {data: unknown; error: unknown}) {
+  const chain: Record<string, jest.Mock> = {};
+  chain.select = jest.fn(() => chain);
+  chain.eq = jest.fn(() => chain);
+  chain.update = jest.fn(() => chain);
+  chain.insert = jest.fn(async () => ({error: null}));
+  chain.single = jest.fn(async () => result);
+  return chain;
+}
+
+describe("Profile API", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  describe('GET /api/profile', () => {
-    it('returns 401 when user is not authenticated', async () => {
-      // Mock Supabase client to return no session
-      const mockSupabase = {
+  describe("GET /api/profile", () => {
+    it("returns 401 when user is not authenticated", async () => {
+      mockCreateClient.mockResolvedValue({
         auth: {
-          getSession: jest.fn().mockResolvedValue({ data: { session: null } }),
+          getUser: jest.fn().mockResolvedValue({data: {user: null}, error: null}),
         },
-      };
-      (createRouteHandlerClient as jest.Mock).mockReturnValue(mockSupabase);
+      } as never);
 
-      // Call the API endpoint
-      await GET({} as NextRequest);
+      const response = await GET();
+      const body = await response.json();
 
-      // Check that NextResponse.json was called with the correct error
-      expect(NextResponse.json).toHaveBeenCalledWith(
-        { success: false, error: { code: 'unauthorized', message: 'Authentication required' } },
-        { status: 401 }
-      );
+      expect(response.status).toBe(401);
+      expect(body).toEqual({success: false, error: "Authentication required"});
     });
 
-    it('returns profile data when user is authenticated', async () => {
-      // Mock profile data
+    it("returns profile data when user is authenticated", async () => {
       const mockProfile = {
-        id: 'user-123',
-        email: 'user@example.com',
-        display_name: 'Test User',
+        id: "user-123",
+        email: "user@example.com",
+        display_name: "Test User",
         avatar_url: null,
-        created_at: '2023-01-01T00:00:00Z',
-        updated_at: '2023-01-01T00:00:00Z',
+        photo: null,
+        logo: null,
+        bio: null,
+        numeric_user_id: null,
+        rsa_public: "public",
+        rsa_private: "private",
+        created_at: "2023-01-01T00:00:00Z",
+        updated_at: "2023-01-01T00:00:00Z",
       };
 
-      // Mock Supabase client
-      const mockSupabase = {
+      mockCreateClient.mockResolvedValue({
         auth: {
-          getSession: jest.fn().mockResolvedValue({
-            data: { session: { user: { id: 'user-123' } } },
-          }),
-        },
-        from: jest.fn().mockReturnValue({
-          select: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockReturnThis(),
-          single: jest.fn().mockResolvedValue({
-            data: mockProfile,
+          getUser: jest.fn().mockResolvedValue({
+            data: {user: {id: "user-123", email: "user@example.com"}},
             error: null,
           }),
-        }),
-      };
-      (createRouteHandlerClient as jest.Mock).mockReturnValue(mockSupabase);
+        },
+      } as never);
 
-      // Call the API endpoint
-      await GET({} as NextRequest);
+      const query = profileQuery({data: mockProfile, error: null});
+      mockCreateServiceRoleClient.mockReturnValue({
+        from: jest.fn(() => query),
+      } as never);
 
-      // Check that NextResponse.json was called with the profile data
-      expect(NextResponse.json).toHaveBeenCalledWith({
-        success: true,
-        data: mockProfile,
-      });
+      const response = await GET();
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body.success).toBe(true);
+      expect(body.data).toEqual(
+        expect.objectContaining({
+          id: "user-123",
+          email: "user@example.com",
+          display_name: "Test User",
+        })
+      );
+      expect(body.data).not.toHaveProperty("rsa_public");
+      expect(body.data).not.toHaveProperty("rsa_private");
     });
 
-    it('handles database errors', async () => {
-      // Mock Supabase client to return an error
-      const mockSupabase = {
+    it("handles database errors", async () => {
+      mockCreateClient.mockResolvedValue({
         auth: {
-          getSession: jest.fn().mockResolvedValue({
-            data: { session: { user: { id: 'user-123' } } },
+          getUser: jest.fn().mockResolvedValue({
+            data: {user: {id: "user-123"}},
+            error: null,
           }),
         },
-        from: jest.fn().mockReturnValue({
-          select: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockReturnThis(),
-          single: jest.fn().mockResolvedValue({
-            data: null,
-            error: { message: 'Database error' },
-          }),
-        }),
-      };
-      (createRouteHandlerClient as jest.Mock).mockReturnValue(mockSupabase);
+      } as never);
 
-      // Call the API endpoint
-      await GET({} as NextRequest);
+      const query = profileQuery({data: null, error: {message: "Database error"}});
+      mockCreateServiceRoleClient.mockReturnValue({
+        from: jest.fn(() => query),
+      } as never);
 
-      // Check that NextResponse.json was called with the error
-      expect(NextResponse.json).toHaveBeenCalledWith(
-        { success: false, error: { code: 'database_error', message: 'Failed to fetch profile' } },
-        { status: 500 }
-      );
+      const response = await GET();
+      const body = await response.json();
+
+      expect(response.status).toBe(500);
+      expect(body).toEqual({success: false, error: "Failed to fetch profile"});
     });
   });
 
-  describe('PUT /api/profile', () => {
-    it('validates input data', async () => {
-      // Mock request with invalid data
-      const mockRequest = {
-        json: jest.fn().mockResolvedValue({
-          display_name: 'A', // Too short
-        }),
-      } as unknown as NextRequest;
-
-      // Mock Supabase client
-      const mockSupabase = {
+  describe("PUT /api/profile", () => {
+    it("validates input data", async () => {
+      mockCreateClient.mockResolvedValue({
         auth: {
-          getSession: jest.fn().mockResolvedValue({
-            data: { session: { user: { id: 'user-123' } } },
-          }),
-        },
-      };
-      (createRouteHandlerClient as jest.Mock).mockReturnValue(mockSupabase);
-
-      // Call the API endpoint
-      await PUT(mockRequest);
-
-      // Check that NextResponse.json was called with validation error
-      expect(NextResponse.json).toHaveBeenCalledWith(
-        expect.objectContaining({
-          success: false,
-          error: expect.objectContaining({
-            code: 'validation_error',
-          }),
-        }),
-        { status: 400 }
-      );
-    });
-
-    it('updates profile successfully', async () => {
-      // Mock profile data
-      const updatedProfile = {
-        id: 'user-123',
-        email: 'user@example.com',
-        display_name: 'Updated Name',
-        avatar_url: null,
-        created_at: '2023-01-01T00:00:00Z',
-        updated_at: '2023-01-02T00:00:00Z',
-      };
-
-      // Mock request with valid data
-      const mockRequest = {
-        json: jest.fn().mockResolvedValue({
-          display_name: 'Updated Name',
-        }),
-      } as unknown as NextRequest;
-
-      // Mock Supabase client
-      const mockSupabase = {
-        auth: {
-          getSession: jest.fn().mockResolvedValue({
-            data: { session: { user: { id: 'user-123' } } },
-          }),
-        },
-        from: jest.fn().mockReturnValue({
-          update: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockReturnThis(),
-          select: jest.fn().mockReturnThis(),
-          single: jest.fn().mockResolvedValue({
-            data: updatedProfile,
+          getUser: jest.fn().mockResolvedValue({
+            data: {user: {id: "user-123"}},
             error: null,
           }),
-        }),
-      };
-      (createRouteHandlerClient as jest.Mock).mockReturnValue(mockSupabase);
+        },
+      } as never);
 
-      // Call the API endpoint
-      await PUT(mockRequest);
-
-      // Check that NextResponse.json was called with the updated profile
-      expect(NextResponse.json).toHaveBeenCalledWith({
-        success: true,
-        data: updatedProfile,
+      const request = new NextRequest("http://localhost/api/profile", {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({display_name: "A"}),
       });
+
+      const response = await PUT(request);
+      const body = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(body.success).toBe(false);
+      expect(body.error).toBe("Display name must be at least 2 characters");
+    });
+
+    it("updates profile successfully", async () => {
+      const updatedProfile = {
+        id: "user-123",
+        email: "user@example.com",
+        display_name: "Updated Name",
+        avatar_url: null,
+        photo: null,
+        logo: null,
+        created_at: "2023-01-01T00:00:00Z",
+        updated_at: "2023-01-02T00:00:00Z",
+      };
+
+      const userQuery = profileQuery({data: updatedProfile, error: null});
+      userQuery.eq = jest.fn(async () => ({error: null}));
+      mockCreateClient.mockResolvedValue({
+        auth: {
+          getUser: jest.fn().mockResolvedValue({
+            data: {user: {id: "user-123"}},
+            error: null,
+          }),
+        },
+        from: jest.fn(() => userQuery),
+      } as never);
+
+      const serviceQuery = profileQuery({data: updatedProfile, error: null});
+      mockCreateServiceRoleClient.mockReturnValue({
+        from: jest.fn(() => serviceQuery),
+      } as never);
+
+      const request = new NextRequest("http://localhost/api/profile", {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({display_name: "Updated Name"}),
+      });
+
+      const response = await PUT(request);
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body.success).toBe(true);
+      expect(body.data).toEqual(
+        expect.objectContaining({
+          id: "user-123",
+          display_name: "Updated Name",
+        })
+      );
     });
   });
 });

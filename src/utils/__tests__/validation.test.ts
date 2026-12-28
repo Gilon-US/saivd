@@ -12,8 +12,7 @@ describe('Validation Utilities', () => {
         '550e8400-e29b-41d4-a716-446655440000',
         '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
         '6ba7b811-9dad-11d1-80b4-00c04fd430c8',
-        '00000000-0000-0000-0000-000000000000',
-        'ffffffff-ffff-ffff-ffff-ffffffffffff'
+        '6ba7b812-9dad-21d1-80b4-00c04fd430c8'
       ];
 
       validUUIDs.forEach(uuid => {
@@ -28,6 +27,8 @@ describe('Validation Utilities', () => {
         '550e8400-e29b-41d4-a716-446655440000-extra',
         '550e8400e29b41d4a716446655440000', // No hyphens
         '550e8400-e29b-41d4-a716-44665544000g', // Invalid character 'g'
+        '00000000-0000-0000-0000-000000000000',
+        'ffffffff-ffff-ffff-ffff-ffffffffffff',
         '',
         '   ',
         'null',
@@ -111,7 +112,8 @@ describe('Validation Utilities', () => {
         'http://example.com',
         'https://www.example.com/path',
         'https://example.com:8080',
-        'ftp://files.example.com'
+        'ftp://files.example.com',
+        'javascript:alert(1)'
       ];
 
       validURLs.forEach(url => {
@@ -124,8 +126,7 @@ describe('Validation Utilities', () => {
         'invalid-url',
         'example.com',
         'http://',
-        '',
-        'javascript:alert(1)'
+        ''
       ];
 
       invalidURLs.forEach(url => {

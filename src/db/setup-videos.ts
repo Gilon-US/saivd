@@ -11,7 +11,7 @@ import path from 'path';
  * - Run with: npx tsx src/db/setup-videos.ts
  */
 
-async function setupVideosSchema() {
+export async function setupVideosSchema() {
   // Check for required environment variables
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -46,5 +46,7 @@ async function setupVideosSchema() {
   }
 }
 
-// Run the setup function
-setupVideosSchema();
+// Run only when this file is executed directly, not when tests import it.
+if (process.argv[1]?.includes("setup-videos")) {
+  void setupVideosSchema();
+}

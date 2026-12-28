@@ -1,79 +1,74 @@
 /**
  * Route Protection Tests
- * 
- * This file contains tests for route protection functionality.
- * Run these tests with: npm test route-protection
- * 
- * Note: These tests require Jest and React Testing Library to be installed:
- * npm install --save-dev jest @testing-library/react @testing-library/jest-dom jest-environment-jsdom
  */
 
-import { render, screen } from '@testing-library/react';
-import { NextRequest } from 'next/server';
-import { AuthGuard } from '../AuthGuard';
-import { middleware } from '@/middleware';
+import {render, screen, waitFor} from "@testing-library/react";
+import {AuthGuard} from "../AuthGuard";
+import {middleware} from "@/middleware";
+import {useAuth} from "@/contexts/AuthContext";
+import {supabase} from "@/lib/supabase";
+import {hardRedirect} from "@/lib/hard-redirect";
+import {createServerClient} from "@supabase/ssr";
+import {NextResponse} from "next/server";
+import type {NextRequest} from "next/server";
 
-// Mock the next/navigation module
-jest.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: jest.fn(),
-  }),
+jest.mock("next/server", () => ({
+  NextResponse: {
+    next: jest.fn(() => ({
+      status: 200,
+      headers: {get: () => null},
+      cookies: {set: jest.fn()},
+    })),
+    redirect: jest.fn((url: URL | string) => ({
+      status: 307,
+      headers: {get: (name: string) => (name === "location" ? String(url) : null)},
+    })),
+    json: jest.fn((body: unknown, init?: {status?: number}) => ({
+      status: init?.status ?? 200,
+      json: async () => body,
+      headers: {get: () => null},
+    })),
+  },
 }));
 
-// Mock the supabase client
-jest.mock('@/lib/supabase', () => ({
+jest.mock("@/contexts/AuthContext", () => ({
+  useAuth: jest.fn(),
+  AuthProvider: ({children}: {children: React.ReactNode}) => <div>{children}</div>,
+}));
+
+jest.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       getSession: jest.fn(),
-      onAuthStateChange: jest.fn().mockReturnValue({ 
-        data: { subscription: { unsubscribe: jest.fn() } } 
-      }),
     },
   },
 }));
 
-// Mock the contexts/AuthContext
-jest.mock('@/contexts/AuthContext', () => ({
-  useAuth: jest.fn(),
-  AuthProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+jest.mock("@supabase/ssr", () => ({
+  createServerClient: jest.fn(),
 }));
 
-// Mock Next.js middleware components
-jest.mock('next/server', () => ({
-  NextResponse: {
-    next: jest.fn().mockReturnValue({ headers: new Map() }),
-    redirect: jest.fn().mockImplementation((url) => ({ url })),
-    json: jest.fn().mockImplementation((body, init) => ({ body, init })),
-  },
+jest.mock("@/lib/hard-redirect", () => ({
+  hardRedirect: jest.fn(),
 }));
 
-// Mock createMiddlewareClient
-jest.mock('@supabase/auth-helpers-nextjs', () => ({
-  createMiddlewareClient: jest.fn().mockReturnValue({
-    auth: {
-      getSession: jest.fn(),
-    },
-  }),
-}));
+const mockUseAuth = useAuth as jest.MockedFunction<typeof useAuth>;
+const mockGetSession = supabase.auth.getSession as jest.Mock;
+const mockCreateServerClient = createServerClient as jest.MockedFunction<typeof createServerClient>;
 
-// Import the mocks for direct access in tests
-import { useAuth } from '@/contexts/AuthContext';
-import { NextResponse } from 'next/server';
-import { createMiddlewareClient } from '@supabase/auth-helpers-nextjs';
-
-describe('Route Protection', () => {
-  // Reset all mocks before each test
+describe("Route Protection", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  describe('AuthGuard Component', () => {
-    it('shows loading state when authentication is in progress', () => {
-      // Mock the useAuth hook to return loading state
-      (useAuth as jest.Mock).mockReturnValue({
+  describe("AuthGuard Component", () => {
+    it("shows loading state when authentication is in progress", () => {
+      mockUseAuth.mockReturnValue({
         user: null,
         loading: true,
-      });
+        refreshSession: jest.fn(),
+      } as never);
+      mockGetSession.mockResolvedValue({data: {session: null}});
 
       render(
         <AuthGuard>
@@ -81,23 +76,16 @@ describe('Route Protection', () => {
         </AuthGuard>
       );
 
-      // Should show loading state
-      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
+      expect(screen.queryByText("Protected Content")).not.toBeInTheDocument();
     });
 
-    it('redirects unauthenticated users', async () => {
-      // Mock the useAuth hook to return unauthenticated state
-      const mockPush = jest.fn();
-      (useAuth as jest.Mock).mockReturnValue({
+    it("redirects unauthenticated users", async () => {
+      mockUseAuth.mockReturnValue({
         user: null,
         loading: false,
-      });
-
-      // Mock router
-      const { useRouter } = await import('next/navigation');
-      (useRouter as jest.Mock).mockReturnValue({
-        push: mockPush,
-      });
+        refreshSession: jest.fn(),
+      } as never);
+      mockGetSession.mockResolvedValue({data: {session: null}});
 
       render(
         <AuthGuard>
@@ -105,19 +93,19 @@ describe('Route Protection', () => {
         </AuthGuard>
       );
 
-      // Should not render children
-      expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
-      
-      // Should redirect to login
-      expect(mockPush).toHaveBeenCalled();
+      await waitFor(() => {
+        expect(screen.queryByText("Protected Content")).not.toBeInTheDocument();
+        expect(hardRedirect).toHaveBeenCalledWith(expect.stringContaining("/login"));
+      });
     });
 
-    it('renders children for authenticated users', () => {
-      // Mock the useAuth hook to return authenticated state
-      (useAuth as jest.Mock).mockReturnValue({
-        user: { id: '123', email: 'user@example.com' },
+    it("renders children for authenticated users", async () => {
+      mockUseAuth.mockReturnValue({
+        user: {id: "123", email: "user@example.com"},
         loading: false,
-      });
+        refreshSession: jest.fn(),
+      } as never);
+      mockGetSession.mockResolvedValue({data: {session: {user: {id: "123"}}}});
 
       render(
         <AuthGuard>
@@ -125,102 +113,67 @@ describe('Route Protection', () => {
         </AuthGuard>
       );
 
-      // Should render children
-      expect(screen.getByText('Protected Content')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByText("Protected Content")).toBeInTheDocument();
+      });
     });
   });
 
-  describe('Next.js Middleware', () => {
-    it('allows authenticated users to access protected routes', async () => {
-      // Mock authenticated session
-      const mockGetSession = jest.fn().mockResolvedValue({
-        data: { session: { user: { id: '123' } } },
-      });
-      
-      (createMiddlewareClient as jest.Mock).mockReturnValue({
+  describe("Next.js Middleware", () => {
+    function mockMiddlewareUser(user: {id: string; email?: string} | null) {
+      mockCreateServerClient.mockReturnValue({
         auth: {
-          getSession: mockGetSession,
+          getUser: jest.fn().mockResolvedValue({data: {user}}),
         },
-      });
+        from: jest.fn(() => ({
+          select: jest.fn(() => ({
+            eq: jest.fn(() => ({
+              maybeSingle: jest.fn().mockResolvedValue({data: {role: "user"}, error: null}),
+            })),
+          })),
+        })),
+      } as never);
+    }
 
-      // Create mock request to a protected route
-      const req = {
-        nextUrl: {
-          pathname: '/dashboard',
+    function mockRequest(pathname: string): NextRequest {
+      const url = `http://localhost:3000${pathname}`;
+      return {
+        url,
+        nextUrl: new URL(url),
+        cookies: {
+          getAll: () => [],
+          set: jest.fn(),
         },
-        url: 'http://localhost:3000/dashboard',
-      };
+      } as unknown as NextRequest;
+    }
 
-      await middleware(req as NextRequest);
+    it("allows authenticated users to access protected routes", async () => {
+      mockMiddlewareUser({id: "123", email: "user@example.com"});
 
-      // Should call getSession
-      expect(mockGetSession).toHaveBeenCalled();
-      
-      // Should not redirect (NextResponse.next should be called)
+      await middleware(mockRequest("/dashboard"));
+
       expect(NextResponse.next).toHaveBeenCalled();
       expect(NextResponse.redirect).not.toHaveBeenCalled();
     });
 
-    it('redirects unauthenticated users from protected routes', async () => {
-      // Mock unauthenticated session
-      const mockGetSession = jest.fn().mockResolvedValue({
-        data: { session: null },
-      });
-      
-      (createMiddlewareClient as jest.Mock).mockReturnValue({
-        auth: {
-          getSession: mockGetSession,
-        },
-      });
+    it("redirects unauthenticated users from protected routes", async () => {
+      mockMiddlewareUser(null);
 
-      // Create mock request to a protected route
-      const req = {
-        nextUrl: {
-          pathname: '/dashboard',
-        },
-        url: 'http://localhost:3000/dashboard',
-      };
+      await middleware(mockRequest("/dashboard"));
 
-      await middleware(req as NextRequest);
-
-      // Should call getSession
-      expect(mockGetSession).toHaveBeenCalled();
-      
-      // Should redirect to login
       expect(NextResponse.redirect).toHaveBeenCalled();
     });
 
-    it('returns 401 for unauthenticated API requests', async () => {
-      // Mock unauthenticated session
-      const mockGetSession = jest.fn().mockResolvedValue({
-        data: { session: null },
-      });
-      
-      (createMiddlewareClient as jest.Mock).mockReturnValue({
-        auth: {
-          getSession: mockGetSession,
-        },
-      });
+    it("returns 401 for unauthenticated API requests", async () => {
+      mockMiddlewareUser(null);
 
-      // Create mock request to a protected API route
-      const req = {
-        nextUrl: {
-          pathname: '/api/user',
-        },
-        url: 'http://localhost:3000/api/user',
-      };
+      await middleware(mockRequest("/api/user"));
 
-      await middleware(req as NextRequest);
-
-      // Should call getSession
-      expect(mockGetSession).toHaveBeenCalled();
-      
-      // Should return JSON with 401 status
       expect(NextResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({
           success: false,
           error: expect.objectContaining({
-            code: 'unauthorized',
+            code: "unauthorized",
           }),
         }),
         expect.objectContaining({

@@ -75,7 +75,8 @@ describe('UserProfile Component', () => {
     render(<UserProfile />);
     
     // Check for loading indicator
-    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(document.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/display name/i)).not.toBeInTheDocument();
   });
   
   it('shows error message when there is an error', () => {
@@ -99,9 +100,10 @@ describe('UserProfile Component', () => {
     const displayNameInput = screen.getByLabelText(/display name/i);
     fireEvent.change(displayNameInput, { target: { value: '' } });
     
-    // Submit the form
-    const submitButton = screen.getByRole('button', { name: /save changes/i });
-    fireEvent.click(submitButton);
+    // Submit the form directly so HTML constraint validation does not swallow the handler
+    const form = displayNameInput.closest('form');
+    expect(form).not.toBeNull();
+    fireEvent.submit(form!);
     
     // Check for validation error
     await waitFor(() => {
