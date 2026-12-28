@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import {displayFileName} from '@/lib/display-file-name';
 
 /**
  * Email service using AWS SES SMTP
@@ -191,8 +192,9 @@ export async function sendWatermarkCompleteEmail(
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://saivd.netlify.app';
   const videoUrl = `${appUrl}/dashboard/videos`;
   const greetingName = displayName || userEmail.split('@')[0];
+  const shownName = displayFileName(videoFilename) || videoFilename;
 
-  const subject = `Your watermarked video "${videoFilename}" is ready!`;
+  const subject = `Your watermarked video "${shownName}" is ready!`;
 
   const htmlBody = `
     <!DOCTYPE html>
@@ -208,7 +210,7 @@ export async function sendWatermarkCompleteEmail(
           <p style="font-size: 16px; color: #374151;">Hi ${greetingName},</p>
           
           <p style="font-size: 16px; color: #374151;">
-            Great news! Your video <strong style="color: #111827;">"${videoFilename}"</strong> has finished processing and your watermarked version is now available.
+            Great news! Your video <strong style="color: #111827;">"${shownName}"</strong> has finished processing and your watermarked version is now available.
           </p>
           
           <div style="margin: 30px 0; text-align: center;">
@@ -236,7 +238,7 @@ export async function sendWatermarkCompleteEmail(
   const textBody = `
 Hi ${greetingName},
 
-Great news! Your video "${videoFilename}" has finished processing and your watermarked version is now available.
+Great news! Your video "${shownName}" has finished processing and your watermarked version is now available.
 
 View your videos: ${videoUrl}
 

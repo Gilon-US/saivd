@@ -2,6 +2,7 @@
  * Client-side library filter/sort helpers for the artists dashboard.
  * Watermarked = same record check that gates Copy link (status + processed_url).
  */
+import {displayFileName} from "@/lib/display-file-name";
 
 export type DateFilter = "all" | "7d" | "30d" | "year";
 export type SizeBucket = "under10" | "10to100" | "100to1g" | "over1g";
@@ -59,10 +60,7 @@ export function hasWatermarkedCopy(item: {
 }
 
 export function filenameWithoutExtension(filename: string): string {
-  const trimmed = filename.trim();
-  const lastDot = trimmed.lastIndexOf(".");
-  if (lastDot <= 0) return trimmed;
-  return trimmed.slice(0, lastDot);
+  return displayFileName(filename);
 }
 
 export function nameSortKey(filename: string): string {

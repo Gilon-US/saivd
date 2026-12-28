@@ -5,6 +5,7 @@ import type {Video} from "@/components/video/VideoGrid";
 import {useToast} from "@/hooks/useToast";
 import {probeDisplayAspectFromUrl} from "@/lib/video-display-aspect";
 import {downloadBlob} from "@/lib/download-blob";
+import {displayFileName} from "@/lib/display-file-name";
 
 type PendingJob = {
   message: string | null;
@@ -248,7 +249,7 @@ export function useVideoActions({
 
       toast({
         title: "Watermarked video deleted",
-        description: `Watermarked version of "${deleteWatermarkedDialog.video.filename}" has been deleted successfully.`,
+        description: `Watermarked version of "${displayFileName(deleteWatermarkedDialog.video.filename)}" has been deleted successfully.`,
         variant: "success",
       });
 
@@ -292,7 +293,7 @@ export function useVideoActions({
 
       toast({
         title: "Preparing download",
-        description: `Generating download link for "${video.filename}"...`,
+        description: `Generating download link for "${displayFileName(video.filename)}"...`,
       });
 
       const response = await fetch(`/api/videos/${video.id}/play?variant=upload`);
@@ -315,7 +316,7 @@ export function useVideoActions({
 
       toast({
         title: "Download started",
-        description: filename,
+        description: displayFileName(filename),
         variant: "success",
       });
     } catch (error) {
@@ -332,7 +333,7 @@ export function useVideoActions({
     try {
       toast({
         title: "Preparing download",
-        description: `Preparing a blurred encrypted copy of "${video.filename}"...`,
+        description: `Preparing a blurred encrypted copy of "${displayFileName(video.filename)}"...`,
       });
 
       const response = await fetch(`/api/videos/${video.id}/envelope?variant=${variant}`);
@@ -348,7 +349,7 @@ export function useVideoActions({
 
       toast({
         title: "Download started",
-        description: filename,
+        description: displayFileName(filename),
         variant: "success",
       });
     } catch (error) {
@@ -364,7 +365,7 @@ export function useVideoActions({
   const handleCreateWatermark = async (video: Video) => {
     toast({
       title: "Creating watermarked version",
-      description: `Starting watermark process for "${video.filename}"`,
+      description: `Starting watermark process for "${displayFileName(video.filename)}"`,
     });
 
     try {
@@ -613,7 +614,7 @@ export function useVideoActions({
       if (data.success) {
         toast({
           title: "Video deleted",
-          description: `"${deleteDialog.video.filename}" has been deleted successfully.`,
+          description: `"${displayFileName(deleteDialog.video.filename)}" has been deleted successfully.`,
         });
 
         setDeleteDialog({

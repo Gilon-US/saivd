@@ -18,6 +18,7 @@ import {useProfile} from "@/contexts/ProfileContext";
 import {parseQrOverlayPosition} from "@/lib/presentation-qr/position";
 import {DescriptionEditor} from "@/components/media/DescriptionEditor";
 import {imageProcessedVerificationUrl} from "@/lib/image-verification-url";
+import {displayFileName} from "@/lib/display-file-name";
 import {OriginalPreviewImage} from "@/components/image/OriginalPreviewImage";
 import {useImageCardActions, useImageWatermarkDelete} from "@/hooks/useImageActions";
 import {ShareTransferDialog} from "@/components/video/ShareTransferDialog";
@@ -82,7 +83,7 @@ function ImageLightbox({
             filename={image.filename}
             contentType={image.content_type}
             conversionRevision={conversionRevision}
-            alt={`${image.filename} — original`}
+            alt={`${displayFileName(image.filename)} — original`}
             className="block max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
             style={imgStyle}
           />
@@ -90,7 +91,7 @@ function ImageLightbox({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={imageProcessedVerificationUrl(image.id)}
-            alt={`${image.filename} — ${variant}`}
+            alt={`${displayFileName(image.filename)} — ${variant}`}
             className="block max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
             style={imgStyle}
           />
@@ -179,8 +180,8 @@ function ImagePairCard({
         <CardContent className="p-4">
           <div className="mb-3 flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
-              <h3 className="font-medium text-lg truncate max-w-[360px]" title={image.filename}>
-                {image.filename}
+              <h3 className="font-medium text-lg truncate max-w-[360px]" title={displayFileName(image.filename)}>
+                {displayFileName(image.filename)}
               </h3>
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Uploaded {new Date(image.created_at).toLocaleDateString()}
@@ -192,7 +193,7 @@ function ImagePairCard({
               <MediaShareDropdown
                 mediaKind="image"
                 mediaId={image.id}
-                mediaFilename={image.filename}
+                mediaFilename={displayFileName(image.filename)}
                 publicLinksEnabled={image.status === "processed" && Boolean(image.processed_url)}
                 onShareToViewer={() => onShare(image)}
               />
@@ -203,7 +204,7 @@ function ImagePairCard({
                   size="icon"
                   className="h-8 w-8 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 shrink-0"
                   disabled={deleting}
-                  aria-label={`Delete ${image.filename}`}>
+                  aria-label={`Delete ${displayFileName(image.filename)}`}>
                   {deleting ? <LoadingSpinner size="sm" /> : <TrashIcon className="h-4 w-4" />}
                 </Button>
               </AlertDialogTrigger>
@@ -211,7 +212,7 @@ function ImagePairCard({
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete image?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will permanently delete <span className="font-medium">{image.filename}</span> (original and
+                    This will permanently delete <span className="font-medium">{displayFileName(image.filename)}</span> (original and
                     watermarked versions). This action cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
@@ -249,7 +250,7 @@ function ImagePairCard({
                 }}
                 role="button"
                 tabIndex={image.original_url ? 0 : -1}
-                aria-label={`View original ${image.filename}`}>
+                aria-label={`View original ${displayFileName(image.filename)}`}>
                 {image.original_url && (
                   <Button
                     type="button"
@@ -270,7 +271,7 @@ function ImagePairCard({
                     filename={image.filename}
                     contentType={image.content_type}
                     conversionRevision={conversionRevision}
-                    alt={`${image.filename} — Original (sRGB preview)`}
+                    alt={`${displayFileName(image.filename)} — Original (sRGB preview)`}
                     className="w-full h-full object-cover"
                     style={imgStyle}
                   />
@@ -349,11 +350,11 @@ function ImagePairCard({
                       type="button"
                       className="w-full h-full cursor-zoom-in hover:opacity-90 transition-opacity"
                       onClick={() => setLightbox("watermarked")}
-                      aria-label={`View watermarked ${image.filename}`}>
+                      aria-label={`View watermarked ${displayFileName(image.filename)}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={imageProcessedVerificationUrl(image.id)}
-                        alt={`${image.filename} — Watermarked`}
+                        alt={`${displayFileName(image.filename)} — Watermarked`}
                         className="w-full h-full object-cover"
                         loading="lazy"
                         style={imgStyle}

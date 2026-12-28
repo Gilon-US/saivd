@@ -20,7 +20,7 @@ describe('DeleteConfirmDialog', () => {
     
     expect(screen.getByRole('heading', { name: 'Delete Video' })).toBeInTheDocument();
     expect(screen.getByText('Are you sure you want to delete this video?')).toBeInTheDocument();
-    expect(screen.getByText(/test-video\.mp4/)).toBeInTheDocument();
+    expect(screen.getByText(/test-video/)).toBeInTheDocument();
   });
 
   it('does not render dialog when isOpen is false', () => {

@@ -1,6 +1,7 @@
 import {Alert, AlertDescription, AlertTitle} from "@/components/ui/alert";
 import {AlertCircleIcon} from "lucide-react";
 import type {SkippedVideoUpload} from "@/hooks/useVideoUpload";
+import {displayFileName} from "@/lib/display-file-name";
 
 type SkippedVideosReportProps = {
   skipped: SkippedVideoUpload[];
@@ -21,7 +22,7 @@ export function SkippedVideosReport({skipped}: SkippedVideosReportProps) {
             <li
               key={`${item.file.name}-${item.file.size}-${item.reason}`}
               className="flex flex-col sm:flex-row sm:gap-2">
-              <span className="font-medium truncate">{item.file.name}</span>
+              <span className="font-medium truncate">{displayFileName(item.file.name)}</span>
               <span className="text-amber-800/80 dark:text-amber-200/80 shrink-0">{item.message}</span>
             </li>
           ))}

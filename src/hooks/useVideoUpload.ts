@@ -8,6 +8,7 @@ import {
   provenanceConfirmPayload,
   type MediaProvenanceConfirmInput,
 } from "@/lib/media-provenance";
+import {displayFileName} from "@/lib/display-file-name";
 
 /**
  * Upload phase tracking
@@ -389,7 +390,7 @@ export function useVideoUpload() {
       if (!silentToasts) {
         toast({
           title: "Upload complete",
-          description: `${file.name} has been uploaded successfully.`,
+          description: `${displayFileName(file.name)} has been uploaded successfully.`,
           variant: "success",
         });
       }
@@ -500,7 +501,7 @@ export function useVideoUpload() {
         skipped.push({
           file,
           reason: "library_duplicate",
-          message: `A video named "${file.name}" already exists in your library.`,
+          message: `A video named "${displayFileName(file.name)}" already exists in your library.`,
         });
         continue;
       }
@@ -510,7 +511,7 @@ export function useVideoUpload() {
         skipped.push({
           file,
           reason: "batch_duplicate",
-          message: `Duplicate of "${file.name}" in this batch.`,
+          message: `Duplicate of "${displayFileName(file.name)}" in this batch.`,
         });
         continue;
       }
@@ -601,7 +602,7 @@ export function useVideoUpload() {
 
       toast({
         title: "Upload cancelled",
-        description: `${upload.file.name} upload was cancelled.`,
+        description: `${displayFileName(upload.file.name)} upload was cancelled.`,
         variant: "info",
       });
     }

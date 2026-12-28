@@ -6,6 +6,7 @@ import {
   imageOriginalDownloadUrl,
   imageStandardizedPreviewUrl,
 } from "@/lib/image-verification-url";
+import { displayFileName } from "@/lib/display-file-name";
 
 const BROWSER_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -82,7 +83,7 @@ export function OriginalSlotThumb({
     <img
       key={`${imageId}-${phase}`}
       src={src}
-      alt={`${filename} — Original`}
+      alt={`${displayFileName(filename)} — Original`}
       className={styles.dashThumbImg}
       style={imgStyle}
       loading="lazy"

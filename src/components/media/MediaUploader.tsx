@@ -14,6 +14,7 @@ import {
   UploadPhase,
   VideoBatchUploadResult,
 } from "@/hooks/useVideoUpload";
+import {displayFileName} from "@/lib/display-file-name";
 import {
   useImageUpload,
   ImageUploadResult,
@@ -266,14 +267,14 @@ export function MediaUploader({
     for (const file of files) {
       if (file.size > maxBytes) {
         setError(
-          `"${file.name}" is too large. Maximum size for ${kind}s is ${Math.round(maxBytes / (1024 * 1024))} MB.`
+          `"${displayFileName(file.name)}" is too large. Maximum size for ${kind}s is ${Math.round(maxBytes / (1024 * 1024))} MB.`
         );
         setSelectedFiles([]);
         setMediaKind(null);
         return;
       }
       if (!allowed.includes(file.type)) {
-        setError(`"${file.name}" is not an allowed ${kind} type. Check Settings → General.`);
+        setError(`"${displayFileName(file.name)}" is not an allowed ${kind} type. Check Settings → General.`);
         setSelectedFiles([]);
         setMediaKind(null);
         return;
@@ -405,7 +406,7 @@ export function MediaUploader({
               </video>
             </div>
             <div className="mt-2 text-sm text-gray-500">
-              {selectedVideo.name} ({formatFileSize(selectedVideo.size)})
+              {displayFileName(selectedVideo.name)} ({formatFileSize(selectedVideo.size)})
             </div>
           </CardContent>
         </Card>
@@ -427,7 +428,7 @@ export function MediaUploader({
             <ul className="max-h-40 overflow-y-auto space-y-2 text-sm">
               {selectedFiles.map((file) => (
                 <li key={`${file.name}-${file.size}`} className="flex justify-between gap-2 truncate">
-                  <span className="truncate">{file.name}</span>
+                  <span className="truncate">{displayFileName(file.name)}</span>
                   <span className="text-gray-500 shrink-0">{formatFileSize(file.size)}</span>
                 </li>
               ))}
@@ -452,7 +453,7 @@ export function MediaUploader({
             <ul className="max-h-40 overflow-y-auto space-y-2 text-sm">
               {selectedFiles.map((file) => (
                 <li key={`${file.name}-${file.size}`} className="flex justify-between gap-2 truncate">
-                  <span className="truncate">{file.name}</span>
+                  <span className="truncate">{displayFileName(file.name)}</span>
                   <span className="text-gray-500 shrink-0">{formatFileSize(file.size)}</span>
                 </li>
               ))}
@@ -533,7 +534,7 @@ export function MediaUploader({
                         <LoadingSpinner size="sm" />
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{upload.file.name}</p>
+                        <p className="text-sm font-medium truncate">{displayFileName(upload.file.name)}</p>
                         <p className="text-xs text-gray-500">
                           {batchKind === "video"
                             ? getVideoPhaseMessage(upload.phase as UploadPhase)

@@ -9,6 +9,7 @@ import { SendToLibraryControl } from "./SendToLibraryControl";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
 import { useThumbAspect } from "./dashThumbAspect";
+import { displayFileName } from "@/lib/display-file-name";
 
 type DashboardCompactTileProps = {
   filename: string;
@@ -43,6 +44,7 @@ export function DashboardCompactRow({
   onSelectedChange,
 }: DashboardCompactTileProps) {
   const thumb = useThumbAspect(thumbAspect);
+  const shownName = displayFileName(filename);
   return (
     <article className={cx(styles.dashCompactTile, selected && styles.dashCardSelected)}>
       <div
@@ -50,7 +52,7 @@ export function DashboardCompactRow({
         style={thumb.style}
         role="button"
         tabIndex={0}
-        aria-label={`Expand ${filename}`}
+        aria-label={`Expand ${shownName}`}
         aria-expanded={expanded}
         onClick={() => onToggle()}
         onKeyDown={(e) => {
@@ -66,7 +68,7 @@ export function DashboardCompactRow({
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
           >
-            <span className={styles.visuallyHidden}>Select {filename}</span>
+            <span className={styles.visuallyHidden}>Select {shownName}</span>
             <input
               type="checkbox"
               checked={selected}
@@ -93,7 +95,7 @@ export function DashboardCompactRow({
           <button
             type="button"
             className={styles.dashCompactTileIconBtn}
-            aria-label={`More actions for ${filename}`}
+            aria-label={`More actions for ${shownName}`}
             aria-expanded={expanded}
             title="More"
             onClick={(e) => {
@@ -114,8 +116,8 @@ export function DashboardCompactRow({
         </div>
         <span className={styles.visuallyHidden}>{thumbAlt}</span>
       </div>
-      <p className={styles.dashCompactTileName} title={filename}>
-        {filename}
+      <p className={styles.dashCompactTileName} title={shownName}>
+        {shownName}
       </p>
       <p className={styles.sendToLibraryHint}>{content.nav.sendToLibraryHint}</p>
     </article>

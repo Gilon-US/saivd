@@ -12,6 +12,7 @@ import {
   provenanceConfirmPayload,
   type MediaProvenanceConfirmInput,
 } from "@/lib/media-provenance";
+import {displayFileName} from "@/lib/display-file-name";
 
 export type ImageUploadPhase =
   | "requesting-url"   // Getting presigned URL
@@ -230,7 +231,7 @@ export function useImageUpload() {
       }));
 
       if (!silentToasts) {
-        toast({title: "Image uploaded", description: `${file.name} has been uploaded successfully.`, variant: "success"});
+        toast({title: "Image uploaded", description: `${displayFileName(file.name)} has been uploaded successfully.`, variant: "success"});
       }
 
       return data as ImageUploadResult;
@@ -359,7 +360,7 @@ export function useImageUpload() {
         ...prev,
         [uploadId]: {...prev[uploadId], uploading: false, phase: "error", error: new Error("Upload cancelled")},
       }));
-      toast({title: "Upload cancelled", description: `${upload.file.name} upload was cancelled.`, variant: "info"});
+      toast({title: "Upload cancelled", description: `${displayFileName(upload.file.name)} upload was cancelled.`, variant: "info"});
     }
   };
 

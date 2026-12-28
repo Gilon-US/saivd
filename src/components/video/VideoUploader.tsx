@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useVideoUpload, UploadResult, UploadPhase } from '@/hooks/useVideoUpload';
 import { UploadIcon, CheckCircleIcon, AlertCircleIcon } from 'lucide-react';
+import { displayFileName } from '@/lib/display-file-name';
 
 export type Video = {
   id: string;
@@ -184,7 +185,7 @@ export function VideoUploader({
               </video>
             </div>
             <div className="mt-2 text-sm text-gray-500">
-              {selectedVideo.name} ({(selectedVideo.size / (1024 * 1024)).toFixed(2)} MB)
+              {displayFileName(selectedVideo.name)} ({(selectedVideo.size / (1024 * 1024)).toFixed(2)} MB)
             </div>
           </CardContent>
         </Card>
@@ -236,7 +237,7 @@ export function VideoUploader({
                     {getPhaseMessage(currentUpload.phase)}
                   </p>
                   <p className="text-xs text-gray-500 truncate">
-                    {currentUpload.file.name}
+                    {displayFileName(currentUpload.file.name)}
                   </p>
                 </div>
               </div>
@@ -315,7 +316,7 @@ export function VideoUploader({
         <Alert variant="destructive">
           <AlertCircleIcon className="h-4 w-4" />
           <AlertDescription>
-            You cannot upload a file with the filename <strong>&ldquo;{selectedVideo.name}&rdquo;</strong> because you already have a video with this name in your video list. 
+            You cannot upload a file with the filename <strong>&ldquo;{displayFileName(selectedVideo.name)}&rdquo;</strong> because you already have a video with this name in your video list. 
             Please select a different file or rename the file before uploading.
           </AlertDescription>
         </Alert>

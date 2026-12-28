@@ -28,6 +28,7 @@ import styles from "../../ArtistRegister.module.css";
 import { Shell, cx } from "../ui";
 import { content } from "../content";
 import { SendToLibraryControl } from "../SendToLibraryControl";
+import { displayFileName } from "@/lib/display-file-name";
 import {
   dashMediaStatusMeta,
   imageDashStatus,
@@ -228,7 +229,7 @@ function BindSelectedPreview({
         )}
       </div>
       <div className={styles.bindPreviewMeta}>
-        <p className={styles.bindPreviewName}>{file.name}</p>
+        <p className={styles.bindPreviewName}>{displayFileName(file.name)}</p>
         <p className={styles.bindPreviewType}>{typeLabel}</p>
         {extraCount > 0 ? (
           <p className={styles.bindPreviewExtra}>
@@ -439,12 +440,12 @@ export default function RegisterClipScreen() {
     for (const file of incoming) {
       if (file.size > lim.maxSizeBytes) {
         setPickError(
-          `"${file.name}" is too large. Maximum size for ${kind}s is ${Math.round(lim.maxSizeBytes / (1024 * 1024))} MB.`,
+          `"${displayFileName(file.name)}" is too large. Maximum size for ${kind}s is ${Math.round(lim.maxSizeBytes / (1024 * 1024))} MB.`,
         );
         return;
       }
       if (!lim.allowedTypes.includes(file.type)) {
-        setPickError(`"${file.name}" is not an allowed ${kind} type.`);
+        setPickError(`"${displayFileName(file.name)}" is not an allowed ${kind} type.`);
         return;
       }
     }
@@ -675,7 +676,7 @@ export default function RegisterClipScreen() {
 
           <div className={styles.receiptBody}>
             <div className={cx(styles.container, styles.narrow, styles.panel)}>
-              <p className={styles.receiptFile}>{receipt.filename}</p>
+              <p className={styles.receiptFile}>{displayFileName(receipt.filename)}</p>
               {receipt.extraSucceeded > 0 ? (
                 <p className={styles.note}>
                   {`Plus ${receipt.extraSucceeded} more file${receipt.extraSucceeded === 1 ? "" : "s"} registered — see your dashboard.`}
@@ -685,7 +686,7 @@ export default function RegisterClipScreen() {
               <ul className={styles.records}>
                 {(
                   [
-                    ["File", receipt.filename],
+                    ["File", displayFileName(receipt.filename)],
                     ["Type", receipt.kind === "video" ? "Video" : "Image"],
                     ["Registered", formatRegisteredLine(receipt.registeredAt)],
                     ["Status", statusLabel],
@@ -817,7 +818,7 @@ export default function RegisterClipScreen() {
                             previewUrl={index === 0 ? bindPreviewUrl : null}
                           />
                           <div className={styles.fileMeta}>
-                            <p className={styles.fileName}>{file.name}</p>
+                            <p className={styles.fileName}>{displayFileName(file.name)}</p>
                             <p className={styles.fileSize}>{formatFileSize(file.size)}</p>
                           </div>
                           <button

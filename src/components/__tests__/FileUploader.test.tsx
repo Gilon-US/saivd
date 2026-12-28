@@ -58,7 +58,7 @@ describe("FileUploader Component", () => {
       onDropCallback([mockFile], []);
     });
 
-    expect(screen.getByText("test-file.mp4")).toBeInTheDocument();
+    expect(screen.getByText("test-file")).toBeInTheDocument();
     expect(screen.getByText(/video\/mp4/)).toBeInTheDocument();
     expect(screen.getByRole("button", {name: /clear selection/i})).toBeInTheDocument();
   });

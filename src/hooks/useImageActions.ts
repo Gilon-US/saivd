@@ -5,6 +5,7 @@ import type {ImageRecord} from "@/hooks/useImages";
 import {useToast} from "@/hooks/useToast";
 import {downloadBlob} from "@/lib/download-blob";
 import {imageOriginalDownloadUrl} from "@/lib/image-verification-url";
+import {displayFileName} from "@/lib/display-file-name";
 
 /** Watermark, original/encrypted download, and delete for one image card. */
 export function useImageCardActions(
@@ -20,7 +21,7 @@ export function useImageCardActions(
   const handleCreateWatermark = async () => {
     toast({
       title: "Creating watermarked version",
-      description: `Starting watermark process for "${image.filename}"`,
+      description: `Starting watermark process for "${displayFileName(image.filename)}"`,
     });
 
     setIsWatermarking(true);
@@ -34,7 +35,7 @@ export function useImageCardActions(
 
       toast({
         title: "Watermark complete",
-        description: `"${image.filename}" has been watermarked successfully.`,
+        description: `"${displayFileName(image.filename)}" has been watermarked successfully.`,
         variant: "success",
       });
       onRefresh();
@@ -67,7 +68,7 @@ export function useImageCardActions(
 
       toast({
         title: "Preparing download",
-        description: `Preparing download for "${image.filename}"...`,
+        description: `Preparing download for "${displayFileName(image.filename)}"...`,
       });
 
       const response = await fetch(imageOriginalDownloadUrl(image.id), {credentials: "include"});
@@ -83,7 +84,7 @@ export function useImageCardActions(
 
       toast({
         title: "Download started",
-        description: filename,
+        description: displayFileName(filename),
         variant: "success",
       });
     } catch (error) {
@@ -100,7 +101,7 @@ export function useImageCardActions(
     try {
       toast({
         title: "Preparing download",
-        description: `Preparing a blurred encrypted copy of "${image.filename}"...`,
+        description: `Preparing a blurred encrypted copy of "${displayFileName(image.filename)}"...`,
       });
 
       const response = await fetch(`/api/images/${image.id}/envelope?variant=${variant}`);
@@ -115,7 +116,7 @@ export function useImageCardActions(
 
       toast({
         title: "Download started",
-        description: filename,
+        description: displayFileName(filename),
         variant: "success",
       });
     } catch (error) {
@@ -207,7 +208,7 @@ export function useImageWatermarkDelete(onRefresh: () => void) {
 
       toast({
         title: "Watermarked image deleted",
-        description: `Watermarked version of "${deleteWatermarkedDialog.image.filename}" has been deleted successfully.`,
+        description: `Watermarked version of "${displayFileName(deleteWatermarkedDialog.image.filename)}" has been deleted successfully.`,
         variant: "success",
       });
 

@@ -6,6 +6,7 @@ import { cx } from "./ui";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
 import { useThumbAspect } from "./dashThumbAspect";
+import { displayFileName } from "@/lib/display-file-name";
 
 type DashboardListRowProps = {
   filename: string;
@@ -36,11 +37,12 @@ export function DashboardListRow({
   deleteControl,
 }: DashboardListRowProps) {
   const thumb = useThumbAspect(thumbAspect);
+  const shownName = displayFileName(filename);
   return (
     <article className={cx(styles.dashListRow, selected && styles.dashCardSelected)}>
       {selectMode ? (
         <label className={styles.dashListSelect}>
-          <span className={styles.visuallyHidden}>Select {filename}</span>
+          <span className={styles.visuallyHidden}>Select {shownName}</span>
           <input
             type="checkbox"
             checked={selected}
@@ -53,7 +55,7 @@ export function DashboardListRow({
         className={styles.dashListThumb}
         style={thumb.style}
         onClick={onOpen}
-        aria-label={`Open ${filename}`}
+        aria-label={`Open ${shownName}`}
       >
         {thumbSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -72,8 +74,8 @@ export function DashboardListRow({
         <span className={styles.visuallyHidden}>{thumbAlt}</span>
       </button>
       <div className={styles.dashListText}>
-        <p className={styles.dashListTitle} title={filename}>
-          {filename}
+        <p className={styles.dashListTitle} title={shownName}>
+          {shownName}
         </p>
         {detailLine ? <p className={styles.dashListMeta}>{detailLine}</p> : null}
       </div>
