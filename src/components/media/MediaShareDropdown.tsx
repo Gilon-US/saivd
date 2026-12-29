@@ -17,6 +17,7 @@ import {
   getPublicWatchUrl,
   type PublicMediaKind,
 } from "@/lib/public-media-urls";
+import {displayFileName} from "@/lib/display-file-name";
 
 type MediaShareDropdownProps = {
   mediaKind: PublicMediaKind;
@@ -81,7 +82,7 @@ export function MediaShareDropdown({
           variant="ghost"
           size="icon"
           className="h-8 w-8 text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20"
-          title={`Share "${mediaFilename}"`}
+          title={`Share "${displayFileName(mediaFilename)}"`}
           aria-label={`Share ${assetLabel}`}>
           <LinkIcon className="h-4 w-4" />
         </Button>

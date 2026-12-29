@@ -5,6 +5,7 @@ import type {Video} from "@/components/video/VideoGrid";
 import {useToast} from "@/hooks/useToast";
 import {probeDisplayAspectFromUrl} from "@/lib/video-display-aspect";
 import {downloadBlob} from "@/lib/download-blob";
+import {displayFileName} from "@/lib/display-file-name";
 
 type PendingJob = {
   message: string | null;
@@ -73,6 +74,7 @@ export function useVideoActions({
     isOpen: false,
     videoFilename: "",
   });
+  const [retryingNormalizeId, setRetryingNormalizeId] = useState<string | null>(null);
 
   const [videoPlayer, setVideoPlayer] = useState<{
     isOpen: boolean;
@@ -248,7 +250,7 @@ export function useVideoActions({
 
       toast({
         title: "Watermarked video deleted",
-        description: `Watermarked version of "${deleteWatermarkedDialog.video.filename}" has been deleted successfully.`,
+        description: `Watermarked version of "${displayFileName(deleteWatermarkedDialog.video.filename)}" has been deleted successfully.`,
         variant: "success",
       });
 
@@ -292,7 +294,7 @@ export function useVideoActions({
 
       toast({
         title: "Preparing download",
-        description: `Generating download link for "${video.filename}"...`,
+        description: `Generating download link for "${displayFileName(video.filename)}"...`,
       });
 
       const response = await fetch(`/api/videos/${video.id}/play?variant=upload`);
@@ -315,7 +317,7 @@ export function useVideoActions({
 
       toast({
         title: "Download started",
-        description: filename,
+        description: displayFileName(filename),
         variant: "success",
       });
     } catch (error) {
@@ -332,7 +334,7 @@ export function useVideoActions({
     try {
       toast({
         title: "Preparing download",
-        description: `Preparing a blurred encrypted copy of "${video.filename}"...`,
+        description: `Preparing a blurred encrypted copy of "${displayFileName(video.filename)}"...`,
       });
 
       const response = await fetch(`/api/videos/${video.id}/envelope?variant=${variant}`);
@@ -348,7 +350,7 @@ export function useVideoActions({
 
       toast({
         title: "Download started",
-        description: filename,
+        description: displayFileName(filename),
         variant: "success",
       });
     } catch (error) {
@@ -361,10 +363,39 @@ export function useVideoActions({
     }
   };
 
+  const handleRetryNormalize = async (video: Video) => {
+    if (video.normalization_status !== "failed" || retryingNormalizeId) return;
+    setRetryingNormalizeId(video.id);
+    try {
+      const response = await fetch(`/api/videos/${video.id}/normalize`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        credentials: "include",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.error?.message || "Preparation could not be started");
+      }
+      toast({
+        title: "Preparation restarted",
+        description: `Preparing "${displayFileName(video.filename)}" for streaming.`,
+      });
+      onRefresh();
+    } catch (error) {
+      toast({
+        title: "Preparation failed",
+        description: error instanceof Error ? error.message : "Preparation could not be started. Please try again.",
+        variant: "error",
+      });
+    } finally {
+      setRetryingNormalizeId(null);
+    }
+  };
+
   const handleCreateWatermark = async (video: Video) => {
     toast({
       title: "Creating watermarked version",
-      description: `Starting watermark process for "${video.filename}"`,
+      description: `Starting watermark process for "${displayFileName(video.filename)}"`,
     });
 
     try {
@@ -613,7 +644,7 @@ export function useVideoActions({
       if (data.success) {
         toast({
           title: "Video deleted",
-          description: `"${deleteDialog.video.filename}" has been deleted successfully.`,
+          description: `"${displayFileName(deleteDialog.video.filename)}" has been deleted successfully.`,
         });
 
         setDeleteDialog({
@@ -657,6 +688,8 @@ export function useVideoActions({
     handleDownloadOriginal,
     handleDownloadEnvelope,
     handleCreateWatermark,
+    handleRetryNormalize,
+    retryingNormalizeId,
     handleDeleteClick,
     handleDeleteCancel,
     handleDeleteConfirm,

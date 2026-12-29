@@ -6,6 +6,7 @@ import { ShareTransferDialog } from "@/components/video/ShareTransferDialog";
 import { content } from "./content";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
+import { displayFileName } from "@/lib/display-file-name";
 
 const VIEWER_CLAIM_TAB_URL = "https://viewer.saivd.io/artists/upload";
 
@@ -53,7 +54,7 @@ export function SendToLibraryControl({
       <button
         type="button"
         className={buttonClassName}
-        aria-label={`${label} for ${filename}`}
+        aria-label={`${label} for ${displayFileName(filename)}`}
         title={compact ? `${label}. ${hint}` : label}
         onClick={(event) => {
           event.stopPropagation();

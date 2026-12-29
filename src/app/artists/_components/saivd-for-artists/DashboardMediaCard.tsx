@@ -45,6 +45,7 @@ import { DashStatusChip } from "./DashStatusChip";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
 import { workPageHref, type WorkKind } from "./screens/WorkPieceScreen";
 import { mediaDisplayTitle } from "./mediaDisplayTitle";
+import { displayFileName } from "@/lib/display-file-name";
 
 function OriginalPreviewLightbox({
   open,
@@ -294,6 +295,8 @@ export type DashboardVideoCardProps = {
   onPlay: (video: Video, variant: "original" | "watermarked") => void;
   onDownload: (video: Video, variant: "upload" | "watermarked") => void;
   onCreateWatermark: (video: Video) => void;
+  onRetryPreparation: (video: Video) => void;
+  retryingPreparation?: boolean;
   onDeleteWatermarked: (video: Video) => void;
   onDelete: (video: Video) => void;
   collapseControl?: ReactNode;
@@ -311,6 +314,8 @@ export function DashboardVideoCard({
   onPlay,
   onDownload,
   onCreateWatermark,
+  onRetryPreparation,
+  retryingPreparation = false,
   onDeleteWatermarked,
   onDelete,
   collapseControl,
@@ -378,8 +383,8 @@ export function DashboardVideoCard({
             size="icon"
             className={styles.dashCardDelete}
             onClick={() => onDelete(video)}
-            aria-label={`Delete ${video.filename}`}
-            title={`Delete ${video.filename}`}
+            aria-label={`Delete ${displayFileName(video.filename)}`}
+            title={`Delete ${displayFileName(video.filename)}`}
           >
             <TrashIcon className="h-4 w-4" />
           </Button>
@@ -389,6 +394,14 @@ export function DashboardVideoCard({
       <div className={styles.dashWmShare}>
         <div className={styles.dashStatusRow}>
           <DashStatusChip status={status} />
+          {video.normalization_status === "failed" ? (
+            <OutlineButton
+              onClick={() => onRetryPreparation(video)}
+              disabled={retryingPreparation}
+            >
+              {retryingPreparation ? "Retrying…" : "Retry preparation"}
+            </OutlineButton>
+          ) : null}
         </div>
         <div className={styles.dashWmEqualPair}>
           <button
@@ -399,8 +412,8 @@ export function DashboardVideoCard({
             disabled={!hasWatermarked || isOpening}
             aria-label={
               hasWatermarked
-                ? `Play watermarked ${video.filename}`
-                : `Original preview for ${video.filename}`
+                ? `Play watermarked ${displayFileName(video.filename)}`
+                : `Original preview for ${displayFileName(video.filename)}`
             }
           >
             {isOpening ? (
@@ -412,7 +425,7 @@ export function DashboardVideoCard({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={primarySrc}
-                alt={hasWatermarked ? "" : `${video.filename} — Original`}
+                alt={hasWatermarked ? "" : `${displayFileName(video.filename)} — Original`}
                 className={styles.dashThumbImg}
               />
             ) : (
@@ -476,10 +489,10 @@ export function DashboardVideoCard({
       <OriginalPreviewLightbox
         open={originalOpen && Boolean(originalSrc)}
         onClose={() => setOriginalOpen(false)}
-        title={`Original preview — ${video.filename}`}
+        title={`Original preview — ${displayFileName(video.filename)}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={originalSrc || ""} alt={`${video.filename} — Original`} className={styles.dashLightboxImg} />
+        <img src={originalSrc || ""} alt={`${displayFileName(video.filename)} — Original`} className={styles.dashLightboxImg} />
       </OriginalPreviewLightbox>
     </article>
   );
@@ -576,7 +589,7 @@ export function DashboardImageCard({
       await downloadOriginalImageFile(image.id, image.filename);
       toast({
         title: "Download started",
-        description: image.filename,
+        description: displayFileName(image.filename),
         variant: "success",
       });
     } catch (error) {
@@ -624,8 +637,8 @@ export function DashboardImageCard({
                 size="icon"
                 className={styles.dashCardDelete}
                 disabled={deleting}
-                aria-label={`Delete ${image.filename}`}
-                title={`Delete ${image.filename}`}
+                aria-label={`Delete ${displayFileName(image.filename)}`}
+                title={`Delete ${displayFileName(image.filename)}`}
               >
                 {deleting ? <LoadingSpinner size="sm" /> : <TrashIcon className="h-4 w-4" />}
               </Button>
@@ -634,7 +647,7 @@ export function DashboardImageCard({
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete image?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete <span className="font-medium">{image.filename}</span> (original and
+                  This will permanently delete <span className="font-medium">{displayFileName(image.filename)}</span> (original and
                   watermarked versions). This action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -665,8 +678,8 @@ export function DashboardImageCard({
             disabled={!hasWatermarked}
             aria-label={
               hasWatermarked
-                ? `View watermarked ${image.filename}`
-                : `Original preview for ${image.filename}`
+                ? `View watermarked ${displayFileName(image.filename)}`
+                : `Original preview for ${displayFileName(image.filename)}`
             }
           >
             {hasWatermarked ? (
@@ -760,12 +773,12 @@ export function DashboardImageCard({
       <OriginalPreviewLightbox
         open={originalOpen && hasOriginal}
         onClose={() => setOriginalOpen(false)}
-        title={`Original preview — ${image.filename}`}
+        title={`Original preview — ${displayFileName(image.filename)}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={originalLightboxSrc}
-          alt={`${image.filename} — Original`}
+          alt={`${displayFileName(image.filename)} — Original`}
           className={styles.dashLightboxImg}
           style={imgStyle}
           onError={() => {

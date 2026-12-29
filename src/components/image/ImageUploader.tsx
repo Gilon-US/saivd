@@ -16,6 +16,7 @@ import {
 } from "@/hooks/useImageUpload";
 import {SkippedImagesReport} from "@/components/image/SkippedImagesReport";
 import {UploadIcon, CheckCircleIcon, AlertCircleIcon} from "lucide-react";
+import {displayFileName} from "@/lib/display-file-name";
 
 type ImageUploaderProps = {
   onUploadComplete?: (result: ImageUploadResult) => void;
@@ -239,7 +240,7 @@ export function ImageUploader({onUploadComplete, onBatchComplete, className = ""
             <ul className="max-h-48 overflow-y-auto space-y-2 text-sm">
               {selectedFiles.map((file) => (
                 <li key={`${file.name}-${file.size}`} className="flex justify-between gap-2 truncate">
-                  <span className="truncate">{file.name}</span>
+                  <span className="truncate">{displayFileName(file.name)}</span>
                   <span className="text-gray-500 shrink-0">{formatFileSize(file.size)}</span>
                 </li>
               ))}
@@ -295,7 +296,7 @@ export function ImageUploader({onUploadComplete, onBatchComplete, className = ""
                         <LoadingSpinner size="sm" />
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{upload.file.name}</p>
+                        <p className="text-sm font-medium truncate">{displayFileName(upload.file.name)}</p>
                         <p className="text-xs text-gray-500">{getPhaseMessage(upload.phase)}</p>
                       </div>
                       {upload.uploading && (

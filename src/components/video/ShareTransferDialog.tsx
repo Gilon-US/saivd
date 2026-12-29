@@ -4,6 +4,7 @@ import {useState, useEffect} from "react";
 import {Button} from "@/components/ui/button";
 import {LoadingSpinner} from "@/components/ui/loading-spinner";
 import {XIcon, CopyIcon, CheckIcon, Share2Icon, AlertTriangleIcon} from "lucide-react";
+import {displayFileName} from "@/lib/display-file-name";
 
 export type ShareTransferAssetKind = "video" | "image";
 
@@ -120,8 +121,8 @@ export function ShareTransferDialog({
         <div className="p-6 space-y-4">
           <div>
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-1">Sharing</p>
-            <p className="font-medium truncate" title={assetFilename}>
-              {assetFilename}
+            <p className="font-medium truncate" title={displayFileName(assetFilename)}>
+              {displayFileName(assetFilename)}
             </p>
           </div>
 

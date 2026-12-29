@@ -80,6 +80,7 @@ export async function changeStoragePlan(userId: string, planId: StoragePlanId): 
       },
       automatic_tax: {enabled: true},
       billing_address_collection: "required",
+      customer_update: {address: "auto"},
     });
     if (!session.url) throw new Error("Checkout could not start");
     return {url: session.url};

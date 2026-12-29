@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { XIcon, CheckCircleIcon } from 'lucide-react';
 import { useEffect } from 'react';
+import { displayFileName } from '@/lib/display-file-name';
 
 type WatermarkStartNotificationProps = {
   isOpen: boolean;
@@ -52,7 +53,7 @@ export function WatermarkStartNotification({
             The watermarking process has started for:
           </p>
           <p className="font-medium text-gray-900 dark:text-gray-100 mb-4">
-            &ldquo;{videoFilename}&rdquo;
+            &ldquo;{displayFileName(videoFilename)}&rdquo;
           </p>
           <p className="text-sm text-gray-600 dark:text-gray-400">
             You can track the progress in the watermark thumbnail. The process may take a few moments depending on the video size.

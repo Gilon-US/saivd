@@ -15,6 +15,7 @@ import {VideoProcessingStatus} from "./VideoProcessingStatus";
 import {useVideoActions} from "@/hooks/useVideoActions";
 import {DisplayAspectThumbnail} from "@/components/video/DisplayAspectThumbnail";
 import {DescriptionEditor} from "@/components/media/DescriptionEditor";
+import {displayFileName} from "@/lib/display-file-name";
 
 export type Video = {
   id: string;
@@ -82,6 +83,8 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
     handleDownloadOriginal,
     handleDownloadEnvelope,
     handleCreateWatermark,
+    handleRetryNormalize,
+    retryingNormalizeId,
     handleDeleteClick,
     handleDeleteCancel,
     handleDeleteConfirm,
@@ -139,8 +142,8 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
             <CardContent className="p-4">
               <div className="mb-3 flex items-start justify-between">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-lg truncate max-w-[450px]" title={video.filename}>
-                    {video.filename}
+                  <h3 className="font-medium text-lg truncate max-w-[450px]" title={displayFileName(video.filename)}>
+                    {displayFileName(video.filename)}
                   </h3>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Uploaded {new Date(video.upload_date).toLocaleDateString()}
@@ -152,7 +155,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                   <MediaShareDropdown
                     mediaKind="video"
                     mediaId={video.id}
-                    mediaFilename={video.filename}
+                    mediaFilename={displayFileName(video.filename)}
                     publicLinksEnabled={video.status === "processed" && Boolean(video.processed_url)}
                     onShareToViewer={() => setShareDialog({isOpen: true, video})}
                   />
@@ -161,7 +164,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                     size="icon"
                     className="h-8 w-8 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
                     onClick={() => handleDeleteClick(video)}
-                    title={`Delete "${video.filename}"`}>
+                    title={`Delete "${displayFileName(video.filename)}"`}>
                     <TrashIcon className="h-4 w-4" />
                   </Button>
                 </div>
@@ -182,9 +185,20 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                       <span className="text-xs text-gray-500 dark:text-gray-400">Ready</span>
                     )}
                     {video.normalization_status === "failed" && !video.processed_url && (
-                      <span className="text-xs text-red-500 dark:text-red-400" title={video.normalization_message ?? undefined}>
-                        {video.normalization_message ? `Preparation failed: ${video.normalization_message}` : "Preparation failed"}
-                      </span>
+                      <>
+                        <span className="text-xs text-red-500 dark:text-red-400" title={video.normalization_message ?? undefined}>
+                          {video.normalization_message ? `Preparation failed: ${video.normalization_message}` : "Preparation failed"}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          disabled={retryingNormalizeId === video.id}
+                          onClick={() => void handleRetryNormalize(video)}>
+                          {retryingNormalizeId === video.id ? "Retrying…" : "Retry preparation"}
+                        </Button>
+                      </>
                     )}
                   </div>
                   <div
@@ -212,14 +226,14 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                     {video.preview_thumbnail_data ? (
                       <DisplayAspectThumbnail
                         src={video.preview_thumbnail_data}
-                        alt={`${video.filename} - Browser Generated Preview`}
+                        alt={`${displayFileName(video.filename)} - Browser Generated Preview`}
                         sourceDisplayAspect={video.source_display_aspect}
                       />
                     ) : video.original_thumbnail_url &&
                       !video.original_thumbnail_url.includes("placeholder-video-thumbnail") ? (
                       <Image
                         src={video.original_thumbnail_url}
-                        alt={`${video.filename} - Server Thumbnail`}
+                        alt={`${displayFileName(video.filename)} - Server Thumbnail`}
                         className="object-cover"
                         fill
                         sizes="240px"
@@ -296,7 +310,7 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                         {video.processed_thumbnail_url ? (
                           <Image
                             src={video.processed_thumbnail_url}
-                            alt={`${video.filename} - Watermarked`}
+                            alt={`${displayFileName(video.filename)} - Watermarked`}
                             className="object-cover"
                             fill
                             sizes="240px"
@@ -304,13 +318,13 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                         ) : video.preview_thumbnail_data ? (
                           <DisplayAspectThumbnail
                             src={video.preview_thumbnail_data}
-                            alt={`${video.filename} - Watermarked Preview`}
+                            alt={`${displayFileName(video.filename)} - Watermarked Preview`}
                             sourceDisplayAspect={video.source_display_aspect}
                           />
                         ) : (
                           <Image
                             src={video.original_thumbnail_url as string}
-                            alt={`${video.filename} - Watermarked`}
+                            alt={`${displayFileName(video.filename)} - Watermarked`}
                             className="object-cover"
                             fill
                             sizes="240px"

@@ -13,6 +13,7 @@ import { useImageDisplayPreferences } from "@/hooks/useImageDisplayPreferences";
 import { useVideoActions } from "@/hooks/useVideoActions";
 import { imageProcessedVerificationUrl, imageStandardizedPreviewUrl } from "@/lib/image-verification-url";
 import { TrashIcon, UploadIcon } from "lucide-react";
+import { displayFileName } from "@/lib/display-file-name";
 import styles from "./pilot.module.css";
 import { DashboardImageCard, DashboardVideoCard } from "./DashboardMediaCard";
 import { CompactCollapseButton, DashboardCompactRow } from "./DashboardCompactRow";
@@ -92,6 +93,8 @@ export function DashboardVideoGrid({
     handleDeleteWatermarkedConfirm,
     handleDownloadEnvelope,
     handleCreateWatermark,
+    handleRetryNormalize,
+    retryingNormalizeId,
     handleDeleteClick,
     handleDeleteCancel,
     handleDeleteConfirm,
@@ -155,7 +158,7 @@ export function DashboardVideoGrid({
                 filename={video.filename}
                 detailLine={detailsById[video.id] || ""}
                 thumbSrc={videoThumbSrc(video)}
-                thumbAlt={`${video.filename} thumbnail`}
+                thumbAlt={`${displayFileName(video.filename)} thumbnail`}
                 thumbAspect={knownAspect(video.source_display_aspect)}
                 status={videoDashStatus(video)}
                 onOpen={() => void handleVideoClick(video, wm ? "watermarked" : "original")}
@@ -171,8 +174,8 @@ export function DashboardVideoGrid({
                     size="icon"
                     className={styles.dashCardDelete}
                     onClick={() => handleDeleteClick(video)}
-                    aria-label={`Delete ${video.filename}`}
-                    title={`Delete ${video.filename}`}
+                    aria-label={`Delete ${displayFileName(video.filename)}`}
+                    title={`Delete ${displayFileName(video.filename)}`}
                   >
                     <TrashIcon className="h-4 w-4" />
                   </Button>
@@ -192,7 +195,7 @@ export function DashboardVideoGrid({
                 mediaKind="video"
                 mediaId={video.id}
                 thumbSrc={videoThumbSrc(video)}
-                thumbAlt={`${video.filename} thumbnail`}
+                thumbAlt={`${displayFileName(video.filename)} thumbnail`}
                 thumbAspect={knownAspect(video.source_display_aspect)}
                 expanded={false}
                 status={videoDashStatus(video)}
@@ -215,6 +218,8 @@ export function DashboardVideoGrid({
               onPlay={handleVideoClick}
               onDownload={handleDownloadEnvelope}
               onCreateWatermark={handleCreateWatermark}
+              onRetryPreparation={handleRetryNormalize}
+              retryingPreparation={retryingNormalizeId === video.id}
               onDeleteWatermarked={handleDeleteWatermarkedClick}
               onDelete={handleDeleteClick}
               compactExpand={viewMode === "compact"}
@@ -380,7 +385,7 @@ export function DashboardImageGrid({
                 filename={image.filename}
                 detailLine={detailsById[image.id] || ""}
                 thumbSrc={thumbSrc}
-                thumbAlt={`${image.filename} thumbnail`}
+                thumbAlt={`${displayFileName(image.filename)} thumbnail`}
                 thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                 status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}
                 onOpen={() => {
@@ -398,8 +403,8 @@ export function DashboardImageGrid({
                     size="icon"
                     className={styles.dashCardDelete}
                     onClick={() => void onDelete(image.id)}
-                    aria-label={`Delete ${image.filename}`}
-                    title={`Delete ${image.filename}`}
+                    aria-label={`Delete ${displayFileName(image.filename)}`}
+                    title={`Delete ${displayFileName(image.filename)}`}
                   >
                     <TrashIcon className="h-4 w-4" />
                   </Button>
@@ -419,7 +424,7 @@ export function DashboardImageGrid({
                 mediaKind="image"
                 mediaId={image.id}
                 thumbSrc={thumbSrc}
-                thumbAlt={`${image.filename} thumbnail`}
+                thumbAlt={`${displayFileName(image.filename)} thumbnail`}
                 thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                 imgFilter={imgStyle}
                 expanded={false}

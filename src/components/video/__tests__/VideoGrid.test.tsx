@@ -75,11 +75,26 @@ describe('VideoGrid', () => {
     onOpenUploadModal: jest.fn(),
   };
 
+  it('shows Retry preparation when normalize failed', () => {
+    render(
+      <VideoGrid
+        {...mockProps}
+        videos={[{
+          ...mockVideos[0],
+          normalization_status: 'failed',
+          normalization_message: 'Preparation service is temporarily unavailable. Try again.',
+        }]}
+      />
+    );
+    expect(screen.getByText(/Preparation failed:/)).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Retry preparation'})).toBeInTheDocument();
+  });
+
   it('renders videos in a grid', () => {
     render(<VideoGrid {...mockProps} />);
     
-    expect(screen.getByText('test-video.mp4')).toBeInTheDocument();
-    expect(screen.getByText('another-video.mp4')).toBeInTheDocument();
+    expect(screen.getByText('test-video')).toBeInTheDocument();
+    expect(screen.getByText('another-video')).toBeInTheDocument();
   });
 
   it('shows empty state when no videos are available', () => {
@@ -152,26 +167,26 @@ describe('VideoGrid', () => {
       
       const deleteButtons = screen.getAllByTitle(/Delete "/);
       expect(deleteButtons).toHaveLength(2);
-      expect(screen.getByTitle('Delete "test-video.mp4"')).toBeInTheDocument();
-      expect(screen.getByTitle('Delete "another-video.mp4"')).toBeInTheDocument();
+      expect(screen.getByTitle('Delete "test-video"')).toBeInTheDocument();
+      expect(screen.getByTitle('Delete "another-video"')).toBeInTheDocument();
     });
 
     it('opens confirmation dialog when delete button is clicked', () => {
       render(<VideoGrid {...mockProps} />);
       
-      const deleteButton = screen.getByTitle('Delete "test-video.mp4"');
+      const deleteButton = screen.getByTitle('Delete "test-video"');
       fireEvent.click(deleteButton);
       
       expect(screen.getByRole('heading', { name: 'Delete Video' })).toBeInTheDocument();
       expect(screen.getByText('Are you sure you want to delete this video?')).toBeInTheDocument();
-      expect(screen.getAllByText('test-video.mp4').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('test-video').length).toBeGreaterThanOrEqual(1);
     });
 
     it('closes confirmation dialog when cancel is clicked', () => {
       render(<VideoGrid {...mockProps} />);
       
       // Open dialog
-      const deleteButton = screen.getByTitle('Delete "test-video.mp4"');
+      const deleteButton = screen.getByTitle('Delete "test-video"');
       fireEvent.click(deleteButton);
       
       // Close dialog
@@ -200,7 +215,7 @@ describe('VideoGrid', () => {
       render(<VideoGrid {...mockProps} />);
       
       // Open dialog
-      const deleteButton = screen.getByTitle('Delete "test-video.mp4"');
+      const deleteButton = screen.getByTitle('Delete "test-video"');
       fireEvent.click(deleteButton);
       
       // Confirm deletion
@@ -245,7 +260,7 @@ describe('VideoGrid', () => {
       render(<VideoGrid {...mockProps} />);
       
       // Open dialog
-      const deleteButton = screen.getByTitle('Delete "test-video.mp4"');
+      const deleteButton = screen.getByTitle('Delete "test-video"');
       fireEvent.click(deleteButton);
       
       // Confirm deletion
@@ -294,7 +309,7 @@ describe('VideoGrid', () => {
       render(<VideoGrid {...mockProps} />);
       
       // Open dialog
-      const deleteButton = screen.getByTitle('Delete "test-video.mp4"');
+      const deleteButton = screen.getByTitle('Delete "test-video"');
       fireEvent.click(deleteButton);
       
       // Confirm deletion

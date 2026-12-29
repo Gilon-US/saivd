@@ -23,6 +23,7 @@ import {
 } from "../dashMediaStatus";
 import { hasWatermarkedCopy } from "../dashLibraryUtils";
 import { mediaDisplayTitle } from "../mediaDisplayTitle";
+import { displayFileName } from "@/lib/display-file-name";
 import SaivdStamp from "../../SaivdStamp";
 import { Shell, cx } from "../ui";
 import { SendToLibraryControl } from "../SendToLibraryControl";
@@ -325,7 +326,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                           ["Registered on", registeredLine ?? "—"],
                           ["Title", displayTitle || "—"],
                           ["Caption", caption || "—"],
-                          ["File", filename || "—"],
+                          ["File", displayFileName(filename) || "—"],
                           ["Type", kind === "video" ? "Video" : "Image"],
                           ["Saivd status", statusLabel],
                           [
@@ -367,7 +368,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                       <div className={styles.stagePlaceholder}>{statusLabel}</div>
                     ) : kind === "image" && imageSrc ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={imageSrc} alt={displayTitle || filename} className={styles.stageMedia} />
+                      <img src={imageSrc} alt={displayTitle || displayFileName(filename)} className={styles.stageMedia} />
                     ) : kind === "video" ? (
                       <>
                         {videoThumb ? (
@@ -381,7 +382,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                           className={styles.playHit}
                           onClick={playVideo}
                           disabled={videoActions.isOpeningVideo === id}
-                          aria-label={`Play ${displayTitle || filename}`}
+                          aria-label={`Play ${displayTitle || displayFileName(filename)}`}
                         >
                           <span className={styles.playDisc}>
                             <PlayIcon />

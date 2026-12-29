@@ -14,6 +14,7 @@ import { useImageWatermarkVerification } from "@/hooks/useImageWatermarkVerifica
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import { verificationBlockMessage } from "@/lib/verification-messages";
+import { displayFileName } from "@/lib/display-file-name";
 
 type DashboardImageViewerProps = {
   image: ImageRecord;
@@ -48,7 +49,7 @@ export function DashboardImageViewer({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={url}
-          alt={`${image.filename} — watermarked`}
+          alt={`${displayFileName(image.filename)} — watermarked`}
           className="block max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
           style={imgStyle}
         />

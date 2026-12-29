@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { WASABI_BUCKET } from "@/lib/wasabi";
+import { normalizeStartFailureMessage } from "@/lib/normalize-message";
 
 /**
  * POST /api/videos/[id]/normalize
@@ -94,7 +95,7 @@ export async function POST(
 
     const { data: video, error: videoError } = await supabase
       .from("videos")
-      .select("id, user_id, original_url")
+      .select("id, user_id, original_url, normalization_status")
       .eq("id", videoId.trim())
       .eq("user_id", user.id)
       .single();
@@ -113,6 +114,23 @@ export async function POST(
         },
         { status: 404 }
       );
+    }
+
+    if (video.normalization_status === "normalizing") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: { code: "already_running", message: "Preparation is already running" },
+        },
+        { status: 409 }
+      );
+    }
+
+    if (video.normalization_status === "completed") {
+      return NextResponse.json({
+        success: true,
+        data: { status: "completed", output_location: null },
+      });
     }
 
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/+$/, "");
@@ -225,8 +243,7 @@ export async function POST(
     }
 
     if (!response.ok) {
-      const message =
-        payload?.detail ?? payload?.message ?? response.statusText;
+      const message = normalizeStartFailureMessage(response.status, payload, response.statusText);
       console.error("[Normalize] Service error", {
         requestId,
         videoId,
