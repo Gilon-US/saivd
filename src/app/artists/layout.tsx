@@ -30,6 +30,8 @@ const FONTS =
 const VIEWER_LIBRARY_URL = content.nav.libraryHref;
 /** Viewer Preferences, on the same origin as the Library nav link. */
 const VIEWER_PREFERENCES_URL = new URL("/artists/preferences", VIEWER_LIBRARY_URL).href;
+/** Viewer Pricing, on the same origin as the Library nav link. */
+const VIEWER_PRICING_URL = new URL("/artists/pricing", VIEWER_LIBRARY_URL).href;
 
 function navLinkClass(pathname: string, href: string): string {
   const on = pathname === href || (href !== "/artists" && pathname.startsWith(`${href}/`));
@@ -182,14 +184,14 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
                         Billing
                       </Link>
                     ) : null}
-                    <Link
-                      href="/pricing"
+                    <a
+                      href={VIEWER_PRICING_URL}
                       className={styles.navAccountMenuItem}
                       role="menuitem"
                       onClick={() => setAccountOpen(false)}
                     >
                       Pricing
-                    </Link>
+                    </a>
                     {isStaff ? (
                       <Link
                         href="/artists/settings"
