@@ -3,6 +3,7 @@ import {createClient} from "@/utils/supabase/server";
 import {changeStoragePlan} from "@/lib/billing/change-plan";
 import {stripeConfigured} from "@/lib/billing/stripe";
 import {isStoragePlanId} from "@/lib/billing/constants";
+import {publicCheckoutError} from "@/lib/billing/checkout-error";
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -24,8 +25,10 @@ export async function POST(request: NextRequest) {
     const result = await changeStoragePlan(user.id, planId);
     return NextResponse.json({success: true, data: result});
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Checkout could not start";
-    const status = message.includes("does not use") ? 403 : message.includes("not found") ? 404 : 503;
+    const raw = err instanceof Error ? err.message : "Checkout could not start";
+    console.error("[billing checkout]", raw);
+    const message = publicCheckoutError(raw);
+    const status = raw.includes("does not use") ? 403 : raw.includes("not found") ? 404 : 503;
     return NextResponse.json({success: false, error: {code: status === 403 ? "forbidden" : "server_error", message}}, {status});
   }
 }
