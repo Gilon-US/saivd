@@ -93,6 +93,8 @@ export function DashboardVideoGrid({
     handleDeleteWatermarkedConfirm,
     handleDownloadEnvelope,
     handleCreateWatermark,
+    handleRetryNormalize,
+    retryingNormalizeId,
     handleDeleteClick,
     handleDeleteCancel,
     handleDeleteConfirm,
@@ -216,6 +218,8 @@ export function DashboardVideoGrid({
               onPlay={handleVideoClick}
               onDownload={handleDownloadEnvelope}
               onCreateWatermark={handleCreateWatermark}
+              onRetryPreparation={handleRetryNormalize}
+              retryingPreparation={retryingNormalizeId === video.id}
               onDeleteWatermarked={handleDeleteWatermarkedClick}
               onDelete={handleDeleteClick}
               compactExpand={viewMode === "compact"}

@@ -74,6 +74,7 @@ export function useVideoActions({
     isOpen: false,
     videoFilename: "",
   });
+  const [retryingNormalizeId, setRetryingNormalizeId] = useState<string | null>(null);
 
   const [videoPlayer, setVideoPlayer] = useState<{
     isOpen: boolean;
@@ -359,6 +360,35 @@ export function useVideoActions({
         description: error instanceof Error ? error.message : "Failed to download video. Please try again.",
         variant: "error",
       });
+    }
+  };
+
+  const handleRetryNormalize = async (video: Video) => {
+    if (video.normalization_status !== "failed" || retryingNormalizeId) return;
+    setRetryingNormalizeId(video.id);
+    try {
+      const response = await fetch(`/api/videos/${video.id}/normalize`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        credentials: "include",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) {
+        throw new Error(data.error?.message || "Preparation could not be started");
+      }
+      toast({
+        title: "Preparation restarted",
+        description: `Preparing "${displayFileName(video.filename)}" for streaming.`,
+      });
+      onRefresh();
+    } catch (error) {
+      toast({
+        title: "Preparation failed",
+        description: error instanceof Error ? error.message : "Preparation could not be started. Please try again.",
+        variant: "error",
+      });
+    } finally {
+      setRetryingNormalizeId(null);
     }
   };
 
@@ -658,6 +688,8 @@ export function useVideoActions({
     handleDownloadOriginal,
     handleDownloadEnvelope,
     handleCreateWatermark,
+    handleRetryNormalize,
+    retryingNormalizeId,
     handleDeleteClick,
     handleDeleteCancel,
     handleDeleteConfirm,

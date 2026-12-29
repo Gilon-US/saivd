@@ -295,6 +295,8 @@ export type DashboardVideoCardProps = {
   onPlay: (video: Video, variant: "original" | "watermarked") => void;
   onDownload: (video: Video, variant: "upload" | "watermarked") => void;
   onCreateWatermark: (video: Video) => void;
+  onRetryPreparation: (video: Video) => void;
+  retryingPreparation?: boolean;
   onDeleteWatermarked: (video: Video) => void;
   onDelete: (video: Video) => void;
   collapseControl?: ReactNode;
@@ -312,6 +314,8 @@ export function DashboardVideoCard({
   onPlay,
   onDownload,
   onCreateWatermark,
+  onRetryPreparation,
+  retryingPreparation = false,
   onDeleteWatermarked,
   onDelete,
   collapseControl,
@@ -390,6 +394,14 @@ export function DashboardVideoCard({
       <div className={styles.dashWmShare}>
         <div className={styles.dashStatusRow}>
           <DashStatusChip status={status} />
+          {video.normalization_status === "failed" ? (
+            <OutlineButton
+              onClick={() => onRetryPreparation(video)}
+              disabled={retryingPreparation}
+            >
+              {retryingPreparation ? "Retrying…" : "Retry preparation"}
+            </OutlineButton>
+          ) : null}
         </div>
         <div className={styles.dashWmEqualPair}>
           <button

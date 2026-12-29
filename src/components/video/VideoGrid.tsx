@@ -83,6 +83,8 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
     handleDownloadOriginal,
     handleDownloadEnvelope,
     handleCreateWatermark,
+    handleRetryNormalize,
+    retryingNormalizeId,
     handleDeleteClick,
     handleDeleteCancel,
     handleDeleteConfirm,
@@ -183,9 +185,20 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
                       <span className="text-xs text-gray-500 dark:text-gray-400">Ready</span>
                     )}
                     {video.normalization_status === "failed" && !video.processed_url && (
-                      <span className="text-xs text-red-500 dark:text-red-400" title={video.normalization_message ?? undefined}>
-                        {video.normalization_message ? `Preparation failed: ${video.normalization_message}` : "Preparation failed"}
-                      </span>
+                      <>
+                        <span className="text-xs text-red-500 dark:text-red-400" title={video.normalization_message ?? undefined}>
+                          {video.normalization_message ? `Preparation failed: ${video.normalization_message}` : "Preparation failed"}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          disabled={retryingNormalizeId === video.id}
+                          onClick={() => void handleRetryNormalize(video)}>
+                          {retryingNormalizeId === video.id ? "Retrying…" : "Retry preparation"}
+                        </Button>
+                      </>
                     )}
                   </div>
                   <div

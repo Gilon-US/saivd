@@ -75,6 +75,21 @@ describe('VideoGrid', () => {
     onOpenUploadModal: jest.fn(),
   };
 
+  it('shows Retry preparation when normalize failed', () => {
+    render(
+      <VideoGrid
+        {...mockProps}
+        videos={[{
+          ...mockVideos[0],
+          normalization_status: 'failed',
+          normalization_message: 'Preparation service is temporarily unavailable. Try again.',
+        }]}
+      />
+    );
+    expect(screen.getByText(/Preparation failed:/)).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Retry preparation'})).toBeInTheDocument();
+  });
+
   it('renders videos in a grid', () => {
     render(<VideoGrid {...mockProps} />);
     

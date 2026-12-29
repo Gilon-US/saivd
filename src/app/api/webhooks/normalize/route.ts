@@ -110,6 +110,14 @@ export async function POST(request: NextRequest) {
     const trimmedVideoId = videoId.trim();
 
     if (status === "processing") {
+      const {data: current} = await supabase
+        .from("videos")
+        .select("normalization_status")
+        .eq("id", trimmedVideoId)
+        .maybeSingle();
+      if (current?.normalization_status === "completed") {
+        return NextResponse.json({received: true, ignored: "stale_processing"});
+      }
       const {error: updateError} = await supabase
         .from("videos")
         .update({
@@ -232,11 +240,23 @@ export async function POST(request: NextRequest) {
     }
 
     if (status === "failed") {
+      const {data: current} = await supabase
+        .from("videos")
+        .select("normalization_status")
+        .eq("id", trimmedVideoId)
+        .maybeSingle();
+      if (current?.normalization_status === "completed") {
+        return NextResponse.json({received: true, ignored: "stale_failed"});
+      }
+      const failMessage =
+        message && /service (temporarily )?unavailable/i.test(message)
+          ? "Preparation service is temporarily unavailable. Try again."
+          : (message ?? "Normalization failed");
       const {error: updateError} = await supabase
         .from("videos")
         .update({
           normalization_status: "failed",
-          normalization_message: message ?? "Normalization failed",
+          normalization_message: failMessage,
           updated_at: new Date().toISOString(),
         })
         .eq("id", trimmedVideoId);
