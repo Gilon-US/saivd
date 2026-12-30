@@ -688,6 +688,67 @@ textarea.input {
   }
 }
 
+.bindConfirm {
+  --deep-steel: #0f2e3f;
+  --steel-blue: #1e4a63;
+  --lime: #c9ea6e;
+  --white: #ffffff;
+  --slate-600: #4a5a66;
+  --slate-900: #2b3a44;
+  --gray-300: #c3cdd4;
+  --font-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  max-width: 32rem;
+  gap: 16px;
+  border-color: #d9e2e8;
+  background: var(--white);
+  color: var(--slate-900);
+  font-family: var(--font-sans);
+}
+.bindConfirmTitle {
+  color: var(--deep-steel);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.bindConfirmBody {
+  color: var(--slate-600);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.bindConfirmList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid #d9e2e8;
+}
+.bindConfirmRow {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 12px;
+}
+.bindConfirmLabel {
+  margin: 0;
+  color: var(--slate-600);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bindConfirmValue {
+  margin: 0;
+  color: var(--deep-steel);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.bindConfirmFooter {
+  gap: 8px;
+}
+.bindConfirmCancel,
+.bindConfirmAction {
+  margin-top: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .progressBar {

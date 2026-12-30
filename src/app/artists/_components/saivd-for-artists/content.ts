@@ -199,6 +199,11 @@ export const content = {
     yes: "On",
     no: "Off",
     reviewNote: "Registering adds a record of your account, this file and the time. It can't be changed later, so check the title and file first.",
+    bindConfirmTitle: "Bind permanently?",
+    bindConfirmBody:
+      "Binding seals this title, caption, location and date into the file, with your account and the time. None of it can be edited later, and the file can't be replaced. To change anything, you'd bind a new copy.",
+    bindConfirmBack: "Go back and check",
+    bindConfirmAction: "Bind permanently",
     // Rights: who the artist says holds the rights. Shown in the player's Rights line as their statement.
     fieldRights: "Rights holder",
     rightsHint: "Usually you. If a company or someone else holds the rights, name them. This shows under your clip as your statement.",
