@@ -10,8 +10,8 @@ import { useImageDisplayPreferences } from "@/hooks/useImageDisplayPreferences";
 import { useVideoActions } from "@/hooks/useVideoActions";
 import { imageProcessedVerificationUrl, imageStandardizedPreviewUrl } from "@/lib/image-verification-url";
 import { UploadIcon } from "lucide-react";
-import { displayFileName } from "@/lib/display-file-name";
 import styles from "./pilot.module.css";
+import { mediaDisplayTitle } from "./mediaDisplayTitle";
 import { DashboardImageCard, DashboardVideoCard } from "./DashboardMediaCard";
 import { CompactCollapseButton, DashboardCompactRow } from "./DashboardCompactRow";
 import { DashboardListRow } from "./DashboardListRow";
@@ -138,10 +138,10 @@ export function DashboardVideoGrid({
             return (
               <DashboardListRow
                 key={video.id}
-                filename={video.filename}
+                displayTitle={mediaDisplayTitle(video)}
                 detailLine={detailsById[video.id] || ""}
                 thumbSrc={videoThumbSrc(video)}
-                thumbAlt={`${displayFileName(video.filename)} thumbnail`}
+                thumbAlt={`${mediaDisplayTitle(video)} thumbnail`}
                 thumbAspect={knownAspect(video.source_display_aspect)}
                 status={videoDashStatus(video)}
                 onOpen={() => void handleVideoClick(video, wm ? "watermarked" : "original")}
@@ -157,10 +157,11 @@ export function DashboardVideoGrid({
               <DashboardCompactRow
                 key={video.id}
                 filename={video.filename}
+                displayTitle={mediaDisplayTitle(video)}
                 mediaKind="video"
                 mediaId={video.id}
                 thumbSrc={videoThumbSrc(video)}
-                thumbAlt={`${displayFileName(video.filename)} thumbnail`}
+                thumbAlt={`${mediaDisplayTitle(video)} thumbnail`}
                 thumbAspect={knownAspect(video.source_display_aspect)}
                 expanded={false}
                 status={videoDashStatus(video)}
@@ -304,10 +305,10 @@ export function DashboardImageGrid({
             return (
               <DashboardListRow
                 key={image.id}
-                filename={image.filename}
+                displayTitle={mediaDisplayTitle(image)}
                 detailLine={detailsById[image.id] || ""}
                 thumbSrc={thumbSrc}
-                thumbAlt={`${displayFileName(image.filename)} thumbnail`}
+                thumbAlt={`${mediaDisplayTitle(image)} thumbnail`}
                 thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                 status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}
                 onOpen={() => {
@@ -325,10 +326,11 @@ export function DashboardImageGrid({
               <DashboardCompactRow
                 key={image.id}
                 filename={image.filename}
+                displayTitle={mediaDisplayTitle(image)}
                 mediaKind="image"
                 mediaId={image.id}
                 thumbSrc={thumbSrc}
-                thumbAlt={`${displayFileName(image.filename)} thumbnail`}
+                thumbAlt={`${mediaDisplayTitle(image)} thumbnail`}
                 thumbAspect={knownAspectFromDimensions(image.width, image.height)}
                 imgFilter={imgStyle}
                 expanded={false}

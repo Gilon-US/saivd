@@ -7,10 +7,10 @@ import { SendToLibraryControl } from "./SendToLibraryControl";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
 import { useThumbAspect } from "./dashThumbAspect";
-import { displayFileName } from "@/lib/display-file-name";
 
 type DashboardCompactTileProps = {
   filename: string;
+  displayTitle: string;
   mediaKind: "video" | "image";
   mediaId: string;
   thumbSrc: string | null;
@@ -25,6 +25,7 @@ type DashboardCompactTileProps = {
 /** Dense compact wall tile: true-aspect thumb, truncated title, overlay More + Copy. */
 export function DashboardCompactRow({
   filename,
+  displayTitle,
   mediaKind,
   mediaId,
   thumbSrc,
@@ -36,7 +37,7 @@ export function DashboardCompactRow({
   status,
 }: DashboardCompactTileProps) {
   const thumb = useThumbAspect(thumbAspect);
-  const shownName = displayFileName(filename);
+  const shownName = displayTitle;
   return (
     <article className={styles.dashCompactTile}>
       <div
