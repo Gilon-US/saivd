@@ -26,7 +26,7 @@ export const content = {
     libraryHref: "https://viewer.saivd.io/artists/videos",
     preferences: "Preferences",
     sendToLibrary: "Send to Library",
-    sendToLibraryHint: "Paste the link in your Library's Claim tab.",
+    sendToLibraryHint: "Then paste it in your Library under Add from Studio.",
     profile: "Profile",
     settings: "Settings",
     startBinding: "Start binding",
@@ -173,7 +173,7 @@ export const content = {
 
   // ── 3. Upload and receipt ──────────────────────────────────────────────────
   register: {
-    eyebrow: "Register a clip",
+    eyebrow: "Bind your work",
     title: "Bind it before you post it.",
     intro: "Your name and the date, locked to this exact file.",
     steps: ["Choose a file", "Add details", "Register"],
@@ -208,9 +208,8 @@ export const content = {
     fieldRights: "Rights holder",
     rightsHint: "Usually you. If a company or someone else holds the rights, name them. This shows under your clip as your statement.",
     reviewRights: "Rights holder",
-    // The artist ticks this themselves. Draft wording only: counsel writes the final statement.
-    rightsStatement: "I hold the rights to this clip, or I have permission from whoever does to register it here.",
-    rightsDraft: "Draft wording, for counsel to review.",
+    // The artist ticks this themselves.
+    rightsStatement: "I hold the rights to this image/video, or I have permission from whoever does to bind it here.",
     rightsStatementNeeded: "Tick the statement to register.",
     registerButton: "Register this clip",
     registering: "Registering…",
@@ -253,7 +252,7 @@ export const content = {
     viewWork: "View work page",
     download: "Download receipt",
     another: "Register another clip",
-    dashboard: "Go to studio",
+    dashboard: "Go to Studio",
     keepFile: "Keep the file you registered. Saivd checks are exact, so an edited or re-encoded copy won't match this record.",
   },
 
