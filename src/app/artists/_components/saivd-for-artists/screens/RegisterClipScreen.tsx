@@ -28,6 +28,16 @@ import styles from "../../ArtistRegister.module.css";
 import { Shell, cx } from "../ui";
 import { content } from "../content";
 import { SendToLibraryControl } from "../SendToLibraryControl";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { displayFileName } from "@/lib/display-file-name";
 import {
   dashMediaStatusMeta,
@@ -279,6 +289,8 @@ export default function RegisterClipScreen() {
   const bindPreviewBlobRef = useRef<string | null>(null);
 
   const [registering, setRegistering] = useState(false);
+  const [bindConfirmOpen, setBindConfirmOpen] = useState(false);
+  const [bindSealAt, setBindSealAt] = useState<Date | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const storageCheckFailed = registerError === STORAGE_USAGE_UNREADABLE;
   const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
@@ -503,6 +515,8 @@ export default function RegisterClipScreen() {
     }
     setBindPreviewUrl(null);
     setRegistering(false);
+    setBindConfirmOpen(false);
+    setBindSealAt(null);
     setRegisterError(null);
     setActiveBatchId(null);
     setReceipt(null);
@@ -544,8 +558,15 @@ export default function RegisterClipScreen() {
           : null),
     });
 
+  const openBindConfirm = () => {
+    if (!mediaKind || files.length === 0 || registering || !rightsStated) return;
+    setBindSealAt(new Date());
+    setBindConfirmOpen(true);
+  };
+
   const runRegister = async () => {
     if (!mediaKind || files.length === 0 || registering || !rightsStated) return;
+    setBindConfirmOpen(false);
     setRegistering(true);
     setRegisterError(null);
     const batchId =
@@ -1226,9 +1247,7 @@ export default function RegisterClipScreen() {
                       type="button"
                       className={cx(styles.btn, styles.btnPrimary)}
                       disabled={!rightsStated || registering || storageCheckFailed}
-                      onClick={() => {
-                        void runRegister();
-                      }}
+                      onClick={openBindConfirm}
                     >
                       {registering ? "Binding…" : "Bind this clip"}
                     </button>
@@ -1239,6 +1258,56 @@ export default function RegisterClipScreen() {
           </div>
         </div>
       </div>
+      <AlertDialog
+        open={bindConfirmOpen}
+        onOpenChange={(open) => {
+          if (!registering) setBindConfirmOpen(open);
+        }}
+      >
+        <AlertDialogContent className={styles.bindConfirm}>
+          <AlertDialogHeader>
+            <AlertDialogTitle className={styles.bindConfirmTitle}>
+              {content.register.bindConfirmTitle}
+            </AlertDialogTitle>
+            <AlertDialogDescription className={styles.bindConfirmBody}>
+              {content.register.bindConfirmBody}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <dl className={styles.bindConfirmList}>
+            {(
+              [
+                ["Title", title.trim() || "None"],
+                ["Caption", caption.trim() || "None"],
+                [
+                  "Location",
+                  locationLabel.trim() ||
+                    (locationLat && locationLng ? `${locationLat}, ${locationLng}` : "None"),
+                ],
+                ["Date", bindSealAt ? formatRegisteredLine(bindSealAt) : "None"],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className={styles.bindConfirmRow}>
+                <dt className={styles.bindConfirmLabel}>{label}</dt>
+                <dd className={styles.bindConfirmValue}>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <AlertDialogFooter className={styles.bindConfirmFooter}>
+            <AlertDialogCancel className={cx(styles.btn, styles.btnOutline, styles.bindConfirmCancel)}>
+              {content.register.bindConfirmBack}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className={cx(styles.btn, styles.btnPrimary, styles.bindConfirmAction)}
+              onClick={(event) => {
+                event.preventDefault();
+                void runRegister();
+              }}
+            >
+              {content.register.bindConfirmAction}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Shell>
   );
 }
