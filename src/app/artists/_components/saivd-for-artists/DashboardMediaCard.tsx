@@ -289,7 +289,7 @@ function OutlineButton({
   );
 }
 
-function PrimaryDownloadButton({
+function OutlineActionButton({
   children,
   onClick,
   disabled,
@@ -301,7 +301,7 @@ function PrimaryDownloadButton({
   return (
     <button
       type="button"
-      className={styles.dashShareDownloadPrimary}
+      className={styles.dashShareOutlineBtn}
       disabled={disabled}
       onClick={onClick}
     >
@@ -310,40 +310,46 @@ function PrimaryDownloadButton({
   );
 }
 
-function QuietDownloadButton({
-  children,
-  onClick,
-  disabled,
+function CardLibraryActions({
+  workKind,
+  workId,
+  hasWatermarked,
+  hasOriginalFile,
+  downloadingOriginal,
+  onDownloadSealed,
+  onDownloadOriginal,
+  moreMenu,
 }: {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
+  workKind: WorkKind;
+  workId: string;
+  hasWatermarked: boolean;
+  hasOriginalFile: boolean;
+  downloadingOriginal: boolean;
+  onDownloadSealed: () => void;
+  onDownloadOriginal: () => void;
+  moreMenu?: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      className={styles.dashShareDownloadQuiet}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </button>
-  );
-}
-
-function OriginalDownloadBlock({
-  downloading,
-  onDownload,
-}: {
-  downloading: boolean;
-  onDownload: () => void;
-}) {
-  return (
-    <div className={styles.dashOriginalDownloadBlock}>
-      <QuietDownloadButton onClick={onDownload} disabled={downloading}>
-        {downloading ? content.dashboard.downloading : content.dashboard.downloadOriginalNotSealed}
-      </QuietDownloadButton>
-      <p className={styles.dashOriginalDownloadNote}>{content.dashboard.downloadOriginalNote}</p>
+    <div className={styles.dashShareLibraryRow}>
+      <div className={styles.dashShareActionRow}>
+        <Link className={styles.dashShareOutlineBtn} href={workPageHref(workKind, workId)}>
+          Open work page
+        </Link>
+        {hasWatermarked ? (
+          <OutlineActionButton onClick={onDownloadSealed}>
+            {content.dashboard.downloadSealedCopy}
+          </OutlineActionButton>
+        ) : null}
+        {hasOriginalFile ? (
+          <OutlineActionButton onClick={onDownloadOriginal} disabled={downloadingOriginal}>
+            {downloadingOriginal ? content.dashboard.downloading : content.dashboard.downloadOriginalNotSealed}
+          </OutlineActionButton>
+        ) : null}
+      </div>
+      {hasOriginalFile ? (
+        <p className={styles.dashOriginalDownloadNote}>{content.dashboard.downloadOriginalNote}</p>
+      ) : null}
+      {moreMenu}
     </div>
   );
 }
@@ -524,20 +530,16 @@ export function DashboardVideoCard({
               filename={video.filename}
               publicLinksEnabled={hasWatermarked}
               libraryActions={
-                hasWatermarked || hasOriginalFile ? (
-                  <div className={styles.dashShareLibraryRow}>
-                    {hasWatermarked ? (
-                      <PrimaryDownloadButton onClick={() => onDownload(video, "watermarked")}>
-                        {content.dashboard.downloadSealedCopy}
-                      </PrimaryDownloadButton>
-                    ) : null}
-                    {hasOriginalFile ? (
-                      <OriginalDownloadBlock
-                        downloading={downloadingOriginal}
-                        onDownload={() => void handleDownloadOriginalFile()}
-                      />
-                    ) : null}
-                    {hasWatermarked ? (
+                <CardLibraryActions
+                  workKind="video"
+                  workId={video.id}
+                  hasWatermarked={hasWatermarked}
+                  hasOriginalFile={hasOriginalFile}
+                  downloadingOriginal={downloadingOriginal}
+                  onDownloadSealed={() => onDownload(video, "watermarked")}
+                  onDownloadOriginal={() => void handleDownloadOriginalFile()}
+                  moreMenu={
+                    hasWatermarked ? (
                       <WatermarkedCopyMoreMenu
                         workKind="video"
                         workId={video.id}
@@ -547,9 +549,9 @@ export function DashboardVideoCard({
                         onReplace={() => onCreateWatermark(video)}
                         onDeleteWatermarked={() => onDeleteWatermarked(video)}
                       />
-                    ) : null}
-                  </div>
-                ) : undefined
+                    ) : null
+                  }
+                />
               }
             />
           </div>
@@ -797,20 +799,16 @@ export function DashboardImageCard({
               filename={image.filename}
               publicLinksEnabled={hasWatermarked}
               libraryActions={
-                hasWatermarked || image.original_url ? (
-                  <div className={styles.dashShareLibraryRow}>
-                    {hasWatermarked ? (
-                      <PrimaryDownloadButton onClick={() => void handleDownloadEnvelope("watermarked")}>
-                        {content.dashboard.downloadSealedCopy}
-                      </PrimaryDownloadButton>
-                    ) : null}
-                    {image.original_url ? (
-                      <OriginalDownloadBlock
-                        downloading={downloadingOriginal}
-                        onDownload={() => void handleDownloadOriginalFile()}
-                      />
-                    ) : null}
-                    {hasWatermarked ? (
+                <CardLibraryActions
+                  workKind="image"
+                  workId={image.id}
+                  hasWatermarked={hasWatermarked}
+                  hasOriginalFile={Boolean(image.original_url)}
+                  downloadingOriginal={downloadingOriginal}
+                  onDownloadSealed={() => void handleDownloadEnvelope("watermarked")}
+                  onDownloadOriginal={() => void handleDownloadOriginalFile()}
+                  moreMenu={
+                    hasWatermarked ? (
                       <WatermarkedCopyMoreMenu
                         workKind="image"
                         workId={image.id}
@@ -820,9 +818,9 @@ export function DashboardImageCard({
                         onReplace={requestWatermark}
                         onDeleteWatermarked={() => onDeleteWatermarked(image)}
                       />
-                    ) : null}
-                  </div>
-                ) : undefined
+                    ) : null
+                  }
+                />
               }
             />
           </div>

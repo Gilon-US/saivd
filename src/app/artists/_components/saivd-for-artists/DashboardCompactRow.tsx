@@ -4,7 +4,6 @@ import { LinkIcon, MoreHorizontalIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
-import { content } from "./content";
 import { SendToLibraryControl } from "./SendToLibraryControl";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
@@ -111,6 +110,7 @@ export function DashboardCompactRow({
             filename={filename}
             buttonClassName={styles.dashCompactTileIconBtn}
             compact
+            hideHint
             icon={<LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />}
           />
         </div>
@@ -119,7 +119,6 @@ export function DashboardCompactRow({
       <p className={styles.dashCompactTileName} title={shownName}>
         {shownName}
       </p>
-      <p className={styles.sendToLibraryHint}>{content.nav.sendToLibraryHint}</p>
     </article>
   );
 }

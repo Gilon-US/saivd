@@ -18,6 +18,7 @@ type SendToLibraryControlProps = {
   hintClassName?: string;
   compact?: boolean;
   hideHint?: boolean;
+  hintAfterClick?: boolean;
   icon?: ReactNode;
 };
 
@@ -30,10 +31,13 @@ export function SendToLibraryControl({
   hintClassName,
   compact = false,
   hideHint = false,
+  hintAfterClick = false,
   icon,
 }: SendToLibraryControlProps) {
   const [open, setOpen] = useState(false);
+  const [hintVisible, setHintVisible] = useState(false);
   const doneRef = useRef(false);
+  const showHint = !hideHint && (!hintAfterClick || hintVisible);
   const label = content.nav.sendToLibrary;
   const hint = content.nav.sendToLibraryHint;
 
@@ -59,16 +63,17 @@ export function SendToLibraryControl({
         onClick={(event) => {
           event.stopPropagation();
           doneRef.current = false;
+          setHintVisible(true);
           setOpen(true);
         }}
       >
         {icon ?? label}
       </button>
-      {hideHint ? null : (
+      {showHint ? (
         <p className={cx(styles.sendToLibraryHint, compact && styles.sendToLibraryHintCompact, hintClassName)}>
           {hint}
         </p>
-      )}
+      ) : null}
       {typeof document !== "undefined"
         ? createPortal(
             <ShareTransferDialog
