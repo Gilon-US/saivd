@@ -9,7 +9,8 @@ import { DashboardImageViewer } from "./DashboardImageViewer";
 import { OriginalSlotThumb } from "./OriginalSlotThumb";
 import { formatDurationSeconds } from "./dashMediaMeta";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
-import { downloadOriginalImageFile, downloadTypeLabel } from "./dashOriginalDownload";
+import { downloadOriginalImageFile } from "./dashOriginalDownload";
+import { content } from "./content";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import {
@@ -288,12 +289,72 @@ function OutlineButton({
   );
 }
 
+function PrimaryDownloadButton({
+  children,
+  onClick,
+  disabled,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.dashShareDownloadPrimary}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+function QuietDownloadButton({
+  children,
+  onClick,
+  disabled,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.dashShareDownloadQuiet}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+function OriginalDownloadBlock({
+  downloading,
+  onDownload,
+}: {
+  downloading: boolean;
+  onDownload: () => void;
+}) {
+  return (
+    <div className={styles.dashOriginalDownloadBlock}>
+      <QuietDownloadButton onClick={onDownload} disabled={downloading}>
+        {downloading ? content.dashboard.downloading : content.dashboard.downloadOriginalNotSealed}
+      </QuietDownloadButton>
+      <p className={styles.dashOriginalDownloadNote}>{content.dashboard.downloadOriginalNote}</p>
+    </div>
+  );
+}
+
 export type DashboardVideoCardProps = {
   video: Video;
   detailLine: string;
   isOpening: boolean;
   onPlay: (video: Video, variant: "original" | "watermarked") => void;
   onDownload: (video: Video, variant: "upload" | "watermarked") => void;
+  onDownloadOriginal: (video: Video) => void | Promise<void>;
   onCreateWatermark: (video: Video) => void;
   onRetryPreparation: (video: Video) => void;
   retryingPreparation?: boolean;
@@ -313,6 +374,7 @@ export function DashboardVideoCard({
   isOpening,
   onPlay,
   onDownload,
+  onDownloadOriginal,
   onCreateWatermark,
   onRetryPreparation,
   retryingPreparation = false,
@@ -326,7 +388,18 @@ export function DashboardVideoCard({
 }: DashboardVideoCardProps) {
   const hasWatermarked = hasWatermarkedCopy(video);
   const [originalOpen, setOriginalOpen] = useState(false);
+  const [downloadingOriginal, setDownloadingOriginal] = useState(false);
+  const hasOriginalFile = Boolean(video.original_url) && !video.original_purged_at;
   const durationLabel = formatDurationSeconds((video as VideoWithDuration).duration);
+
+  const handleDownloadOriginalFile = async () => {
+    setDownloadingOriginal(true);
+    try {
+      await onDownloadOriginal(video);
+    } finally {
+      setDownloadingOriginal(false);
+    }
+  };
   const normalizing =
     video.normalization_status === "pending" || video.normalization_status === "normalizing";
   const originalSrc =
@@ -451,20 +524,30 @@ export function DashboardVideoCard({
               filename={video.filename}
               publicLinksEnabled={hasWatermarked}
               libraryActions={
-                hasWatermarked ? (
+                hasWatermarked || hasOriginalFile ? (
                   <div className={styles.dashShareLibraryRow}>
-                    <OutlineButton onClick={() => onDownload(video, "watermarked")}>
-                      Download watermarked .saivd
-                    </OutlineButton>
-                    <WatermarkedCopyMoreMenu
-                      workKind="video"
-                      workId={video.id}
-                      disabled={normalizing}
-                      viewOriginalEnabled={Boolean(originalSrc)}
-                      onViewOriginal={() => setOriginalOpen(true)}
-                      onReplace={() => onCreateWatermark(video)}
-                      onDeleteWatermarked={() => onDeleteWatermarked(video)}
-                    />
+                    {hasWatermarked ? (
+                      <PrimaryDownloadButton onClick={() => onDownload(video, "watermarked")}>
+                        {content.dashboard.downloadSealedCopy}
+                      </PrimaryDownloadButton>
+                    ) : null}
+                    {hasOriginalFile ? (
+                      <OriginalDownloadBlock
+                        downloading={downloadingOriginal}
+                        onDownload={() => void handleDownloadOriginalFile()}
+                      />
+                    ) : null}
+                    {hasWatermarked ? (
+                      <WatermarkedCopyMoreMenu
+                        workKind="video"
+                        workId={video.id}
+                        disabled={normalizing}
+                        viewOriginalEnabled={Boolean(originalSrc)}
+                        onViewOriginal={() => setOriginalOpen(true)}
+                        onReplace={() => onCreateWatermark(video)}
+                        onDeleteWatermarked={() => onDeleteWatermarked(video)}
+                      />
+                    ) : null}
                   </div>
                 ) : undefined
               }
@@ -554,7 +637,6 @@ export function DashboardImageCard({
   const [originalLightboxSrc, setOriginalLightboxSrc] = useState(() =>
     imageStandardizedPreviewUrl(image.id, conversionRevision),
   );
-  const originalTypeLabel = downloadTypeLabel(image.content_type, image.filename);
   const imgNatural = useNaturalSize(image.width, image.height);
 
   const imgStyle: CSSProperties | undefined = displayFilter ? { filter: displayFilter } : undefined;
@@ -718,17 +800,15 @@ export function DashboardImageCard({
                 hasWatermarked || image.original_url ? (
                   <div className={styles.dashShareLibraryRow}>
                     {hasWatermarked ? (
-                      <OutlineButton onClick={() => void handleDownloadEnvelope("watermarked")}>
-                        Download watermarked .saivd
-                      </OutlineButton>
+                      <PrimaryDownloadButton onClick={() => void handleDownloadEnvelope("watermarked")}>
+                        {content.dashboard.downloadSealedCopy}
+                      </PrimaryDownloadButton>
                     ) : null}
                     {image.original_url ? (
-                      <OutlineButton
-                        onClick={() => void handleDownloadOriginalFile()}
-                        disabled={downloadingOriginal}
-                      >
-                        {downloadingOriginal ? "Downloading…" : `Download ${originalTypeLabel}`}
-                      </OutlineButton>
+                      <OriginalDownloadBlock
+                        downloading={downloadingOriginal}
+                        onDownload={() => void handleDownloadOriginalFile()}
+                      />
                     ) : null}
                     {hasWatermarked ? (
                       <WatermarkedCopyMoreMenu

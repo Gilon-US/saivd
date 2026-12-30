@@ -334,6 +334,11 @@ export const content = {
     titleLine1Desktop: "Watermark, bind and store",
     titleLine2Desktop: "your originals.",
     searchPlaceholder: "Search your originals",
+    downloadSealedCopy: "Download sealed copy",
+    downloadOriginalNotSealed: "Download original (not sealed)",
+    downloadOriginalNote:
+      "This copy isn't sealed. Copies of it won't verify with Saivd. Share the sealed copy instead.",
+    downloading: "Downloading…",
     viewLibrary: "View library",
     select: "Select",
     doneSelecting: "Done",
