@@ -18,6 +18,7 @@ import { DashboardListRow } from "./DashboardListRow";
 import { DashboardImageViewer } from "./DashboardImageViewer";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
+import { imageSendLibraryGate, videoSendLibraryGate } from "./sendLibraryGate";
 import { knownAspect, knownAspectFromDimensions } from "./dashThumbAspect";
 import type { LibraryViewMode } from "./libraryViewMode";
 
@@ -165,6 +166,7 @@ export function DashboardVideoGrid({
                 thumbAspect={knownAspect(video.source_display_aspect)}
                 expanded={false}
                 status={videoDashStatus(video)}
+                sendGate={videoSendLibraryGate(video)}
                 onToggle={() => toggleExpanded(video.id)}
               />
             );
@@ -335,6 +337,10 @@ export function DashboardImageGrid({
                 imgFilter={imgStyle}
                 expanded={false}
                 status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}
+                sendGate={imageSendLibraryGate(
+                  image,
+                  watermarkPendingIds?.has(image.id) ?? false,
+                )}
                 onToggle={() => toggleExpanded(image.id)}
               />
             );

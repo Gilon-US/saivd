@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { SendToLibraryControl } from "./SendToLibraryControl";
+import type { SendLibraryGate } from "./sendLibraryGate";
 
 type MediaSharePanelProps = {
   mediaKind: "video" | "image";
@@ -10,6 +11,7 @@ type MediaSharePanelProps = {
   filename: string;
   /** Kept for call-site compatibility; public share links are not offered here. */
   publicLinksEnabled: boolean;
+  sendGate: SendLibraryGate;
   /** Outline actions and original note. */
   libraryActions?: ReactNode;
 };
@@ -22,6 +24,7 @@ export function MediaSharePanel({
   mediaKind,
   mediaId,
   filename,
+  sendGate,
   libraryActions,
 }: MediaSharePanelProps) {
   return (
@@ -33,6 +36,7 @@ export function MediaSharePanel({
           filename={filename}
           buttonClassName={styles.dashShareSendPrimary}
           hintAfterClick
+          gate={sendGate}
         />
 
         {libraryActions ? (

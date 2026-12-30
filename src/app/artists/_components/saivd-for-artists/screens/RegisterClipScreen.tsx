@@ -45,6 +45,10 @@ import {
   videoDashStatus,
 } from "../dashMediaStatus";
 import {
+  imageSendLibraryGate,
+  videoSendLibraryGate,
+} from "../sendLibraryGate";
+import {
   buildProvenanceConfirmInput,
   inspectOriginalProvenance,
   requestDeviceLocation,
@@ -680,6 +684,28 @@ export default function RegisterClipScreen() {
     return dashMediaStatusMeta(imageDashStatus(libraryImage)).label;
   })();
 
+  const receiptSendGate = (() => {
+    if (!receipt) return "sealing" as const;
+    if (receipt.kind === "video") {
+      if (!libraryVideo) return "sealing" as const;
+      return videoSendLibraryGate(libraryVideo);
+    }
+    if (!libraryImage) return "sealing" as const;
+    return imageSendLibraryGate(libraryImage);
+  })();
+
+  // Keep the receipt status current while sealing so Send to Library can appear when done.
+  useEffect(() => {
+    if (!receipt || receiptSendGate !== "sealing") return;
+    const tick = () => {
+      if (receipt.kind === "video") void refreshVideos();
+      else void refreshImages();
+    };
+    tick();
+    const id = window.setInterval(tick, 3000);
+    return () => window.clearInterval(id);
+  }, [receipt, receiptSendGate, refreshVideos, refreshImages]);
+
   const typeLabel = mediaKind === "video" ? "Video" : mediaKind === "image" ? "Image" : "—";
   const kindWord = mediaKind === "image" ? "image" : "video";
   const primaryFile = files[0] ?? null;
@@ -752,6 +778,7 @@ export default function RegisterClipScreen() {
                   mediaId={receipt.id}
                   filename={receipt.filename}
                   buttonClassName={cx(styles.btn, styles.btnPrimary)}
+                  gate={receiptSendGate}
                 />
                 <button type="button" className={styles.textBtn} onClick={resetAll}>
                   {content.receipt.another}

@@ -32,6 +32,8 @@ import { displayFileName } from "@/lib/display-file-name";
 import SaivdStamp from "../../SaivdStamp";
 import { Shell, cx } from "../ui";
 import { SendToLibraryControl } from "../SendToLibraryControl";
+import { imageSendLibraryGate, videoSendLibraryGate } from "../sendLibraryGate";
+import { SealingSweep } from "../SealingShield";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -207,6 +209,12 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
     : image
       ? hasWatermarkedCopy(image)
       : false;
+
+  const sendGate = video
+    ? videoSendLibraryGate(video)
+    : image
+      ? imageSendLibraryGate(image, imageActions.isWatermarking || imageActions.isProcessing)
+      : "sealing";
 
   const videoThumb =
     video &&
@@ -506,6 +514,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                     ) : (
                       <div className={styles.stagePlaceholder}>{statusLabel}</div>
                     )}
+                    {sendGate === "sealing" ? <SealingSweep /> : null}
                   </div>
 
                   <div className={styles.fileMeta}>
@@ -523,6 +532,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                       mediaId={id}
                       filename={filename || displayTitle || "this piece"}
                       buttonClassName={cx(styles.btn, styles.btnPaper)}
+                      gate={sendGate}
                     />
                     {ready ? (
                       <button

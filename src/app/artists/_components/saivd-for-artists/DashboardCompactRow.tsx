@@ -7,6 +7,9 @@ import { SendToLibraryControl } from "./SendToLibraryControl";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
 import { useThumbAspect } from "./dashThumbAspect";
+import { content } from "./content";
+import type { SendLibraryGate } from "./sendLibraryGate";
+import { SealingShield, SealingSweep } from "./SealingShield";
 
 type DashboardCompactTileProps = {
   filename: string;
@@ -20,6 +23,7 @@ type DashboardCompactTileProps = {
   expanded: boolean;
   onToggle: () => void;
   status: DashMediaStatus;
+  sendGate: SendLibraryGate;
 };
 
 /** Dense compact wall tile: true-aspect thumb, truncated title, overlay More + Copy. */
@@ -35,9 +39,16 @@ export function DashboardCompactRow({
   expanded,
   onToggle,
   status,
+  sendGate,
 }: DashboardCompactTileProps) {
   const thumb = useThumbAspect(thumbAspect);
   const shownName = displayTitle;
+  const sendNote =
+    sendGate === "sealing"
+      ? content.nav.sendToLibrarySealing
+      : sendGate === "failed"
+        ? content.nav.sendToLibraryFailed
+        : null;
   return (
     <article className={styles.dashCompactTile}>
       <div
@@ -67,6 +78,7 @@ export function DashboardCompactRow({
         ) : (
           <span className={styles.dashCompactTileEmpty} aria-hidden="true" />
         )}
+        {sendGate === "sealing" ? <SealingSweep /> : null}
         <div className={styles.dashCompactStatus}>
           <DashStatusChip status={status} compact />
         </div>
@@ -84,21 +96,37 @@ export function DashboardCompactRow({
           >
             <MoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
-          <SendToLibraryControl
-            mediaKind={mediaKind}
-            mediaId={mediaId}
-            filename={filename}
-            buttonClassName={styles.dashCompactTileIconBtn}
-            compact
-            hideHint
-            icon={<LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-          />
+          {sendGate !== "failed" ? (
+            <SendToLibraryControl
+              mediaKind={mediaKind}
+              mediaId={mediaId}
+              filename={filename}
+              buttonClassName={styles.dashCompactTileIconBtn}
+              compact
+              hideHint
+              hideGateNote
+              gate={sendGate}
+              icon={<LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+            />
+          ) : null}
         </div>
         <span className={styles.visuallyHidden}>{thumbAlt}</span>
       </div>
       <p className={styles.dashCompactTileName} title={shownName}>
         {shownName}
       </p>
+      {sendNote ? (
+        <p
+          className={
+            sendGate === "sealing"
+              ? `${styles.dashCompactSendNote} ${styles.dashCompactSendNoteSealing}`
+              : styles.dashCompactSendNote
+          }
+        >
+          {sendGate === "sealing" ? <SealingShield size={14} /> : null}
+          <span>{sendNote}</span>
+        </p>
+      ) : null}
     </article>
   );
 }
