@@ -620,22 +620,33 @@ textarea.input {
 .receiptHead {
   background: var(--deep-steel);
   color: var(--mist-100);
-  padding: clamp(40px, 7vw, 80px) 0;
+  padding: 20px 0 18px;
+}
+.receiptHead .eyebrow {
+  margin-bottom: 8px;
+}
+.receiptHead .title {
+  font-size: clamp(26px, 3.2vw, 36px);
+}
+.receiptHead .lede {
+  margin-top: 8px;
+  font-size: 15px;
 }
 .receiptStamp {
   display: block;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 .receiptBody {
-  padding: 32px 0 48px;
+  padding: 20px 0 40px;
 }
-.receiptFile {
-  margin: 0 0 16px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 20px;
-  line-height: 1.3;
-  color: var(--deep-steel);
+.receiptPanel {
+  gap: 16px;
+}
+.originalFile {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--slate-600);
   overflow-wrap: anywhere;
 }
 .shareBlock {
