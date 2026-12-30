@@ -18,6 +18,8 @@ import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import SaivdStamp from "../SaivdStamp";
 import { DashStatusChip } from "./DashStatusChip";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
+import { imageSendLibraryGate, videoSendLibraryGate } from "./sendLibraryGate";
+import { SealingSweep } from "./SealingShield";
 import { workPageHref, type WorkKind } from "./screens/WorkPieceScreen";
 import { mediaDisplayTitle } from "./mediaDisplayTitle";
 import { displayFileName } from "@/lib/display-file-name";
@@ -288,6 +290,7 @@ export function DashboardVideoCard({
                 {durationLabel}
               </span>
             ) : null}
+            {videoSendLibraryGate(video) === "sealing" ? <SealingSweep /> : null}
           </button>
 
           <div className={styles.dashShareHost}>
@@ -296,6 +299,7 @@ export function DashboardVideoCard({
               mediaId={video.id}
               filename={video.filename}
               publicLinksEnabled={hasWatermarked}
+              sendGate={videoSendLibraryGate(video)}
               libraryActions={
                 <CardLibraryActions
                   workKind="video"
@@ -440,6 +444,9 @@ export function DashboardImageCard({
                 {isProcessing ? "Watermarking…" : "No watermarked copy yet"}
               </span>
             )}
+            {imageSendLibraryGate(image, isWatermarking || isProcessing) === "sealing" ? (
+              <SealingSweep />
+            ) : null}
           </button>
 
           <div className={styles.dashShareHost}>
@@ -448,6 +455,7 @@ export function DashboardImageCard({
               mediaId={image.id}
               filename={image.filename}
               publicLinksEnabled={hasWatermarked}
+              sendGate={imageSendLibraryGate(image, isWatermarking || isProcessing)}
               libraryActions={
                 <CardLibraryActions
                   workKind="image"

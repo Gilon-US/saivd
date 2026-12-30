@@ -27,6 +27,8 @@ export const content = {
     preferences: "Preferences",
     sendToLibrary: "Send to Library",
     sendToLibraryHint: "Then paste it in your Library under Add from Studio.",
+    sendToLibrarySealing: "Sealing in progress. You can send it to Library when it's done.",
+    sendToLibraryFailed: "Sealing didn't finish. Bind this file again.",
     profile: "Profile",
     settings: "Settings",
     startBinding: "Start binding",
