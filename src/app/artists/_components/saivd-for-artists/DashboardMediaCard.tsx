@@ -9,27 +9,12 @@ import { DashboardImageViewer } from "./DashboardImageViewer";
 import { OriginalSlotThumb } from "./OriginalSlotThumb";
 import { formatDurationSeconds } from "./dashMediaMeta";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
-import { downloadOriginalImageFile } from "./dashOriginalDownload";
 import { content } from "./content";
-import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import type { Video } from "@/components/video/VideoGrid";
 import type { ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
-import { useToast } from "@/hooks/useToast";
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
-import { TrashIcon } from "lucide-react";
 import SaivdStamp from "../SaivdStamp";
 import { DashStatusChip } from "./DashStatusChip";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
@@ -66,21 +51,18 @@ function CardHead({
   detailLine,
   deleteControl,
   collapseControl,
-  selectControl,
   showStamp = false,
 }: {
   displayTitle: string;
   detailLine: string;
-  deleteControl: ReactNode;
+  deleteControl?: ReactNode;
   collapseControl?: ReactNode;
-  selectControl?: ReactNode;
   /** Full view: Saivd stamp at Library size (never under 48px). */
   showStamp?: boolean;
 }) {
   return (
     <div className={styles.dashCardHead}>
       <div className={styles.dashCardHeadLead}>
-        {selectControl}
         <div className={styles.dashCardHeadText}>
           <h3 className={styles.dashCardTitle} title={displayTitle}>
             {displayTitle}
@@ -91,7 +73,7 @@ function CardHead({
       <div className={styles.dashCardHeadActions}>
         {collapseControl}
         {showStamp ? <SaivdStamp size={48} /> : null}
-        {deleteControl}
+        {deleteControl ?? null}
       </div>
     </div>
   );
@@ -141,43 +123,50 @@ function OutlineActionButton({
   );
 }
 
+function ActionTip({
+  tip,
+  children,
+}: {
+  tip: string;
+  children: ReactNode;
+}) {
+  return (
+    <span className={styles.dashShareTip}>
+      {children}
+      <span className={styles.dashShareTipBubble} role="tooltip">
+        {tip}
+      </span>
+    </span>
+  );
+}
+
 function CardLibraryActions({
   workKind,
   workId,
   hasWatermarked,
-  hasOriginalFile,
-  downloadingOriginal,
   onDownloadSealed,
-  onDownloadOriginal,
 }: {
   workKind: WorkKind;
   workId: string;
   hasWatermarked: boolean;
-  hasOriginalFile: boolean;
-  downloadingOriginal: boolean;
   onDownloadSealed: () => void;
-  onDownloadOriginal: () => void;
 }) {
   return (
     <div className={styles.dashShareLibraryRow}>
       <div className={styles.dashShareActionRow}>
-        <Link className={styles.dashShareOutlineBtn} href={workPageHref(workKind, workId)}>
-          Open work page
-        </Link>
+        <ActionTip tip={content.dashboard.openWorkPageTip}>
+          <Link className={styles.dashShareOutlineBtn} href={workPageHref(workKind, workId)}>
+            Open work page
+          </Link>
+        </ActionTip>
         {hasWatermarked ? (
-          <OutlineActionButton onClick={onDownloadSealed}>
-            {content.dashboard.downloadSealedCopy}
-          </OutlineActionButton>
-        ) : null}
-        {hasOriginalFile ? (
-          <OutlineActionButton onClick={onDownloadOriginal} disabled={downloadingOriginal}>
-            {downloadingOriginal ? content.dashboard.downloading : content.dashboard.downloadOriginalNotSealed}
-          </OutlineActionButton>
+          <ActionTip tip={content.dashboard.downloadSealedTip}>
+            <OutlineActionButton onClick={onDownloadSealed}>
+              {content.dashboard.downloadSealedCopy}
+            </OutlineActionButton>
+          </ActionTip>
         ) : null}
       </div>
-      {hasOriginalFile ? (
-        <p className={styles.dashOriginalDownloadNote}>{content.dashboard.downloadOriginalNote}</p>
-      ) : null}
     </div>
   );
 }
@@ -188,17 +177,12 @@ export type DashboardVideoCardProps = {
   isOpening: boolean;
   onPlay: (video: Video, variant: "original" | "watermarked") => void;
   onDownload: (video: Video, variant: "upload" | "watermarked") => void;
-  onDownloadOriginal: (video: Video) => void | Promise<void>;
   onCreateWatermark: (video: Video) => void;
   onRetryPreparation: (video: Video) => void;
   retryingPreparation?: boolean;
-  onDelete: (video: Video) => void;
   collapseControl?: ReactNode;
   /** Compact-wall expand: modest true-aspect thumb beside share. */
   compactExpand?: boolean;
-  selectMode?: boolean;
-  selected?: boolean;
-  onSelectedChange?: (next: boolean) => void;
 };
 
 export function DashboardVideoCard({
@@ -207,30 +191,14 @@ export function DashboardVideoCard({
   isOpening,
   onPlay,
   onDownload,
-  onDownloadOriginal,
   onCreateWatermark,
   onRetryPreparation,
   retryingPreparation = false,
-  onDelete,
   collapseControl,
   compactExpand = false,
-  selectMode = false,
-  selected = false,
-  onSelectedChange,
 }: DashboardVideoCardProps) {
   const hasWatermarked = hasWatermarkedCopy(video);
-  const [downloadingOriginal, setDownloadingOriginal] = useState(false);
-  const hasOriginalFile = Boolean(video.original_url) && !video.original_purged_at;
   const durationLabel = formatDurationSeconds((video as VideoWithDuration).duration);
-
-  const handleDownloadOriginalFile = async () => {
-    setDownloadingOriginal(true);
-    try {
-      await onDownloadOriginal(video);
-    } finally {
-      setDownloadingOriginal(false);
-    }
-  };
   const normalizing =
     video.normalization_status === "pending" || video.normalization_status === "normalizing";
   const originalSrc =
@@ -260,7 +228,6 @@ export function DashboardVideoCard({
       className={cx(
         styles.dashCard,
         compactExpand && styles.dashCardCompactExpand,
-        selected && styles.dashCardSelected,
       )}
     >
       <CardHead
@@ -268,31 +235,6 @@ export function DashboardVideoCard({
         detailLine={detailLine}
         collapseControl={collapseControl}
         showStamp={!compactExpand}
-        selectControl={
-          selectMode ? (
-            <label className={styles.dashSelectCheck}>
-              <span className={styles.visuallyHidden}>Select {mediaDisplayTitle(video)}</span>
-              <input
-                type="checkbox"
-                checked={selected}
-                onChange={(e) => onSelectedChange?.(e.target.checked)}
-              />
-            </label>
-          ) : null
-        }
-        deleteControl={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={styles.dashCardDelete}
-            onClick={() => onDelete(video)}
-            aria-label={`Delete ${displayFileName(video.filename)}`}
-            title={`Delete ${displayFileName(video.filename)}`}
-          >
-            <TrashIcon className="h-4 w-4" />
-          </Button>
-        }
       />
 
       <div className={styles.dashWmShare}>
@@ -359,10 +301,7 @@ export function DashboardVideoCard({
                   workKind="video"
                   workId={video.id}
                   hasWatermarked={hasWatermarked}
-                  hasOriginalFile={hasOriginalFile}
-                  downloadingOriginal={downloadingOriginal}
                   onDownloadSealed={() => onDownload(video, "watermarked")}
-                  onDownloadOriginal={() => void handleDownloadOriginalFile()}
                 />
               }
             />
@@ -392,15 +331,11 @@ export type DashboardImageCardProps = {
   onRefresh: () => void;
   /** Fired when Create/Refresh watermark is clicked (session wait tracking). */
   onWatermarkRequested?: () => void;
-  onDelete: (id: string) => Promise<void>;
   displayFilter?: string;
   conversionRevision?: string;
   collapseControl?: ReactNode;
   /** Compact-wall expand: modest true-aspect thumb beside share. */
   compactExpand?: boolean;
-  selectMode?: boolean;
-  selected?: boolean;
-  onSelectedChange?: (next: boolean) => void;
 };
 
 export function DashboardImageCard({
@@ -408,30 +343,22 @@ export function DashboardImageCard({
   detailLine,
   onRefresh,
   onWatermarkRequested,
-  onDelete,
   displayFilter,
   conversionRevision,
   collapseControl,
   compactExpand = false,
-  selectMode = false,
-  selected = false,
-  onSelectedChange,
 }: DashboardImageCardProps) {
   const {
-    deleting,
     isWatermarking,
     isProcessing,
     handleCreateWatermark,
     handleDownloadEnvelope,
-    handleDelete,
-  } = useImageCardActions(image, onDelete, onRefresh);
+  } = useImageCardActions(image, async () => undefined, onRefresh);
 
   const requestWatermark = () => {
     onWatermarkRequested?.();
     void handleCreateWatermark();
   };
-  const { toast } = useToast();
-  const [downloadingOriginal, setDownloadingOriginal] = useState(false);
 
   const hasWatermarked = hasWatermarkedCopy(image) && !isWatermarking;
   const status = imageDashStatus(image, isWatermarking || isProcessing);
@@ -458,32 +385,11 @@ export function DashboardImageCard({
     setViewerOpen(true);
   };
 
-  const handleDownloadOriginalFile = async () => {
-    setDownloadingOriginal(true);
-    try {
-      await downloadOriginalImageFile(image.id, image.filename);
-      toast({
-        title: "Download started",
-        description: displayFileName(image.filename),
-        variant: "success",
-      });
-    } catch (error) {
-      toast({
-        title: "Download failed",
-        description: error instanceof Error ? error.message : "Failed to download original file.",
-        variant: "error",
-      });
-    } finally {
-      setDownloadingOriginal(false);
-    }
-  };
-
   return (
     <article
       className={cx(
         styles.dashCard,
         compactExpand && styles.dashCardCompactExpand,
-        selected && styles.dashCardSelected,
       )}
     >
       <CardHead
@@ -491,53 +397,6 @@ export function DashboardImageCard({
         detailLine={detailLine}
         collapseControl={collapseControl}
         showStamp={!compactExpand}
-        selectControl={
-          selectMode ? (
-            <label className={styles.dashSelectCheck}>
-              <span className={styles.visuallyHidden}>Select {mediaDisplayTitle(image)}</span>
-              <input
-                type="checkbox"
-                checked={selected}
-                onChange={(e) => onSelectedChange?.(e.target.checked)}
-              />
-            </label>
-          ) : null
-        }
-        deleteControl={
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className={styles.dashCardDelete}
-                disabled={deleting}
-                aria-label={`Delete ${displayFileName(image.filename)}`}
-                title={`Delete ${displayFileName(image.filename)}`}
-              >
-                {deleting ? <LoadingSpinner size="sm" /> : <TrashIcon className="h-4 w-4" />}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete image?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will permanently delete <span className="font-medium">{displayFileName(image.filename)}</span> (original and
-                  watermarked versions). This action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={() => void handleDelete()}
-                >
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        }
       />
 
       <div className={styles.dashWmShare}>
@@ -594,10 +453,7 @@ export function DashboardImageCard({
                   workKind="image"
                   workId={image.id}
                   hasWatermarked={hasWatermarked}
-                  hasOriginalFile={Boolean(image.original_url)}
-                  downloadingOriginal={downloadingOriginal}
                   onDownloadSealed={() => void handleDownloadEnvelope("watermarked")}
-                  onDownloadOriginal={() => void handleDownloadOriginalFile()}
                 />
               }
             />

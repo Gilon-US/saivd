@@ -5,33 +5,24 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckSquareIcon, UploadIcon, XIcon } from "lucide-react";
+import { UploadIcon, XIcon } from "lucide-react";
 import styles from "../pilot.module.css";
-import { content, fill } from "../content";
+import { content } from "../content";
 import { Shell, cx } from "../ui";
 import { Mark } from "../Logo";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { LibraryToolbar } from "../LibraryToolbar";
 import { UploadModal } from "@/components/video/UploadModal";
-import { PurgeOriginalsButton } from "@/components/video/PurgeOriginalsButton";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
-import { useToast } from "@/hooks/useToast";
 import type { MediaUploadResult } from "@/components/media/MediaUploader";
 import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
 import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
-import {
-  formatBytes,
-  formatContentType,
-  formatDurationSeconds,
-  formatUploadDate,
-  joinDetailParts,
-} from "../dashMediaMeta";
+import { formatUploadDate } from "../dashMediaMeta";
 import {
   EMPTY_PANEL_FILTERS,
   collectFileTypeLabels,
-  fileTypeLabel,
   filterLibraryItems,
   hasWatermarkedCopy,
   libraryFiltersActive,
@@ -86,7 +77,6 @@ function imageWaitingForWatermark(
 
 export default function DashboardScreen() {
   const c = content.dashboard;
-  const { toast } = useToast();
   const [tab, setTab] = useState<MediaTab>("videos");
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -96,8 +86,6 @@ export default function DashboardScreen() {
   const [viewMode, setViewMode] = useState<LibraryViewMode>("compact");
   const [videoPage, setVideoPage] = useState(1);
   const [imagePage, setImagePage] = useState(1);
-  const [selectMode, setSelectMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   /** Image ids awaiting a watermark this session (upload or Create/Refresh watermark). */
   const [sessionWatermarkPendingIds, setSessionWatermarkPendingIds] = useState<Set<string>>(
     () => new Set(),
@@ -138,7 +126,6 @@ export default function DashboardScreen() {
     error: imagesError,
     refresh: refreshImages,
     refreshSilently: refreshImagesSilently,
-    deleteImage,
     pagination: imagesPagination,
   } = useImages({
     page: imagePage,
@@ -228,61 +215,32 @@ export default function DashboardScreen() {
   const activeFiltered = tab === "videos" ? filteredVideos : filteredImages;
   const activeTotal = tab === "videos" ? videos.length : images.length;
 
-  useEffect(() => {
-    setSelectedIds(new Set());
-  }, [tab, videoPage, imagePage]);
-
   const videoDetailsById = Object.fromEntries(
     videosWithExtras.map((video) => {
       const uploaded = formatUploadDate(video.upload_date);
-      return [
-        video.id,
-        joinDetailParts([
-          formatDurationSeconds(video.duration),
-          formatBytes(video.filesize),
-          formatContentType(video.content_type),
-          uploaded ? `Uploaded ${uploaded}` : null,
-        ]),
-      ];
+      return [video.id, uploaded ? `Uploaded ${uploaded}` : ""];
     }),
   );
 
   const videoCompactMetaById = Object.fromEntries(
-    videosWithExtras.map((video) => [
-      video.id,
-      joinDetailParts([
-        fileTypeLabel(video.content_type, video.filename),
-        formatBytes(video.filesize),
-        formatUploadDate(video.upload_date),
-      ]),
-    ]),
+    videosWithExtras.map((video) => {
+      const uploaded = formatUploadDate(video.upload_date);
+      return [video.id, uploaded ? `Uploaded ${uploaded}` : ""];
+    }),
   );
 
   const imageDetailsById = Object.fromEntries(
     images.map((image) => {
       const uploaded = formatUploadDate(image.created_at);
-      const dims = image.width && image.height ? `${image.width}×${image.height}` : null;
-      return [
-        image.id,
-        joinDetailParts([
-          dims,
-          formatBytes(image.file_size),
-          formatContentType(image.content_type),
-          uploaded ? `Uploaded ${uploaded}` : null,
-        ]),
-      ];
+      return [image.id, uploaded ? `Uploaded ${uploaded}` : ""];
     }),
   );
 
   const imageCompactMetaById = Object.fromEntries(
-    images.map((image) => [
-      image.id,
-      joinDetailParts([
-        fileTypeLabel(image.content_type, image.filename),
-        formatBytes(image.file_size),
-        formatUploadDate(image.created_at),
-      ]),
-    ]),
+    images.map((image) => {
+      const uploaded = formatUploadDate(image.created_at);
+      return [image.id, uploaded ? `Uploaded ${uploaded}` : ""];
+    }),
   );
 
   const anyImageWaiting = useMemo(
@@ -367,28 +325,6 @@ export default function DashboardScreen() {
     setSort("newest");
     setFilterOpen(false);
   };
-
-  const toggleSelectMode = () => {
-    setSelectMode((on) => {
-      if (on) setSelectedIds(new Set());
-      return !on;
-    });
-  };
-
-  const setItemSelected = (id: string, next: boolean) => {
-    setSelectedIds((prev) => {
-      const copy = new Set(prev);
-      if (next) copy.add(id);
-      else copy.delete(id);
-      return copy;
-    });
-  };
-
-  const selectVisible = () => {
-    setSelectedIds(new Set(activeFiltered.map((item) => item.id)));
-  };
-
-  const clearSelection = () => setSelectedIds(new Set());
 
   const handleUploadComplete = (result: MediaUploadResult) => {
     if (result.kind !== "video") return;
@@ -493,43 +429,8 @@ export default function DashboardScreen() {
               viewMode={viewMode}
               onViewModeChange={setAndStoreViewMode}
               showViewToggle
-              leadingControl={
-                <button
-                  type="button"
-                  className={cx(styles.libToolbarSelectBtn, selectMode && styles.libToolbarSelectBtnOn)}
-                  aria-pressed={selectMode}
-                  onClick={toggleSelectMode}
-                >
-                  <CheckSquareIcon className="h-4 w-4" aria-hidden="true" />
-                  {selectMode ? c.doneSelecting : c.select}
-                </button>
-              }
             />
-            {tab === "videos" ? (
-              <div className={styles.libSelectBulkRow}>
-                <PurgeOriginalsButton onPurged={refresh} />
-              </div>
-            ) : null}
           </div>
-
-          {selectMode ? (
-            <div className={styles.libSelectBulkRow} role="group" aria-label={c.selectActions}>
-              <button type="button" className={styles.libClearAll} onClick={selectVisible}>
-                {c.selectThisPage}
-              </button>
-              <button
-                type="button"
-                className={styles.libClearAll}
-                onClick={clearSelection}
-                disabled={selectedIds.size === 0}
-              >
-                {c.clearSelection}
-              </button>
-              <span className={styles.onProfileBulkCount}>
-                {fill(c.selectedCount, { count: selectedIds.size })}
-              </span>
-            </div>
-          ) : null}
 
           {filtersOn ? (
             <div className={styles.libShowing}>
@@ -603,9 +504,6 @@ export default function DashboardScreen() {
                   onRefresh={refresh}
                   onSilentRefresh={refreshSilently}
                   onOpenUploadModal={openUpload}
-                  selectMode={selectMode}
-                  selectedIds={selectedIds}
-                  onSelectedChange={setItemSelected}
                 />
               ) : (
                 <DashboardImageGrid
@@ -619,14 +517,6 @@ export default function DashboardScreen() {
                   onWatermarkRequested={markImagesWatermarkPending}
                   watermarkPendingIds={sessionWatermarkPendingIds}
                   onOpenUploadModal={openUpload}
-                  onDelete={async (id) => {
-                    await deleteImage(id);
-                    toast({ title: "Image deleted", variant: "success" });
-                    void refreshImagesSilently();
-                  }}
-                  selectMode={selectMode}
-                  selectedIds={selectedIds}
-                  onSelectedChange={setItemSelected}
                 />
               )}
             </div>

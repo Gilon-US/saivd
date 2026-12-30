@@ -7,13 +7,15 @@
  */
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
 import { useVideoActions } from "@/hooks/useVideoActions";
 import { useVideos } from "@/hooks/useVideos";
+import { useToast } from "@/hooks/useToast";
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import styles from "../../ArtistWork.module.css";
 import {
@@ -21,12 +23,25 @@ import {
   imageDashStatus,
   videoDashStatus,
 } from "../dashMediaStatus";
-import { hasWatermarkedCopy } from "../dashLibraryUtils";
+import { fileTypeLabel, hasWatermarkedCopy } from "../dashLibraryUtils";
+import { formatBytes, joinDetailParts } from "../dashMediaMeta";
+import { downloadOriginalImageFile } from "../dashOriginalDownload";
+import { content, fill } from "../content";
 import { mediaDisplayTitle } from "../mediaDisplayTitle";
 import { displayFileName } from "@/lib/display-file-name";
 import SaivdStamp from "../../SaivdStamp";
 import { Shell, cx } from "../ui";
 import { SendToLibraryControl } from "../SendToLibraryControl";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   c2paStatusLabel,
   formatOwnerLocationLine,
@@ -104,6 +119,7 @@ export function workPageHref(kind: WorkKind, id: string): string {
 }
 
 export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
+  const router = useRouter();
   const { profile } = useProfile();
   const artistName = profile?.display_name?.trim() || profile?.email || "You";
   const shortName = firstName(artistName);
@@ -120,6 +136,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
     images,
     isLoading: imagesLoading,
     refresh: refreshImages,
+    deleteImage,
   } = useImages({ limit: 100 });
 
   const videoActions = useVideoActions({
@@ -138,9 +155,15 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
   );
 
   const imageActions = useImageCardActions(image ?? EMPTY_IMAGE, async () => {}, refreshImages);
+  const { toast } = useToast();
 
   const [licenseOpen, setLicenseOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(true);
+  const [downloadingOriginal, setDownloadingOriginal] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletingWork, setDeletingWork] = useState(false);
+  const armedVideoDelete = useRef(false);
+  const deleteStarted = useRef(false);
 
   const loading = kind === "video" ? videosLoading : imagesLoading;
   const found = kind === "video" ? Boolean(video) : Boolean(image);
@@ -205,6 +228,97 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
     if (!ready) return;
     if (video) void videoActions.handleDownloadEnvelope(video, "watermarked");
     if (image) void imageActions.handleDownloadEnvelope("watermarked");
+  };
+
+  const hasOriginalFile = video
+    ? Boolean(video.original_url) && !video.original_purged_at
+    : Boolean(image?.original_url);
+  const videoExtras = video as (typeof video & {
+    filesize?: number | null;
+    content_type?: string | null;
+  }) | null;
+  const originalFileType = video
+    ? fileTypeLabel(videoExtras?.content_type, video.filename)
+    : image
+      ? fileTypeLabel(image.content_type, image.filename)
+      : null;
+  const originalFileDetail = joinDetailParts([
+    originalFileType && originalFileType !== "Unknown" ? originalFileType : null,
+    video ? formatBytes(videoExtras?.filesize) : image ? formatBytes(image.file_size) : null,
+  ]);
+  const originalFileMeta = originalFileDetail
+    ? fill(content.dashboard.originalFileMeta, { detail: originalFileDetail })
+    : null;
+
+  const downloadOriginal = async () => {
+    if (!hasOriginalFile || downloadingOriginal) return;
+    setDownloadingOriginal(true);
+    try {
+      if (video) {
+        await videoActions.handleDownloadOriginal(video);
+        return;
+      }
+      if (image) {
+        await downloadOriginalImageFile(image.id, image.filename);
+        toast({
+          title: "Download started",
+          description: displayFileName(image.filename),
+          variant: "success",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Download failed",
+        description: error instanceof Error ? error.message : "Failed to download original file.",
+        variant: "error",
+      });
+    } finally {
+      setDownloadingOriginal(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!armedVideoDelete.current) return;
+    if (!videoActions.deleteDialog.isOpen || !videoActions.deleteDialog.video) return;
+    armedVideoDelete.current = false;
+    void videoActions.handleDeleteConfirm().finally(() => {
+      setDeletingWork(false);
+      setDeleteOpen(false);
+    });
+  }, [videoActions, videoActions.deleteDialog.isOpen, videoActions.deleteDialog.video]);
+
+  useEffect(() => {
+    if (deleteStarted.current && !loading && !found) {
+      router.push("/artists/dashboard");
+    }
+  }, [loading, found, router]);
+
+  const confirmDeleteWork = async () => {
+    if (deletingWork) return;
+    setDeletingWork(true);
+    deleteStarted.current = true;
+    try {
+      if (image) {
+        await deleteImage(image.id);
+        router.push("/artists/dashboard");
+        return;
+      }
+      if (video) {
+        armedVideoDelete.current = true;
+        videoActions.handleDeleteClick(video);
+        return;
+      }
+      deleteStarted.current = false;
+      setDeletingWork(false);
+    } catch (error) {
+      deleteStarted.current = false;
+      setDeletingWork(false);
+      toast({
+        title: content.dashboard.deleteWorkFailed,
+        description: error instanceof Error ? error.message : content.dashboard.deleteWorkFailed,
+        variant: "error",
+      });
+    }
   };
 
   if (!loading && !found) {
@@ -420,12 +534,72 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                       </button>
                     ) : null}
                   </div>
+                  {hasOriginalFile ? (
+                    <div className={styles.originalDownload}>
+                      <div className={styles.originalDownloadRow}>
+                        <button
+                          type="button"
+                          className={cx(styles.btn, styles.btnPaper)}
+                          onClick={() => void downloadOriginal()}
+                          disabled={downloadingOriginal}
+                        >
+                          {downloadingOriginal
+                            ? content.dashboard.downloading
+                            : content.dashboard.downloadOriginalNotSealed}
+                        </button>
+                        {originalFileMeta ? (
+                          <p className={styles.originalFileMeta}>{originalFileMeta}</p>
+                        ) : null}
+                      </div>
+                      <p className={styles.originalDownloadNote}>
+                        {content.dashboard.downloadOriginalNote}
+                      </p>
+                    </div>
+                  ) : null}
                 </section>
               </div>
             </div>
           </div>
+          {found ? (
+            <div className={styles.deleteWorkWrap}>
+              <button
+                type="button"
+                className={styles.deleteWorkBtn}
+                onClick={() => setDeleteOpen(true)}
+                disabled={deletingWork}
+              >
+                {content.dashboard.deleteThisWork}
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
+
+      <AlertDialog open={deleteOpen} onOpenChange={(open) => !deletingWork && setDeleteOpen(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{content.dashboard.deleteThisWorkTitle}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {kind === "video"
+                ? content.dashboard.deleteVideoConfirm
+                : content.dashboard.deleteImageConfirm}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingWork}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deletingWork}
+              onClick={(event) => {
+                event.preventDefault();
+                void confirmDeleteWork();
+              }}
+            >
+              {deletingWork ? content.dashboard.deletingWork : content.dashboard.deleteThisWork}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {videoActions.videoPlayer.videoUrl ? (
         <VideoPlayer
