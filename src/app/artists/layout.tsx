@@ -8,7 +8,6 @@ import {LogoutButton} from "@/components/auth/LogoutButton";
 import {ProfileProvider, useProfile} from "@/contexts/ProfileContext";
 import {useAuth} from "@/contexts/AuthContext";
 import {isStaffProfile} from "@/lib/app-role";
-import packageJson from "../../../package.json";
 import {Lockup} from "./_components/saivd-for-artists/Logo";
 import {content} from "./_components/saivd-for-artists/content";
 import styles from "./_components/saivd-for-artists/pilot.module.css";
@@ -307,23 +306,6 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
           </nav>
         </header>
         <main className={mainPad}>{children}</main>
-        <footer
-          className={
-            isStudioPage
-              ? styles.studioPageLayoutFooter
-              : "bg-white dark:bg-gray-800 shadow-inner py-4"
-          }
-        >
-          <div
-            className={
-              isStudioPage
-                ? styles.studioPageLayoutFooterInner
-                : "container mx-auto px-4 text-center text-sm text-gray-500"
-            }
-          >
-            © {new Date().getFullYear()} SAIVD Artists. All rights reserved. v{packageJson.version}
-          </div>
-        </footer>
       </div>
     </div>
   );

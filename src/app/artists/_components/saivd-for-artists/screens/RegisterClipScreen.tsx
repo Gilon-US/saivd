@@ -69,6 +69,8 @@ type ReceiptState = {
 
 const STEP_LABELS = ["Choose a file", "Add details", "Bind"] as const;
 const STORAGE_USAGE_UNREADABLE = "Storage usage could not be read";
+/** Category, licensing, and reshare stay in the tree until those fields are saved. */
+const SHOW_UNSAVED_BIND_FIELDS = false;
 
 /** Friendly phase copy — maps hook phases without inventing pipeline steps. */
 function registerPhaseMessage(
@@ -670,6 +672,7 @@ export default function RegisterClipScreen() {
   })();
 
   const typeLabel = mediaKind === "video" ? "Video" : mediaKind === "image" ? "Image" : "—";
+  const kindWord = mediaKind === "image" ? "image" : "video";
   const primaryFile = files[0] ?? null;
   const sizeLabel =
     files.length === 1
@@ -733,13 +736,13 @@ export default function RegisterClipScreen() {
                   mediaKind={receipt.kind}
                   mediaId={receipt.id}
                   filename={receipt.filename}
-                  buttonClassName={cx(styles.btn, styles.btnOutline)}
+                  buttonClassName={cx(styles.btn, styles.btnPrimary)}
                 />
               </div>
 
               <div className={styles.actions}>
-                <Link href="/artists/dashboard" className={cx(styles.btn, styles.btnPrimary)}>
-                  Go to dashboard
+                <Link href="/artists/dashboard" className={cx(styles.btn, styles.btnOutline)}>
+                  Go to Studio
                 </Link>
                 {receipt.id ? (
                   <Link
@@ -750,7 +753,7 @@ export default function RegisterClipScreen() {
                   </Link>
                 ) : null}
                 <button type="button" className={cx(styles.btn, styles.btnOutline)} onClick={resetAll}>
-                  Bind another clip
+                  {receipt.kind === "image" ? "Bind another image" : "Bind another video"}
                 </button>
               </div>
             </div>
@@ -765,7 +768,7 @@ export default function RegisterClipScreen() {
       <div className={styles.page}>
         <header className={styles.head}>
           <div className={styles.container}>
-            <p className={styles.eyebrow}>Bind a clip</p>
+            <p className={styles.eyebrow}>Bind your work</p>
             <h1 className={styles.title}>Bind it before you post it.</h1>
             <p className={styles.lede}>Your name and the date, locked to this exact file.</p>
           </div>
@@ -908,6 +911,7 @@ export default function RegisterClipScreen() {
                         maxLength={2000}
                       />
                     </label>
+                    {SHOW_UNSAVED_BIND_FIELDS ? (
                     <label className={styles.field} htmlFor="bind-category">
                       <span className={styles.fieldLabel}>{content.register.fieldCategory}</span>
                       <span className={styles.fieldHint}>
@@ -932,6 +936,7 @@ export default function RegisterClipScreen() {
                         ))}
                       </select>
                     </label>
+                    ) : null}
 
                     <div className={styles.field}>
                       <p className={styles.sectionTitle}>Content Credentials (C2PA)</p>
@@ -1033,8 +1038,7 @@ export default function RegisterClipScreen() {
                       <label className={styles.field} htmlFor="bind-loc-vis">
                         <span className={styles.fieldLabel}>Public visibility</span>
                         <span className={styles.fieldHint}>
-                          Nothing public until you opt in. Public pages are not updated in this
-                          pass.
+                          Nothing public until you opt in.
                         </span>
                         <select
                           id="bind-loc-vis"
@@ -1079,6 +1083,8 @@ export default function RegisterClipScreen() {
                       ) : null}
                     </div>
 
+                    {SHOW_UNSAVED_BIND_FIELDS ? (
+                    <>
                     <label className={styles.checkRow}>
                       <input
                         type="checkbox"
@@ -1108,10 +1114,8 @@ export default function RegisterClipScreen() {
                         </span>
                       </span>
                     </label>
-                    <p className={styles.previewNote}>
-                      Preview: licensing and reshare aren&apos;t saved yet. Title, caption, C2PA
-                      status, and location are saved when you bind.
-                    </p>
+                    </>
+                    ) : null}
                   </div>
                   <div className={styles.actions}>
                     <button
@@ -1158,8 +1162,12 @@ export default function RegisterClipScreen() {
                         ["Location visibility", locationVisibility],
                         ["Size", sizeLabel],
                         ["Type", typeLabel],
-                        ["License requests", licensing ? "On" : "Off"],
-                        ["Reshares", reshare ? "On" : "Off"],
+                        ...(SHOW_UNSAVED_BIND_FIELDS
+                          ? ([
+                              ["License requests", licensing ? "On" : "Off"],
+                              ["Reshares", reshare ? "On" : "Off"],
+                            ] as const)
+                          : []),
                       ] as const
                     ).map(([label, value]) => (
                       <li key={label} className={styles.recordRow}>
@@ -1181,13 +1189,11 @@ export default function RegisterClipScreen() {
                       />
                       <span>
                         <span className={styles.checkLabel}>
-                          I hold the rights to this clip, or I have permission from whoever does to
+                          I hold the rights to this {kindWord}, or I have permission from whoever does to
                           bind it here.
                         </span>
-                        <span className={styles.checkHint}>Draft wording, for counsel to review.</span>
                       </span>
                     </label>
-                    <p className={styles.previewNote}>Preview: this statement isn&apos;t saved yet.</p>
                   </div>
                   {!rightsStated ? (
                     <p className={styles.note}>Tick the statement to bind.</p>
@@ -1249,7 +1255,7 @@ export default function RegisterClipScreen() {
                       disabled={!rightsStated || registering || storageCheckFailed}
                       onClick={openBindConfirm}
                     >
-                      {registering ? "Binding…" : "Bind this clip"}
+                      {registering ? "Binding…" : `Bind this ${kindWord}`}
                     </button>
                   </div>
                 </>
