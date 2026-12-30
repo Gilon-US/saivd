@@ -1,6 +1,7 @@
 # Saivd for Artists: build plan, CREATOR repo (Gilon-US/saivd)
 
 Version 3, Dec 16, 2026, after Andrew's call with Elon. Replaces the Dec 15 plan (v2).
+Refreshed Dec 26, 2026 to match `main`.
 This file lives at src/app/artists/BUILD_PLAN.md in Gilon-US/saivd. Its twin for the viewer repo lives at
 src/app/artists/BUILD_PLAN.md in Gilon-US/saivd-viewer. Build here only what this file lists.
 
@@ -12,9 +13,9 @@ src/app/artists/BUILD_PLAN.md in Gilon-US/saivd-viewer. Build here only what thi
 - This repo is the artist's full repository: the unwatermarked file and the watermarked copy. A piece goes
   to the viewer by claim-by-link (a one-time link; the viewer copies the watermarked file across). The two
   databases are kept apart. Nothing here calls the viewer, and the viewer never calls this repo.
-- Nothing moves from here to the viewer. The viewer rebuilds its own Dashboard, Work page and Profile from
-  scratch (its own plan). The Dashboard here stays as the artist's creator library. The Profile and Profile
-  editor here are retired once the viewer Profile is live (item 2b).
+- Nothing moves from here to the viewer. The viewer rebuilds its own Binding Studio, Work page and Profile from
+  scratch (its own plan). Binding Studio here stays as the artist's creator library. The Profile and Profile
+  editor here stay live until the viewer Profile is public (item 2b).
 
 ## How to use this file (every session)
 Opener: "Read src/app/artists/BUILD_PLAN.md and PAGES.md, then build the next unchecked item."
@@ -51,7 +52,7 @@ Wording (copy, aria-labels, alt text)
 - Never use: original, protected, authentic, verified, verified original, certified, certificate, official,
   Vault. Never show the word "pilot". A failed check is "not a Saivd-registered copy", never "fake".
 - "Artist", not creator or user. Sentence case. No emoji. No exclamation marks.
-- The nav label for the register page is "Bind" (PR 49). The page itself still says "Register".
+- The nav button for the bind page is "Start binding". The page heading is "Bind it before you post it."
 Look
 - Deep steel #0f2e3f, lime #c9ea6e (one solid lime button per view), mist #c9d6de / #d9e2e8, steel #4e7690.
 - Archivo headings, IBM Plex Sans text, IBM Plex Mono for record IDs, dates and eyebrows. SaivdStamp from
@@ -71,10 +72,8 @@ Data facts
       ~/code/saivd-unlink-audit (move UNLINK_PUBLIC_LINKS_AUDIT.md into src/app/artists/ docs first if Andrew
       wants to keep it), delete the leftover folder ~/code/saivd-work-page, and delete local branches already
       merged into main. List everything first. Delete nothing that isn't merged.
-- [~] 0c. (PR 64 open, not merged.) Delete the sample pages: /artists/register, /artists/register/receipt/[id], /artists/by/[handle],
-      /artists/license/[id]. stash@{0} already does most of this: show it, then redo it cleanly on a new branch
-      rather than applying it blind. Search src/ for links to each page first. Remove _pilot files nothing
-      imports any more. Keep the Discover mock for now. Update PAGES.md.
+- [x] 0c. (PR 64.) Sample pages removed: /artists/register, /artists/register/receipt/[id], /artists/by/[handle],
+      /artists/license/[id]. Discover mock stays. PAGES.md updated with this refresh.
 - [ ] 0d. Update PAGES.md for the split: mark each page "stays on creator", "viewer rebuilds its own" or
       "retire later", per the section "Which repo does what". Text only.
 
@@ -82,20 +81,19 @@ Data facts
 - [x] N1. Dashboard retired → Studio (labels only; addresses unchanged). Page heading and tab title
       "Binding Studio" / "Binding Studio | Saivd for Artists". Hero line under eyebrow: "Watermark, bind and
       store your originals." Header: Studio · Library · Profile · Discover, then Start binding (lime),
-      name/email, account menu (Settings, Log out). Library opens https://viewer.saivd.io/artists/videos
-      (same tab, signed-in artists). Vault copy → "Your Binding Studio holds". "On profile" toggle →
-      "Add to Library" (same claim-link behavior).
+      name/email, account menu (Preferences, Billing, Pricing, Settings for staff, Log out). Library opens
+      https://viewer.saivd.io/artists/videos (same tab, signed-in artists). Preferences opens
+      https://viewer.saivd.io/artists/preferences. Vault copy → "Your Binding Studio holds". "On profile"
+      toggle → "Add to Library" (same claim-link behavior).
 
 ### 1. Binding and naming (this repo's real job)
-- [ ] 1a. Title and caption check, read-only. PR 53 saves a title and caption from the Bind flow. Find what it
-      writes to and whether a migration for those columns is in the repo. Report plainly whether a save can
-      fail today. Don't test-write anything. If the column isn't confirmed, mark 1b BLOCKED (Elon).
-      Note: Elon is looking at one free-text field holding the file's details (read before encryption), the
-      sealed date and time, and the artist's remarks. Title, caption and category may end up in it.
-- [ ] 1b. Category picker on the Bind page. One required pick from a fixed list: Comedy, Music, Film,
-      Documentary, News, Celebrity and entertainment, Portrait, Fashion, Sports, Art and design. UI only until
-      Elon confirms the category column: "Preview: the category isn't saved yet." Keep the list in one file,
-      src/app/artists/_components/categories.ts, so the viewer can copy it.
+- [x] 1a. Title and caption. PR 53 saves a title and caption from the Bind flow onto videos and images.
+      Migration file `supabase/migrations/20261213000000_media_title_caption.sql` is in the repo. Whether
+      that migration is applied on the hosted database is unchecked (see Open on main).
+- [ ] 1b. Category picker shipped on the Bind page as an optional pick, with no Preview line. The list is
+      Comedy, Music, Film, Documentary, News, Celebrity and entertainment, Portrait, Fashion, Sports, Art and
+      design, in `src/app/artists/_components/saivd-for-artists/contentCategories.ts`. The category is not
+      saved. Persistence waits on a category column (Elon).
 - [ ] 1c. Live portrait capture at /artists/verify (planned Dec 12, never built). UI only: front camera,
       head-and-shoulders guide, 3-2-1 countdown, fixed square crop, same output size for everyone, no file
       picker or upload option, nothing saved or uploaded, photo dropped when the page closes. No packages:
@@ -107,18 +105,25 @@ Data facts
       don't change how the download works. (From the Dec 16 call: the file stays downloadable, clearly marked.)
 
 ### 2. Pages the viewer rebuilds
-- [ ] 2a. Dashboard and Work page here: bug fixes only. They stay as the creator library. When the viewer
-      Dashboard has its "Add from my library" button, check this Dashboard reads as the creator library
+- [ ] 2a. Binding Studio and Work page here: bug fixes only. They stay as the creator library. When the viewer
+      library has its "Add from my library" button, check Binding Studio reads as the creator library
       (ASK ANDREW FIRST before any wording change).
-- [ ] 2b. ASK ANDREW FIRST. Retire the Profile and Profile editor here once the viewer Profile is live.
-      Bug fixes only until then. No new features.
+- [ ] 2b. ASK ANDREW FIRST. Retire the Profile and Profile editor here once the viewer Profile is public.
+      The creator Profile is still live. Bug fixes only until then. No new features.
+
+## Open on main
+- Migrations unchecked: title and caption columns are in the repo migration, but hosted apply is not confirmed.
+- Live portrait capture (1c) is not built.
+- Unwatermarked-file download warning (1e) is not on the download controls.
+- Category picker is on the Bind page and is not saved.
+- Creator Profile and Profile editor stay live until the viewer Profile is public.
 
 ## Elon handoffs (BLOCKED until Elon does them; raise one at a time, only when it blocks)
-- Category column (and confirm title and caption) on videos and images. Asked Dec 12-13; his reply: "let's talk".
+- Category column on videos and images. Title and caption columns are in the repo migration; hosted apply is unchecked. Asked Dec 12-13; his reply: "let's talk".
 - Automatic links and sign-in from creator to viewer (Elon exploring; don't build it here).
 - Profile thumbnails still load from the anonymous /api/public/images/{id}/processed route on this side.
 - The shared VideoPlayer still builds a public watch URL for its verification UI.
 
 ## Open decisions (Andrew)
 - ID check (manual call, ID vendor, or payout check only). Until decided, "ID checked" never shows publicly.
-- When to retire the Profile and Profile editor here (2b).
+- When to retire the Profile and Profile editor here (2b), after the viewer Profile is public.
