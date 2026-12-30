@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
+import { useState, type CSSProperties, type ReactNode, type SyntheticEvent } from "react";
 import Link from "next/link";
 import styles from "./pilot.module.css";
 import { cx } from "./ui";
@@ -24,187 +24,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import * as Dialog from "@radix-ui/react-dialog";
 import type { Video } from "@/components/video/VideoGrid";
 import type { ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
 import { useToast } from "@/hooks/useToast";
-import {
-  imageOriginalDownloadUrl,
-  imageProcessedVerificationUrl,
-  imageStandardizedPreviewUrl,
-} from "@/lib/image-verification-url";
-import { TrashIcon, XIcon } from "lucide-react";
+import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
+import { TrashIcon } from "lucide-react";
 import SaivdStamp from "../SaivdStamp";
 import { DashStatusChip } from "./DashStatusChip";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
 import { workPageHref, type WorkKind } from "./screens/WorkPieceScreen";
 import { mediaDisplayTitle } from "./mediaDisplayTitle";
 import { displayFileName } from "@/lib/display-file-name";
-
-function OriginalPreviewLightbox({
-  open,
-  onClose,
-  title,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className={styles.dashLightbox} />
-        <Dialog.Content className={styles.dashOriginalLightbox} aria-describedby={undefined}>
-          <Dialog.Title className={styles.visuallyHidden}>{title}</Dialog.Title>
-          <button
-            type="button"
-            className={styles.dashOriginalLightboxClose}
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <XIcon className="h-5 w-5" aria-hidden="true" />
-          </button>
-          {children}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
-const REPLACE_WATERMARK_BODY =
-  "Saivd will make a new watermarked copy and overwrite the current one. This can't be undone. Your share links keep working and will show the new copy. Copies already downloaded or posted elsewhere may no longer check out.";
-
-/**
- * Quiet More menu for a watermarked copy: view original preview, replace
- * (local confirm), and delete (onDeleteWatermarked → DeleteWatermarkedConfirmDialog).
- */
-function WatermarkedCopyMoreMenu({
-  workKind,
-  workId,
-  disabled,
-  onViewOriginal,
-  viewOriginalEnabled,
-  onReplace,
-  onDeleteWatermarked,
-}: {
-  workKind: WorkKind;
-  workId: string;
-  disabled?: boolean;
-  onViewOriginal?: () => void;
-  viewOriginalEnabled?: boolean;
-  onReplace: () => void;
-  onDeleteWatermarked: () => void;
-}) {
-  const [replaceOpen, setReplaceOpen] = useState(false);
-  const descriptionId = useId();
-
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            className={styles.dashQuietTextBtn}
-            aria-label="More watermarked copy actions"
-          >
-            More
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem asChild>
-            <Link href={workPageHref(workKind, workId)}>Open work page</Link>
-          </DropdownMenuItem>
-          {onViewOriginal ? (
-            <DropdownMenuItem
-              disabled={!viewOriginalEnabled}
-              onSelect={() => {
-                onViewOriginal();
-              }}
-            >
-              View original
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuItem
-            disabled={disabled}
-            onSelect={() => {
-              setReplaceOpen(true);
-            }}
-          >
-            Replace watermarked copy
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            disabled={disabled}
-            onSelect={() => {
-              onDeleteWatermarked();
-            }}
-          >
-            Delete watermarked copy
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <Dialog.Root open={replaceOpen} onOpenChange={setReplaceOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay className={styles.dashReplaceOverlay} />
-          <Dialog.Content
-            className={styles.dashReplaceDialog}
-            aria-describedby={descriptionId}
-            onOpenAutoFocus={(event) => {
-              event.preventDefault();
-              const cancel = (event.currentTarget as HTMLElement).querySelector<HTMLButtonElement>(
-                "[data-replace-cancel]",
-              );
-              cancel?.focus();
-            }}
-          >
-            <Dialog.Title className={styles.dashReplaceTitle}>
-              Replace the watermarked copy?
-            </Dialog.Title>
-            <Dialog.Description id={descriptionId} className={styles.dashReplaceBody}>
-              {REPLACE_WATERMARK_BODY}
-            </Dialog.Description>
-            <div className={styles.dashReplaceActions}>
-              <button
-                type="button"
-                data-replace-cancel
-                className={styles.dashReplaceCancel}
-                onClick={() => setReplaceOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={styles.dashReplaceConfirm}
-                disabled={disabled}
-                onClick={() => {
-                  setReplaceOpen(false);
-                  onReplace();
-                }}
-              >
-                Replace copy
-              </button>
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-    </>
-  );
-}
 
 type VideoWithDuration = Video & { duration?: number | null };
 
@@ -318,7 +149,6 @@ function CardLibraryActions({
   downloadingOriginal,
   onDownloadSealed,
   onDownloadOriginal,
-  moreMenu,
 }: {
   workKind: WorkKind;
   workId: string;
@@ -327,7 +157,6 @@ function CardLibraryActions({
   downloadingOriginal: boolean;
   onDownloadSealed: () => void;
   onDownloadOriginal: () => void;
-  moreMenu?: ReactNode;
 }) {
   return (
     <div className={styles.dashShareLibraryRow}>
@@ -349,7 +178,6 @@ function CardLibraryActions({
       {hasOriginalFile ? (
         <p className={styles.dashOriginalDownloadNote}>{content.dashboard.downloadOriginalNote}</p>
       ) : null}
-      {moreMenu}
     </div>
   );
 }
@@ -364,7 +192,6 @@ export type DashboardVideoCardProps = {
   onCreateWatermark: (video: Video) => void;
   onRetryPreparation: (video: Video) => void;
   retryingPreparation?: boolean;
-  onDeleteWatermarked: (video: Video) => void;
   onDelete: (video: Video) => void;
   collapseControl?: ReactNode;
   /** Compact-wall expand: modest true-aspect thumb beside share. */
@@ -384,7 +211,6 @@ export function DashboardVideoCard({
   onCreateWatermark,
   onRetryPreparation,
   retryingPreparation = false,
-  onDeleteWatermarked,
   onDelete,
   collapseControl,
   compactExpand = false,
@@ -393,7 +219,6 @@ export function DashboardVideoCard({
   onSelectedChange,
 }: DashboardVideoCardProps) {
   const hasWatermarked = hasWatermarkedCopy(video);
-  const [originalOpen, setOriginalOpen] = useState(false);
   const [downloadingOriginal, setDownloadingOriginal] = useState(false);
   const hasOriginalFile = Boolean(video.original_url) && !video.original_purged_at;
   const durationLabel = formatDurationSeconds((video as VideoWithDuration).duration);
@@ -538,19 +363,6 @@ export function DashboardVideoCard({
                   downloadingOriginal={downloadingOriginal}
                   onDownloadSealed={() => onDownload(video, "watermarked")}
                   onDownloadOriginal={() => void handleDownloadOriginalFile()}
-                  moreMenu={
-                    hasWatermarked ? (
-                      <WatermarkedCopyMoreMenu
-                        workKind="video"
-                        workId={video.id}
-                        disabled={normalizing}
-                        viewOriginalEnabled={Boolean(originalSrc)}
-                        onViewOriginal={() => setOriginalOpen(true)}
-                        onReplace={() => onCreateWatermark(video)}
-                        onDeleteWatermarked={() => onDeleteWatermarked(video)}
-                      />
-                    ) : null
-                  }
                 />
               }
             />
@@ -570,15 +382,6 @@ export function DashboardVideoCard({
           ) : null}
         </div>
       </div>
-
-      <OriginalPreviewLightbox
-        open={originalOpen && Boolean(originalSrc)}
-        onClose={() => setOriginalOpen(false)}
-        title={`Original preview — ${displayFileName(video.filename)}`}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={originalSrc || ""} alt={`${displayFileName(video.filename)} — Original`} className={styles.dashLightboxImg} />
-      </OriginalPreviewLightbox>
     </article>
   );
 }
@@ -590,7 +393,6 @@ export type DashboardImageCardProps = {
   /** Fired when Create/Refresh watermark is clicked (session wait tracking). */
   onWatermarkRequested?: () => void;
   onDelete: (id: string) => Promise<void>;
-  onDeleteWatermarked: (image: ImageRecord) => void;
   displayFilter?: string;
   conversionRevision?: string;
   collapseControl?: ReactNode;
@@ -607,7 +409,6 @@ export function DashboardImageCard({
   onRefresh,
   onWatermarkRequested,
   onDelete,
-  onDeleteWatermarked,
   displayFilter,
   conversionRevision,
   collapseControl,
@@ -635,10 +436,6 @@ export function DashboardImageCard({
   const hasWatermarked = hasWatermarkedCopy(image) && !isWatermarking;
   const status = imageDashStatus(image, isWatermarking || isProcessing);
   const [viewerOpen, setViewerOpen] = useState(false);
-  const [originalOpen, setOriginalOpen] = useState(false);
-  const [originalLightboxSrc, setOriginalLightboxSrc] = useState(() =>
-    imageStandardizedPreviewUrl(image.id, conversionRevision),
-  );
   const imgNatural = useNaturalSize(image.width, image.height);
 
   const imgStyle: CSSProperties | undefined = displayFilter ? { filter: displayFilter } : undefined;
@@ -659,12 +456,6 @@ export function DashboardImageCard({
   const openWatermarkedViewer = () => {
     if (!hasWatermarked) return;
     setViewerOpen(true);
-  };
-
-  const openOriginalPreview = () => {
-    if (!hasOriginal) return;
-    setOriginalLightboxSrc(imageStandardizedPreviewUrl(image.id, conversionRevision));
-    setOriginalOpen(true);
   };
 
   const handleDownloadOriginalFile = async () => {
@@ -807,19 +598,6 @@ export function DashboardImageCard({
                   downloadingOriginal={downloadingOriginal}
                   onDownloadSealed={() => void handleDownloadEnvelope("watermarked")}
                   onDownloadOriginal={() => void handleDownloadOriginalFile()}
-                  moreMenu={
-                    hasWatermarked ? (
-                      <WatermarkedCopyMoreMenu
-                        workKind="image"
-                        workId={image.id}
-                        disabled={isProcessing}
-                        viewOriginalEnabled={hasOriginal}
-                        onViewOriginal={openOriginalPreview}
-                        onReplace={requestWatermark}
-                        onDeleteWatermarked={() => onDeleteWatermarked(image)}
-                      />
-                    ) : null
-                  }
                 />
               }
             />
@@ -847,24 +625,6 @@ export function DashboardImageCard({
           displayFilter={displayFilter}
         />
       ) : null}
-
-      <OriginalPreviewLightbox
-        open={originalOpen && hasOriginal}
-        onClose={() => setOriginalOpen(false)}
-        title={`Original preview — ${displayFileName(image.filename)}`}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={originalLightboxSrc}
-          alt={`${displayFileName(image.filename)} — Original`}
-          className={styles.dashLightboxImg}
-          style={imgStyle}
-          onError={() => {
-            const fallback = imageOriginalDownloadUrl(image.id);
-            setOriginalLightboxSrc((prev) => (prev === fallback ? prev : fallback));
-          }}
-        />
-      </OriginalPreviewLightbox>
     </article>
   );
 }
