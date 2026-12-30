@@ -10,24 +10,11 @@ import { OriginalSlotThumb } from "./OriginalSlotThumb";
 import { formatDurationSeconds } from "./dashMediaMeta";
 import { hasWatermarkedCopy } from "./dashLibraryUtils";
 import { content } from "./content";
-import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import type { Video } from "@/components/video/VideoGrid";
 import type { ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
-import { TrashIcon } from "lucide-react";
 import SaivdStamp from "../SaivdStamp";
 import { DashStatusChip } from "./DashStatusChip";
 import { imageDashStatus, videoDashStatus } from "./dashMediaStatus";
@@ -68,7 +55,7 @@ function CardHead({
 }: {
   displayTitle: string;
   detailLine: string;
-  deleteControl: ReactNode;
+  deleteControl?: ReactNode;
   collapseControl?: ReactNode;
   /** Full view: Saivd stamp at Library size (never under 48px). */
   showStamp?: boolean;
@@ -86,7 +73,7 @@ function CardHead({
       <div className={styles.dashCardHeadActions}>
         {collapseControl}
         {showStamp ? <SaivdStamp size={48} /> : null}
-        {deleteControl}
+        {deleteControl ?? null}
       </div>
     </div>
   );
@@ -193,7 +180,6 @@ export type DashboardVideoCardProps = {
   onCreateWatermark: (video: Video) => void;
   onRetryPreparation: (video: Video) => void;
   retryingPreparation?: boolean;
-  onDelete: (video: Video) => void;
   collapseControl?: ReactNode;
   /** Compact-wall expand: modest true-aspect thumb beside share. */
   compactExpand?: boolean;
@@ -208,7 +194,6 @@ export function DashboardVideoCard({
   onCreateWatermark,
   onRetryPreparation,
   retryingPreparation = false,
-  onDelete,
   collapseControl,
   compactExpand = false,
 }: DashboardVideoCardProps) {
@@ -250,19 +235,6 @@ export function DashboardVideoCard({
         detailLine={detailLine}
         collapseControl={collapseControl}
         showStamp={!compactExpand}
-        deleteControl={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className={styles.dashCardDelete}
-            onClick={() => onDelete(video)}
-            aria-label={`Delete ${displayFileName(video.filename)}`}
-            title={`Delete ${displayFileName(video.filename)}`}
-          >
-            <TrashIcon className="h-4 w-4" />
-          </Button>
-        }
       />
 
       <div className={styles.dashWmShare}>
@@ -359,7 +331,6 @@ export type DashboardImageCardProps = {
   onRefresh: () => void;
   /** Fired when Create/Refresh watermark is clicked (session wait tracking). */
   onWatermarkRequested?: () => void;
-  onDelete: (id: string) => Promise<void>;
   displayFilter?: string;
   conversionRevision?: string;
   collapseControl?: ReactNode;
@@ -372,20 +343,17 @@ export function DashboardImageCard({
   detailLine,
   onRefresh,
   onWatermarkRequested,
-  onDelete,
   displayFilter,
   conversionRevision,
   collapseControl,
   compactExpand = false,
 }: DashboardImageCardProps) {
   const {
-    deleting,
     isWatermarking,
     isProcessing,
     handleCreateWatermark,
     handleDownloadEnvelope,
-    handleDelete,
-  } = useImageCardActions(image, onDelete, onRefresh);
+  } = useImageCardActions(image, async () => undefined, onRefresh);
 
   const requestWatermark = () => {
     onWatermarkRequested?.();
@@ -429,41 +397,6 @@ export function DashboardImageCard({
         detailLine={detailLine}
         collapseControl={collapseControl}
         showStamp={!compactExpand}
-        deleteControl={
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className={styles.dashCardDelete}
-                disabled={deleting}
-                aria-label={`Delete ${displayFileName(image.filename)}`}
-                title={`Delete ${displayFileName(image.filename)}`}
-              >
-                {deleting ? <LoadingSpinner size="sm" /> : <TrashIcon className="h-4 w-4" />}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete image?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will permanently delete <span className="font-medium">{displayFileName(image.filename)}</span> (original and
-                  watermarked versions). This action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={() => void handleDelete()}
-                >
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        }
       />
 
       <div className={styles.dashWmShare}>

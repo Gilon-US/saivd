@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { DeleteConfirmDialog } from "@/components/video/DeleteConfirmDialog";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { WatermarkStartNotification } from "@/components/video/WatermarkStartNotification";
 import type { Video } from "@/components/video/VideoGrid";
@@ -10,7 +9,7 @@ import type { ImageRecord } from "@/hooks/useImages";
 import { useImageDisplayPreferences } from "@/hooks/useImageDisplayPreferences";
 import { useVideoActions } from "@/hooks/useVideoActions";
 import { imageProcessedVerificationUrl, imageStandardizedPreviewUrl } from "@/lib/image-verification-url";
-import { TrashIcon, UploadIcon } from "lucide-react";
+import { UploadIcon } from "lucide-react";
 import { displayFileName } from "@/lib/display-file-name";
 import styles from "./pilot.module.css";
 import { DashboardImageCard, DashboardVideoCard } from "./DashboardMediaCard";
@@ -71,7 +70,6 @@ export function DashboardVideoGrid({
 }: DashboardVideoGridProps) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const {
-    deleteDialog,
     watermarkStartNotification,
     setWatermarkStartNotification,
     videoPlayer,
@@ -83,9 +81,6 @@ export function DashboardVideoGrid({
     handleCreateWatermark,
     handleRetryNormalize,
     retryingNormalizeId,
-    handleDeleteClick,
-    handleDeleteCancel,
-    handleDeleteConfirm,
   } = useVideoActions({
     videos,
     onRefresh,
@@ -150,19 +145,6 @@ export function DashboardVideoGrid({
                 thumbAspect={knownAspect(video.source_display_aspect)}
                 status={videoDashStatus(video)}
                 onOpen={() => void handleVideoClick(video, wm ? "watermarked" : "original")}
-                deleteControl={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className={styles.dashCardDelete}
-                    onClick={() => handleDeleteClick(video)}
-                    aria-label={`Delete ${displayFileName(video.filename)}`}
-                    title={`Delete ${displayFileName(video.filename)}`}
-                  >
-                    <TrashIcon className="h-4 w-4" />
-                  </Button>
-                }
               />
             );
           }
@@ -198,7 +180,6 @@ export function DashboardVideoGrid({
               onCreateWatermark={handleCreateWatermark}
               onRetryPreparation={handleRetryNormalize}
               retryingPreparation={retryingNormalizeId === video.id}
-              onDelete={handleDeleteClick}
               compactExpand={viewMode === "compact"}
               collapseControl={
                 viewMode === "compact" ? (
@@ -209,14 +190,6 @@ export function DashboardVideoGrid({
           );
         })}
       </div>
-
-      <DeleteConfirmDialog
-        isOpen={deleteDialog.isOpen}
-        onClose={handleDeleteCancel}
-        onConfirm={handleDeleteConfirm}
-        videoFilename={deleteDialog.video?.filename || ""}
-        isDeleting={deleteDialog.isDeleting}
-      />
 
       <WatermarkStartNotification
         isOpen={watermarkStartNotification.isOpen}
@@ -254,7 +227,6 @@ type DashboardImageGridProps = {
   /** Session-local preparing ids for status chips. */
   watermarkPendingIds?: ReadonlySet<string>;
   onOpenUploadModal: () => void;
-  onDelete: (id: string) => Promise<void>;
 };
 
 export function DashboardImageGrid({
@@ -268,7 +240,6 @@ export function DashboardImageGrid({
   onWatermarkRequested,
   watermarkPendingIds,
   onOpenUploadModal,
-  onDelete,
 }: DashboardImageGridProps) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [listViewerImage, setListViewerImage] = useState<ImageRecord | null>(null);
@@ -342,19 +313,6 @@ export function DashboardImageGrid({
                 onOpen={() => {
                   if (watermarked) setListViewerImage(image);
                 }}
-                deleteControl={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className={styles.dashCardDelete}
-                    onClick={() => void onDelete(image.id)}
-                    aria-label={`Delete ${displayFileName(image.filename)}`}
-                    title={`Delete ${displayFileName(image.filename)}`}
-                  >
-                    <TrashIcon className="h-4 w-4" />
-                  </Button>
-                }
               />
             );
           }
@@ -389,7 +347,6 @@ export function DashboardImageGrid({
               onWatermarkRequested={
                 onWatermarkRequested ? () => onWatermarkRequested([image.id]) : undefined
               }
-              onDelete={onDelete}
               displayFilter={displayFilter}
               conversionRevision={conversionRevision}
               compactExpand={viewMode === "compact"}

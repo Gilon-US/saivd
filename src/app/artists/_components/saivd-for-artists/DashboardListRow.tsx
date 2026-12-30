@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import styles from "./pilot.module.css";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
@@ -15,7 +14,6 @@ type DashboardListRowProps = {
   thumbAspect?: number | null;
   status: DashMediaStatus;
   onOpen: () => void;
-  deleteControl?: ReactNode;
 };
 
 /** List view row: true-aspect thumb, title + date, status. */
@@ -27,7 +25,6 @@ export function DashboardListRow({
   thumbAspect,
   status,
   onOpen,
-  deleteControl,
 }: DashboardListRowProps) {
   const thumb = useThumbAspect(thumbAspect);
   const shownName = displayFileName(filename);
@@ -65,7 +62,6 @@ export function DashboardListRow({
       <div className={styles.dashListStatus}>
         <DashStatusChip status={status} />
       </div>
-      {deleteControl ? <div className={styles.dashListDelete}>{deleteControl}</div> : null}
     </article>
   );
 }

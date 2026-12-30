@@ -16,21 +16,13 @@ import { LibraryToolbar } from "../LibraryToolbar";
 import { UploadModal } from "@/components/video/UploadModal";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
-import { useToast } from "@/hooks/useToast";
 import type { MediaUploadResult } from "@/components/media/MediaUploader";
 import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
 import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
-import {
-  formatBytes,
-  formatContentType,
-  formatDurationSeconds,
-  formatUploadDate,
-  joinDetailParts,
-} from "../dashMediaMeta";
+import { formatUploadDate } from "../dashMediaMeta";
 import {
   EMPTY_PANEL_FILTERS,
   collectFileTypeLabels,
-  fileTypeLabel,
   filterLibraryItems,
   hasWatermarkedCopy,
   libraryFiltersActive,
@@ -85,7 +77,6 @@ function imageWaitingForWatermark(
 
 export default function DashboardScreen() {
   const c = content.dashboard;
-  const { toast } = useToast();
   const [tab, setTab] = useState<MediaTab>("videos");
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -135,7 +126,6 @@ export default function DashboardScreen() {
     error: imagesError,
     refresh: refreshImages,
     refreshSilently: refreshImagesSilently,
-    deleteImage,
     pagination: imagesPagination,
   } = useImages({
     page: imagePage,
@@ -228,54 +218,29 @@ export default function DashboardScreen() {
   const videoDetailsById = Object.fromEntries(
     videosWithExtras.map((video) => {
       const uploaded = formatUploadDate(video.upload_date);
-      return [
-        video.id,
-        joinDetailParts([
-          formatDurationSeconds(video.duration),
-          formatBytes(video.filesize),
-          formatContentType(video.content_type),
-          uploaded ? `Uploaded ${uploaded}` : null,
-        ]),
-      ];
+      return [video.id, uploaded ? `Uploaded ${uploaded}` : ""];
     }),
   );
 
   const videoCompactMetaById = Object.fromEntries(
-    videosWithExtras.map((video) => [
-      video.id,
-      joinDetailParts([
-        fileTypeLabel(video.content_type, video.filename),
-        formatBytes(video.filesize),
-        formatUploadDate(video.upload_date),
-      ]),
-    ]),
+    videosWithExtras.map((video) => {
+      const uploaded = formatUploadDate(video.upload_date);
+      return [video.id, uploaded ? `Uploaded ${uploaded}` : ""];
+    }),
   );
 
   const imageDetailsById = Object.fromEntries(
     images.map((image) => {
       const uploaded = formatUploadDate(image.created_at);
-      const dims = image.width && image.height ? `${image.width}×${image.height}` : null;
-      return [
-        image.id,
-        joinDetailParts([
-          dims,
-          formatBytes(image.file_size),
-          formatContentType(image.content_type),
-          uploaded ? `Uploaded ${uploaded}` : null,
-        ]),
-      ];
+      return [image.id, uploaded ? `Uploaded ${uploaded}` : ""];
     }),
   );
 
   const imageCompactMetaById = Object.fromEntries(
-    images.map((image) => [
-      image.id,
-      joinDetailParts([
-        fileTypeLabel(image.content_type, image.filename),
-        formatBytes(image.file_size),
-        formatUploadDate(image.created_at),
-      ]),
-    ]),
+    images.map((image) => {
+      const uploaded = formatUploadDate(image.created_at);
+      return [image.id, uploaded ? `Uploaded ${uploaded}` : ""];
+    }),
   );
 
   const anyImageWaiting = useMemo(
@@ -552,11 +517,6 @@ export default function DashboardScreen() {
                   onWatermarkRequested={markImagesWatermarkPending}
                   watermarkPendingIds={sessionWatermarkPendingIds}
                   onOpenUploadModal={openUpload}
-                  onDelete={async (id) => {
-                    await deleteImage(id);
-                    toast({ title: "Image deleted", variant: "success" });
-                    void refreshImagesSilently();
-                  }}
                 />
               )}
             </div>
