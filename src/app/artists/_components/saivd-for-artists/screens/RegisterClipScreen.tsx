@@ -58,6 +58,7 @@ type ReceiptState = {
 };
 
 const STEP_LABELS = ["Choose a file", "Add details", "Bind"] as const;
+const STORAGE_USAGE_UNREADABLE = "Storage usage could not be read";
 
 /** Friendly phase copy — maps hook phases without inventing pipeline steps. */
 function registerPhaseMessage(
@@ -279,6 +280,7 @@ export default function RegisterClipScreen() {
 
   const [registering, setRegistering] = useState(false);
   const [registerError, setRegisterError] = useState<string | null>(null);
+  const storageCheckFailed = registerError === STORAGE_USAGE_UNREADABLE;
   const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ReceiptState | null>(null);
 
@@ -1191,7 +1193,25 @@ export default function RegisterClipScreen() {
                     </div>
                   ) : null}
 
-                  {registerError ? <p className={styles.errorBox}>{registerError}</p> : null}
+                  {storageCheckFailed ? (
+                    <>
+                      <p className={styles.errorBox}>{content.register.storageCheckFailed}</p>
+                      <div className={styles.actions}>
+                        <button
+                          type="button"
+                          className={cx(styles.btn, styles.btnOutline)}
+                          disabled={registering}
+                          onClick={() => {
+                            void runRegister();
+                          }}
+                        >
+                          {content.register.storageCheckRetry}
+                        </button>
+                      </div>
+                    </>
+                  ) : registerError ? (
+                    <p className={styles.errorBox}>{registerError}</p>
+                  ) : null}
 
                   <div className={styles.actions}>
                     <button
@@ -1205,7 +1225,7 @@ export default function RegisterClipScreen() {
                     <button
                       type="button"
                       className={cx(styles.btn, styles.btnPrimary)}
-                      disabled={!rightsStated || registering}
+                      disabled={!rightsStated || registering || storageCheckFailed}
                       onClick={() => {
                         void runRegister();
                       }}

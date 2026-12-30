@@ -209,6 +209,8 @@ export const content = {
     rightsStatementNeeded: "Tick the statement to register.",
     registerButton: "Register this clip",
     registering: "Registering…",
+    storageCheckFailed: "We couldn't check your storage.",
+    storageCheckRetry: "Try again",
 
     // One-time ID check before the first registration. Not live: no vendor or owner yet.
     idEyebrow: "One-time ID check",
