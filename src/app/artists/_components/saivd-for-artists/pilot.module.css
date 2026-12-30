@@ -2818,12 +2818,14 @@ textarea.input {
 .dashCardGrid .dashSharePrimaryRow {
   gap: 6px;
 }
-.dashCardGrid .dashShareLibraryRow {
+.dashCardGrid .dashShareLibraryRow,
+.dashCardCompactExpand .dashShareLibraryRow {
   width: 100%;
   flex-direction: column;
   align-items: stretch;
 }
-.dashCardGrid .dashShareLibraryRow > * {
+.dashCardGrid .dashShareLibraryRow > *,
+.dashCardCompactExpand .dashShareLibraryRow > * {
   width: 100%;
 }
 .dashCardGrid .dashCard {
@@ -4151,6 +4153,72 @@ a.dashShareCopyBtn:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.dashShareDownloadPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--lime);
+  border-radius: var(--radius-sm);
+  background: var(--lime);
+  color: var(--deep-steel);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.dashShareDownloadPrimary:hover:not(:disabled) {
+  background: #d4f08a;
+  border-color: #d4f08a;
+}
+.dashShareDownloadPrimary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dashShareDownloadQuiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--steel-600);
+  background: transparent;
+  color: var(--mist-400);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.dashShareDownloadQuiet:hover:not(:disabled) {
+  border-color: var(--steel-500);
+  color: var(--mist-200);
+  background: rgba(255, 255, 255, 0.04);
+}
+.dashShareDownloadQuiet:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dashOriginalDownloadBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+}
+.dashOriginalDownloadNote {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--steel-500);
 }
 .dashShareEmbed {
   display: flex;
