@@ -4211,9 +4211,6 @@ a.dashShareCopyBtn:hover {
 .dashShareLibraryRow .dashOriginalDownloadNote {
   margin-top: 12px;
 }
-.dashShareLibraryRow .dashQuietTextBtn {
-  margin-top: 8px;
-}
 .dashShareActionRow {
   display: flex;
   flex-wrap: nowrap;

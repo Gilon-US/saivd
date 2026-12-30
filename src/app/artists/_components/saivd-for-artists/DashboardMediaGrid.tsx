@@ -3,12 +3,10 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DeleteConfirmDialog } from "@/components/video/DeleteConfirmDialog";
-import { DeleteWatermarkedConfirmDialog } from "@/components/video/DeleteWatermarkedConfirmDialog";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { WatermarkStartNotification } from "@/components/video/WatermarkStartNotification";
 import type { Video } from "@/components/video/VideoGrid";
 import type { ImageRecord } from "@/hooks/useImages";
-import { useImageWatermarkDelete } from "@/hooks/useImageActions";
 import { useImageDisplayPreferences } from "@/hooks/useImageDisplayPreferences";
 import { useVideoActions } from "@/hooks/useVideoActions";
 import { imageProcessedVerificationUrl, imageStandardizedPreviewUrl } from "@/lib/image-verification-url";
@@ -80,7 +78,6 @@ export function DashboardVideoGrid({
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const {
     deleteDialog,
-    deleteWatermarkedDialog,
     watermarkStartNotification,
     setWatermarkStartNotification,
     videoPlayer,
@@ -88,9 +85,6 @@ export function DashboardVideoGrid({
     handleVerificationComplete,
     handleVideoClick,
     handleClosePlayer,
-    handleDeleteWatermarkedClick,
-    handleDeleteWatermarkedCancel,
-    handleDeleteWatermarkedConfirm,
     handleDownloadEnvelope,
     handleDownloadOriginal,
     handleCreateWatermark,
@@ -222,7 +216,6 @@ export function DashboardVideoGrid({
               onCreateWatermark={handleCreateWatermark}
               onRetryPreparation={handleRetryNormalize}
               retryingPreparation={retryingNormalizeId === video.id}
-              onDeleteWatermarked={handleDeleteWatermarkedClick}
               onDelete={handleDeleteClick}
               compactExpand={viewMode === "compact"}
               collapseControl={
@@ -246,15 +239,6 @@ export function DashboardVideoGrid({
         onConfirm={handleDeleteConfirm}
         videoFilename={deleteDialog.video?.filename || ""}
         isDeleting={deleteDialog.isDeleting}
-      />
-
-      <DeleteWatermarkedConfirmDialog
-        isOpen={deleteWatermarkedDialog.isOpen}
-        onClose={handleDeleteWatermarkedCancel}
-        onConfirm={handleDeleteWatermarkedConfirm}
-        assetKind="video"
-        assetFilename={deleteWatermarkedDialog.video?.filename || ""}
-        isDeleting={deleteWatermarkedDialog.isDeleting}
       />
 
       <WatermarkStartNotification
@@ -318,12 +302,6 @@ export function DashboardImageGrid({
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [listViewerImage, setListViewerImage] = useState<ImageRecord | null>(null);
   const { displayFilter, conversionRevision } = useImageDisplayPreferences();
-  const {
-    deleteWatermarkedDialog,
-    handleDeleteWatermarkedClick,
-    handleDeleteWatermarkedCancel,
-    handleDeleteWatermarkedConfirm,
-  } = useImageWatermarkDelete(onRefresh);
 
   useEffect(() => {
     if (viewMode === "full" || viewMode === "list") setExpandedIds(new Set());
@@ -451,7 +429,6 @@ export function DashboardImageGrid({
                 onWatermarkRequested ? () => onWatermarkRequested([image.id]) : undefined
               }
               onDelete={onDelete}
-              onDeleteWatermarked={handleDeleteWatermarkedClick}
               displayFilter={displayFilter}
               conversionRevision={conversionRevision}
               compactExpand={viewMode === "compact"}
@@ -477,15 +454,6 @@ export function DashboardImageGrid({
           displayFilter={displayFilter}
         />
       ) : null}
-
-      <DeleteWatermarkedConfirmDialog
-        isOpen={deleteWatermarkedDialog.isOpen}
-        onClose={handleDeleteWatermarkedCancel}
-        onConfirm={handleDeleteWatermarkedConfirm}
-        assetKind="image"
-        assetFilename={deleteWatermarkedDialog.image?.filename ?? ""}
-        isDeleting={deleteWatermarkedDialog.isDeleting}
-      />
     </>
   );
 }

@@ -10,7 +10,7 @@ type MediaSharePanelProps = {
   filename: string;
   /** Kept for call-site compatibility; public share links are not offered here. */
   publicLinksEnabled: boolean;
-  /** Outline actions, original note, and More. */
+  /** Outline actions and original note. */
   libraryActions?: ReactNode;
 };
 
