@@ -203,7 +203,7 @@ export const content = {
     reviewNote: "Registering adds a record of your account, this file and the time. It can't be changed later, so check the title and file first.",
     bindConfirmTitle: "Bind permanently?",
     bindConfirmBody:
-      "Binding seals this title, caption, location and date into the file, with your account and the time. None of it can be edited later, and the file can't be replaced. To change anything, you'd bind a new copy.",
+      "Binding seals this title, caption, location and date into the file, with your account and the time. None of it can be edited later, and the file can't be replaced. To change anything, you'd bind a new copy, which starts fresh: links, shares and licenses made for this one don't carry over.",
     bindConfirmBack: "Go back and check",
     bindConfirmAction: "Bind permanently",
     // Rights: who the artist says holds the rights. Shown in the player's Rights line as their statement.
@@ -253,7 +253,8 @@ export const content = {
     qrLabel: "Scanning opens your artist page with this clip's record",
     viewWork: "View work page",
     download: "Download receipt",
-    another: "Register another clip",
+    another: "Bind another",
+    originalFile: "Original file: {name} · {type} · {size}",
     dashboard: "Go to Studio",
     keepFile: "Keep the file you registered. Saivd checks are exact, so an edited or re-encoded copy won't match this record.",
   },

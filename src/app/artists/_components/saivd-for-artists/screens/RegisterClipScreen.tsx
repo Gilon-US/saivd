@@ -5,7 +5,6 @@
  * Uses useVideoUpload / useImageUpload unchanged — UI only around the existing pipeline.
  */
 
-import Link from "next/link";
 import {
   useEffect,
   useMemo,
@@ -26,7 +25,7 @@ import {
 } from "@/lib/media-provenance";
 import styles from "../../ArtistRegister.module.css";
 import { Shell, cx } from "../ui";
-import { content } from "../content";
+import { content, fill } from "../content";
 import { SendToLibraryControl } from "../SendToLibraryControl";
 import {
   AlertDialog,
@@ -39,6 +38,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { displayFileName } from "@/lib/display-file-name";
+import { fileTypeLabel } from "../dashLibraryUtils";
 import {
   dashMediaStatusMeta,
   imageDashStatus,
@@ -66,7 +66,9 @@ type ReceiptState = {
   kind: MediaKind;
   id: string;
   filename: string;
+  title: string;
   contentType: string;
+  fileSize: number;
   registeredAt: Date;
   extraSucceeded: number;
 };
@@ -342,7 +344,10 @@ export default function RegisterClipScreen() {
 
   useEffect(() => {
     if (!receipt) return;
-    receiptTitleRef.current?.focus();
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    receiptTitleRef.current?.focus({ preventScroll: true });
   }, [receipt]);
 
   // Build one preview for the primary file; reuse across steps 1–3; revoke blob URLs.
@@ -618,7 +623,9 @@ export default function RegisterClipScreen() {
           kind: "video",
           id,
           filename: first.filename,
+          title: title.trim(),
           contentType: files[0]?.type || "video",
+          fileSize: files[0]?.size ?? 0,
           registeredAt: recorded,
           extraSucceeded: Math.max(0, result.succeeded.length - 1),
         });
@@ -648,7 +655,9 @@ export default function RegisterClipScreen() {
         kind: "image",
         id: first.id,
         filename: first.filename,
+        title: title.trim(),
         contentType: files[0]?.type || "image",
+        fileSize: files[0]?.size ?? 0,
         registeredAt: first.createdAt ? new Date(first.createdAt) : new Date(),
         extraSucceeded: Math.max(0, result.succeeded.length - 1),
       });
@@ -708,6 +717,12 @@ export default function RegisterClipScreen() {
         : "—";
 
   if (receipt) {
+    const receiptHeading = receipt.title || displayFileName(receipt.filename);
+    const originalFileLine = fill(content.receipt.originalFile, {
+      name: displayFileName(receipt.filename),
+      type: fileTypeLabel(receipt.contentType, receipt.filename),
+      size: formatFileSize(receipt.fileSize),
+    });
     return (
       <Shell showMockBanner={false}>
         <div className={styles.page}>
@@ -717,7 +732,7 @@ export default function RegisterClipScreen() {
                 <ReceiptStamp />
                 <p className={styles.eyebrow}>Registration receipt</p>
                 <h1 className={styles.title} ref={receiptTitleRef} tabIndex={-1}>
-                  It&apos;s bound.
+                  {receiptHeading}
                 </h1>
                 <p className={styles.lede}>
                   {`Registered by you on ${formatRegisteredLine(receipt.registeredAt)}.`}
@@ -727,8 +742,7 @@ export default function RegisterClipScreen() {
           </header>
 
           <div className={styles.receiptBody}>
-            <div className={cx(styles.container, styles.narrow, styles.panel)}>
-              <p className={styles.receiptFile}>{displayFileName(receipt.filename)}</p>
+            <div className={cx(styles.container, styles.narrow, styles.panel, styles.receiptPanel)}>
               {receipt.extraSucceeded > 0 ? (
                 <p className={styles.note}>
                   {`Plus ${receipt.extraSucceeded} more file${receipt.extraSucceeded === 1 ? "" : "s"} registered — see your dashboard.`}
@@ -738,7 +752,6 @@ export default function RegisterClipScreen() {
               <ul className={styles.records}>
                 {(
                   [
-                    ["File", displayFileName(receipt.filename)],
                     ["Type", receipt.kind === "video" ? "Video" : "Image"],
                     ["Registered", formatRegisteredLine(receipt.registeredAt)],
                     ["Status", statusLabel],
@@ -750,6 +763,8 @@ export default function RegisterClipScreen() {
                   </li>
                 ))}
               </ul>
+
+              <p className={styles.originalFile}>{originalFileLine}</p>
 
               <p className={styles.note}>
                 Keep the file you registered. Saivd checks are exact, so an edited or re-encoded
@@ -765,22 +780,8 @@ export default function RegisterClipScreen() {
                   buttonClassName={cx(styles.btn, styles.btnPrimary)}
                   gate={receiptSendGate}
                 />
-              </div>
-
-              <div className={styles.actions}>
-                <Link href="/artists/dashboard" className={cx(styles.btn, styles.btnOutline)}>
-                  Go to Studio
-                </Link>
-                {receipt.id ? (
-                  <Link
-                    href={`/artists/work/${receipt.kind}/${receipt.id}`}
-                    className={cx(styles.btn, styles.btnOutline)}
-                  >
-                    View work page
-                  </Link>
-                ) : null}
-                <button type="button" className={cx(styles.btn, styles.btnOutline)} onClick={resetAll}>
-                  {receipt.kind === "image" ? "Bind another image" : "Bind another video"}
+                <button type="button" className={styles.textBtn} onClick={resetAll}>
+                  {content.receipt.another}
                 </button>
               </div>
             </div>

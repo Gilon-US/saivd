@@ -4,10 +4,9 @@ import styles from "./pilot.module.css";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
 import { useThumbAspect } from "./dashThumbAspect";
-import { displayFileName } from "@/lib/display-file-name";
 
 type DashboardListRowProps = {
-  filename: string;
+  displayTitle: string;
   detailLine: string;
   thumbSrc: string | null;
   thumbAlt: string;
@@ -18,7 +17,7 @@ type DashboardListRowProps = {
 
 /** List view row: true-aspect thumb, title + date, status. */
 export function DashboardListRow({
-  filename,
+  displayTitle,
   detailLine,
   thumbSrc,
   thumbAlt,
@@ -27,7 +26,7 @@ export function DashboardListRow({
   onOpen,
 }: DashboardListRowProps) {
   const thumb = useThumbAspect(thumbAspect);
-  const shownName = displayFileName(filename);
+  const shownName = displayTitle;
   return (
     <article className={styles.dashListRow}>
       <button
