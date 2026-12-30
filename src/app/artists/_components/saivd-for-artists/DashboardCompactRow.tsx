@@ -3,7 +3,6 @@
 import { LinkIcon, MoreHorizontalIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import styles from "./pilot.module.css";
-import { cx } from "./ui";
 import { SendToLibraryControl } from "./SendToLibraryControl";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
@@ -21,9 +20,6 @@ type DashboardCompactTileProps = {
   expanded: boolean;
   onToggle: () => void;
   status: DashMediaStatus;
-  selectMode?: boolean;
-  selected?: boolean;
-  onSelectedChange?: (next: boolean) => void;
 };
 
 /** Dense compact wall tile: true-aspect thumb, truncated title, overlay More + Copy. */
@@ -38,14 +34,11 @@ export function DashboardCompactRow({
   expanded,
   onToggle,
   status,
-  selectMode = false,
-  selected = false,
-  onSelectedChange,
 }: DashboardCompactTileProps) {
   const thumb = useThumbAspect(thumbAspect);
   const shownName = displayFileName(filename);
   return (
-    <article className={cx(styles.dashCompactTile, selected && styles.dashCardSelected)}>
+    <article className={styles.dashCompactTile}>
       <div
         className={styles.dashCompactTileMedia}
         style={thumb.style}
@@ -61,20 +54,6 @@ export function DashboardCompactRow({
           }
         }}
       >
-        {selectMode ? (
-          <label
-            className={styles.dashCompactSelect}
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
-          >
-            <span className={styles.visuallyHidden}>Select {shownName}</span>
-            <input
-              type="checkbox"
-              checked={selected}
-              onChange={(e) => onSelectedChange?.(e.target.checked)}
-            />
-          </label>
-        ) : null}
         {thumbSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

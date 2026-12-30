@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import styles from "./pilot.module.css";
-import { cx } from "./ui";
 import { DashStatusChip } from "./DashStatusChip";
 import type { DashMediaStatus } from "./dashMediaStatus";
 import { useThumbAspect } from "./dashThumbAspect";
@@ -16,9 +15,6 @@ type DashboardListRowProps = {
   thumbAspect?: number | null;
   status: DashMediaStatus;
   onOpen: () => void;
-  selectMode?: boolean;
-  selected?: boolean;
-  onSelectedChange?: (next: boolean) => void;
   deleteControl?: ReactNode;
 };
 
@@ -31,25 +27,12 @@ export function DashboardListRow({
   thumbAspect,
   status,
   onOpen,
-  selectMode = false,
-  selected = false,
-  onSelectedChange,
   deleteControl,
 }: DashboardListRowProps) {
   const thumb = useThumbAspect(thumbAspect);
   const shownName = displayFileName(filename);
   return (
-    <article className={cx(styles.dashListRow, selected && styles.dashCardSelected)}>
-      {selectMode ? (
-        <label className={styles.dashListSelect}>
-          <span className={styles.visuallyHidden}>Select {shownName}</span>
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={(e) => onSelectedChange?.(e.target.checked)}
-          />
-        </label>
-      ) : null}
+    <article className={styles.dashListRow}>
       <button
         type="button"
         className={styles.dashListThumb}

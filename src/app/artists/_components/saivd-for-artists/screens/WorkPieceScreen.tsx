@@ -14,6 +14,7 @@ import { useImages, type ImageRecord } from "@/hooks/useImages";
 import { useImageCardActions } from "@/hooks/useImageActions";
 import { useVideoActions } from "@/hooks/useVideoActions";
 import { useVideos } from "@/hooks/useVideos";
+import { useToast } from "@/hooks/useToast";
 import { imageProcessedVerificationUrl } from "@/lib/image-verification-url";
 import styles from "../../ArtistWork.module.css";
 import {
@@ -22,6 +23,8 @@ import {
   videoDashStatus,
 } from "../dashMediaStatus";
 import { hasWatermarkedCopy } from "../dashLibraryUtils";
+import { downloadOriginalImageFile } from "../dashOriginalDownload";
+import { content } from "../content";
 import { mediaDisplayTitle } from "../mediaDisplayTitle";
 import { displayFileName } from "@/lib/display-file-name";
 import SaivdStamp from "../../SaivdStamp";
@@ -138,9 +141,11 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
   );
 
   const imageActions = useImageCardActions(image ?? EMPTY_IMAGE, async () => {}, refreshImages);
+  const { toast } = useToast();
 
   const [licenseOpen, setLicenseOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(true);
+  const [downloadingOriginal, setDownloadingOriginal] = useState(false);
 
   const loading = kind === "video" ? videosLoading : imagesLoading;
   const found = kind === "video" ? Boolean(video) : Boolean(image);
@@ -205,6 +210,37 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
     if (!ready) return;
     if (video) void videoActions.handleDownloadEnvelope(video, "watermarked");
     if (image) void imageActions.handleDownloadEnvelope("watermarked");
+  };
+
+  const hasOriginalFile = video
+    ? Boolean(video.original_url) && !video.original_purged_at
+    : Boolean(image?.original_url);
+
+  const downloadOriginal = async () => {
+    if (!hasOriginalFile || downloadingOriginal) return;
+    setDownloadingOriginal(true);
+    try {
+      if (video) {
+        await videoActions.handleDownloadOriginal(video);
+        return;
+      }
+      if (image) {
+        await downloadOriginalImageFile(image.id, image.filename);
+        toast({
+          title: "Download started",
+          description: displayFileName(image.filename),
+          variant: "success",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Download failed",
+        description: error instanceof Error ? error.message : "Failed to download original file.",
+        variant: "error",
+      });
+    } finally {
+      setDownloadingOriginal(false);
+    }
   };
 
   if (!loading && !found) {
@@ -420,6 +456,23 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                       </button>
                     ) : null}
                   </div>
+                  {hasOriginalFile ? (
+                    <div className={styles.originalDownload}>
+                      <button
+                        type="button"
+                        className={cx(styles.btn, styles.btnPaper)}
+                        onClick={() => void downloadOriginal()}
+                        disabled={downloadingOriginal}
+                      >
+                        {downloadingOriginal
+                          ? content.dashboard.downloading
+                          : content.dashboard.downloadOriginalNotSealed}
+                      </button>
+                      <p className={styles.originalDownloadNote}>
+                        {content.dashboard.downloadOriginalNote}
+                      </p>
+                    </div>
+                  ) : null}
                 </section>
               </div>
             </div>

@@ -56,9 +56,6 @@ type DashboardVideoGridProps = {
   onRefresh: () => void;
   onSilentRefresh: () => void;
   onOpenUploadModal: () => void;
-  selectMode?: boolean;
-  selectedIds?: ReadonlySet<string>;
-  onSelectedChange?: (id: string, next: boolean) => void;
 };
 
 export function DashboardVideoGrid({
@@ -71,9 +68,6 @@ export function DashboardVideoGrid({
   onRefresh,
   onSilentRefresh,
   onOpenUploadModal,
-  selectMode = false,
-  selectedIds,
-  onSelectedChange,
 }: DashboardVideoGridProps) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const {
@@ -86,7 +80,6 @@ export function DashboardVideoGrid({
     handleVideoClick,
     handleClosePlayer,
     handleDownloadEnvelope,
-    handleDownloadOriginal,
     handleCreateWatermark,
     handleRetryNormalize,
     retryingNormalizeId,
@@ -157,11 +150,6 @@ export function DashboardVideoGrid({
                 thumbAspect={knownAspect(video.source_display_aspect)}
                 status={videoDashStatus(video)}
                 onOpen={() => void handleVideoClick(video, wm ? "watermarked" : "original")}
-                selectMode={selectMode}
-                selected={selectedIds?.has(video.id) ?? false}
-                onSelectedChange={
-                  onSelectedChange ? (next) => onSelectedChange(video.id, next) : undefined
-                }
                 deleteControl={
                   <Button
                     type="button"
@@ -195,11 +183,6 @@ export function DashboardVideoGrid({
                 expanded={false}
                 status={videoDashStatus(video)}
                 onToggle={() => toggleExpanded(video.id)}
-                selectMode={selectMode}
-                selected={selectedIds?.has(video.id) ?? false}
-                onSelectedChange={
-                  onSelectedChange ? (next) => onSelectedChange(video.id, next) : undefined
-                }
               />
             );
           }
@@ -212,7 +195,6 @@ export function DashboardVideoGrid({
               isOpening={isOpeningVideo === video.id}
               onPlay={handleVideoClick}
               onDownload={handleDownloadEnvelope}
-              onDownloadOriginal={handleDownloadOriginal}
               onCreateWatermark={handleCreateWatermark}
               onRetryPreparation={handleRetryNormalize}
               retryingPreparation={retryingNormalizeId === video.id}
@@ -222,11 +204,6 @@ export function DashboardVideoGrid({
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(video.id)} />
                 ) : null
-              }
-              selectMode={selectMode}
-              selected={selectedIds?.has(video.id) ?? false}
-              onSelectedChange={
-                onSelectedChange ? (next) => onSelectedChange(video.id, next) : undefined
               }
             />
           );
@@ -278,9 +255,6 @@ type DashboardImageGridProps = {
   watermarkPendingIds?: ReadonlySet<string>;
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
-  selectMode?: boolean;
-  selectedIds?: ReadonlySet<string>;
-  onSelectedChange?: (id: string, next: boolean) => void;
 };
 
 export function DashboardImageGrid({
@@ -295,9 +269,6 @@ export function DashboardImageGrid({
   watermarkPendingIds,
   onOpenUploadModal,
   onDelete,
-  selectMode = false,
-  selectedIds,
-  onSelectedChange,
 }: DashboardImageGridProps) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [listViewerImage, setListViewerImage] = useState<ImageRecord | null>(null);
@@ -371,11 +342,6 @@ export function DashboardImageGrid({
                 onOpen={() => {
                   if (watermarked) setListViewerImage(image);
                 }}
-                selectMode={selectMode}
-                selected={selectedIds?.has(image.id) ?? false}
-                onSelectedChange={
-                  onSelectedChange ? (next) => onSelectedChange(image.id, next) : undefined
-                }
                 deleteControl={
                   <Button
                     type="button"
@@ -410,11 +376,6 @@ export function DashboardImageGrid({
                 expanded={false}
                 status={imageDashStatus(image, watermarkPendingIds?.has(image.id) ?? false)}
                 onToggle={() => toggleExpanded(image.id)}
-                selectMode={selectMode}
-                selected={selectedIds?.has(image.id) ?? false}
-                onSelectedChange={
-                  onSelectedChange ? (next) => onSelectedChange(image.id, next) : undefined
-                }
               />
             );
           }
@@ -436,11 +397,6 @@ export function DashboardImageGrid({
                 viewMode === "compact" ? (
                   <CompactCollapseButton onClick={() => toggleExpanded(image.id)} />
                 ) : null
-              }
-              selectMode={selectMode}
-              selected={selectedIds?.has(image.id) ?? false}
-              onSelectedChange={
-                onSelectedChange ? (next) => onSelectedChange(image.id, next) : undefined
               }
             />
           );

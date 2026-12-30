@@ -5,16 +5,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckSquareIcon, UploadIcon, XIcon } from "lucide-react";
+import { UploadIcon, XIcon } from "lucide-react";
 import styles from "../pilot.module.css";
-import { content, fill } from "../content";
+import { content } from "../content";
 import { Shell, cx } from "../ui";
 import { Mark } from "../Logo";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { LibraryToolbar } from "../LibraryToolbar";
 import { UploadModal } from "@/components/video/UploadModal";
-import { PurgeOriginalsButton } from "@/components/video/PurgeOriginalsButton";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
 import { useToast } from "@/hooks/useToast";
@@ -96,8 +95,6 @@ export default function DashboardScreen() {
   const [viewMode, setViewMode] = useState<LibraryViewMode>("compact");
   const [videoPage, setVideoPage] = useState(1);
   const [imagePage, setImagePage] = useState(1);
-  const [selectMode, setSelectMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   /** Image ids awaiting a watermark this session (upload or Create/Refresh watermark). */
   const [sessionWatermarkPendingIds, setSessionWatermarkPendingIds] = useState<Set<string>>(
     () => new Set(),
@@ -227,10 +224,6 @@ export default function DashboardScreen() {
 
   const activeFiltered = tab === "videos" ? filteredVideos : filteredImages;
   const activeTotal = tab === "videos" ? videos.length : images.length;
-
-  useEffect(() => {
-    setSelectedIds(new Set());
-  }, [tab, videoPage, imagePage]);
 
   const videoDetailsById = Object.fromEntries(
     videosWithExtras.map((video) => {
@@ -368,28 +361,6 @@ export default function DashboardScreen() {
     setFilterOpen(false);
   };
 
-  const toggleSelectMode = () => {
-    setSelectMode((on) => {
-      if (on) setSelectedIds(new Set());
-      return !on;
-    });
-  };
-
-  const setItemSelected = (id: string, next: boolean) => {
-    setSelectedIds((prev) => {
-      const copy = new Set(prev);
-      if (next) copy.add(id);
-      else copy.delete(id);
-      return copy;
-    });
-  };
-
-  const selectVisible = () => {
-    setSelectedIds(new Set(activeFiltered.map((item) => item.id)));
-  };
-
-  const clearSelection = () => setSelectedIds(new Set());
-
   const handleUploadComplete = (result: MediaUploadResult) => {
     if (result.kind !== "video") return;
     setTab("videos");
@@ -493,43 +464,8 @@ export default function DashboardScreen() {
               viewMode={viewMode}
               onViewModeChange={setAndStoreViewMode}
               showViewToggle
-              leadingControl={
-                <button
-                  type="button"
-                  className={cx(styles.libToolbarSelectBtn, selectMode && styles.libToolbarSelectBtnOn)}
-                  aria-pressed={selectMode}
-                  onClick={toggleSelectMode}
-                >
-                  <CheckSquareIcon className="h-4 w-4" aria-hidden="true" />
-                  {selectMode ? c.doneSelecting : c.select}
-                </button>
-              }
             />
-            {tab === "videos" ? (
-              <div className={styles.libSelectBulkRow}>
-                <PurgeOriginalsButton onPurged={refresh} />
-              </div>
-            ) : null}
           </div>
-
-          {selectMode ? (
-            <div className={styles.libSelectBulkRow} role="group" aria-label={c.selectActions}>
-              <button type="button" className={styles.libClearAll} onClick={selectVisible}>
-                {c.selectThisPage}
-              </button>
-              <button
-                type="button"
-                className={styles.libClearAll}
-                onClick={clearSelection}
-                disabled={selectedIds.size === 0}
-              >
-                {c.clearSelection}
-              </button>
-              <span className={styles.onProfileBulkCount}>
-                {fill(c.selectedCount, { count: selectedIds.size })}
-              </span>
-            </div>
-          ) : null}
 
           {filtersOn ? (
             <div className={styles.libShowing}>
@@ -603,9 +539,6 @@ export default function DashboardScreen() {
                   onRefresh={refresh}
                   onSilentRefresh={refreshSilently}
                   onOpenUploadModal={openUpload}
-                  selectMode={selectMode}
-                  selectedIds={selectedIds}
-                  onSelectedChange={setItemSelected}
                 />
               ) : (
                 <DashboardImageGrid
@@ -624,9 +557,6 @@ export default function DashboardScreen() {
                     toast({ title: "Image deleted", variant: "success" });
                     void refreshImagesSilently();
                   }}
-                  selectMode={selectMode}
-                  selectedIds={selectedIds}
-                  onSelectedChange={setItemSelected}
                 />
               )}
             </div>
