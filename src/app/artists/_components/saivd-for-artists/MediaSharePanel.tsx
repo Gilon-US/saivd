@@ -28,7 +28,7 @@ export function MediaSharePanel({
   libraryActions,
 }: MediaSharePanelProps) {
   return (
-    <aside className={styles.dashSharePanel} aria-label="Share your watermarked content">
+    <aside className={styles.dashSharePanel} aria-label="Share your bound content">
       <div className={styles.dashSharePanelInner}>
         <SendToLibraryControl
           mediaKind={mediaKind}

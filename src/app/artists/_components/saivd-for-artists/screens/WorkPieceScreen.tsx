@@ -465,7 +465,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                       ))}
                     </dl>
                     <p className={styles.note}>
-                      C2PA reflects the original file at bind time. Saivd watermark status is
+                      C2PA reflects the original file at bind time. Saivd binding status is
                       separate and applies to your processed copy.
                     </p>
                   </details>
@@ -522,7 +522,7 @@ export default function WorkPieceScreen({ kind, id }: WorkPieceScreenProps) {
                     {caption ? <p className={styles.fileCaption}>{caption}</p> : null}
                     <p className={styles.fileKind}>
                       {kind === "video" ? "Video" : "Image"} · {shortName} / Saivd
-                      {ready ? " · Watermarked copy" : statusLabel ? ` · ${statusLabel}` : ""}
+                      {ready ? " · Bound copy" : statusLabel ? ` · ${statusLabel}` : ""}
                     </p>
                   </div>
 

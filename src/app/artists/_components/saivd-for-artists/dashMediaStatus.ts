@@ -13,9 +13,9 @@ export type DashMediaStatusMeta = {
 };
 
 const LABELS: Record<DashMediaStatus, string> = {
-  watermarked: "Watermarked",
+  watermarked: "Bound",
   preparing: "Preparing",
-  needs_watermark: "Needs watermark",
+  needs_watermark: "Needs binding",
   failed: "Failed",
 };
 
