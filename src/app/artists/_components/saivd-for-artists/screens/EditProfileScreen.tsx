@@ -274,7 +274,7 @@ export default function EditProfileScreen() {
                   Public link coming soon
                 </button>
                 <p className={styles.editFieldHint}>
-                  Public profile QR on watermarked images is paused until viewer links ship.
+                  Public profile QR on bound images is paused until viewer links ship.
                 </p>
               </div>
             </div>

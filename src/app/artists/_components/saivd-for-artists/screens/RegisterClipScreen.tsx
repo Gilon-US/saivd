@@ -93,7 +93,7 @@ function registerPhaseMessage(
       case "confirming":
         return "Stamping your name and the time onto the record…";
       case "complete":
-        return "Bound — watermarking your copy now…";
+        return "Bound — binding your copy now…";
       case "error":
         return "Something went wrong while binding.";
       default:
@@ -110,7 +110,7 @@ function registerPhaseMessage(
     case "confirming":
       return "Writing your name and the time onto the record…";
     case "complete":
-      return "Bound — preparing your watermarked copy…";
+      return "Bound — preparing your bound copy…";
     case "error":
       return "Something went wrong while binding.";
     default:
@@ -969,7 +969,7 @@ export default function RegisterClipScreen() {
                     <div className={styles.field}>
                       <p className={styles.sectionTitle}>Content Credentials (C2PA)</p>
                       <p className={styles.sectionHint}>
-                        Read from the original file you chose — separate from Saivd watermark
+                        Read from the original file you chose — separate from Saivd binding
                         status after binding.
                       </p>
                       <div className={styles.statusRow}>

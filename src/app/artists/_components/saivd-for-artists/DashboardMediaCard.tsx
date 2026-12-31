@@ -260,7 +260,7 @@ export function DashboardVideoCard({
             disabled={!hasWatermarked || isOpening}
             aria-label={
               hasWatermarked
-                ? `Play watermarked ${displayFileName(video.filename)}`
+                ? `Play bound ${displayFileName(video.filename)}`
                 : `Original preview for ${displayFileName(video.filename)}`
             }
           >
@@ -282,7 +282,7 @@ export function DashboardVideoCard({
                   ? "Preview unavailable"
                   : normalizing
                     ? "Preparing…"
-                    : "No watermarked copy yet"}
+                    : "No bound copy yet"}
               </span>
             )}
             {durationLabel ? (
@@ -319,7 +319,7 @@ export function DashboardVideoCard({
                 onClick={() => onCreateWatermark(video)}
                 disabled={normalizing || !video.original_url}
               >
-                Create watermark
+                Create bound copy
               </OutlineButton>
             </div>
           ) : null}
@@ -416,7 +416,7 @@ export function DashboardImageCard({
             disabled={!hasWatermarked}
             aria-label={
               hasWatermarked
-                ? `View watermarked ${displayFileName(image.filename)}`
+                ? `View bound ${displayFileName(image.filename)}`
                 : `Original preview for ${displayFileName(image.filename)}`
             }
           >
@@ -441,7 +441,7 @@ export function DashboardImageCard({
               />
             ) : (
               <span className={styles.dashThumbEmpty}>
-                {isProcessing ? "Watermarking…" : "No watermarked copy yet"}
+                {isProcessing ? "Binding…" : "No bound copy yet"}
               </span>
             )}
             {imageSendLibraryGate(image, isWatermarking || isProcessing) === "sealing" ? (
@@ -475,7 +475,7 @@ export function DashboardImageCard({
                 onClick={requestWatermark}
                 disabled={isProcessing || !image.original_url}
               >
-                {isWatermarking ? "Creating…" : "Create watermark"}
+                {isWatermarking ? "Creating…" : "Create bound copy"}
               </OutlineButton>
             </div>
           ) : null}

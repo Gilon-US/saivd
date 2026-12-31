@@ -49,7 +49,7 @@ export function DashboardImageViewer({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={url}
-          alt={`${displayFileName(image.filename)} — watermarked`}
+          alt={`${displayFileName(image.filename)} — bound`}
           className="block max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
           style={imgStyle}
         />
