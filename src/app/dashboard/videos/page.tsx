@@ -11,6 +11,8 @@ import {useImages} from "@/hooks/useImages";
 import {useToast} from "@/hooks/useToast";
 import {cn} from "@/lib/utils";
 import {UploadIcon, RefreshCwIcon} from "lucide-react";
+import {GallerySendControls} from "@/components/gallery/GallerySendControls";
+import {imageReadyForGallery, videoReadyForGallery} from "@/lib/gallery-transfer-ready";
 import type {MediaUploadResult} from "@/components/media/MediaUploader";
 import type {ImageBatchUploadResult} from "@/hooks/useImageUpload";
 import type {VideoBatchUploadResult} from "@/hooks/useVideoUpload";
@@ -20,6 +22,11 @@ type MediaTab = "videos" | "images";
 export default function VideosPage() {
   const [activeTab, setActiveTab] = useState<MediaTab>("videos");
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedVideoIds, setSelectedVideoIds] = useState<Set<string>>(() => new Set());
+  const [selectedImageIds, setSelectedImageIds] = useState<Set<string>>(() => new Set());
+  const [sending, setSending] = useState(false);
+  const [sendMessage, setSendMessage] = useState<string | null>(null);
   const {videos, isLoading, error, refresh, refreshSilently} = useVideos();
   const {
     images,
@@ -64,6 +71,38 @@ export default function VideosPage() {
   };
 
   const isRefreshing = activeTab === "videos" ? isLoading : imagesLoading;
+  const selectedCount = selectedVideoIds.size + selectedImageIds.size;
+
+  const toggleSelected = (kind: "video" | "image", id: string, selected: boolean) => {
+    const setter = kind === "video" ? setSelectedVideoIds : setSelectedImageIds;
+    setter((prev) => {
+      const next = new Set(prev);
+      if (selected) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const sendToGallery = async () => {
+    setSending(true);
+    setSendMessage(null);
+    const response = await fetch("/api/gallery/transfers", {
+      method: "POST",
+      credentials: "include",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({video_ids: [...selectedVideoIds], image_ids: [...selectedImageIds]}),
+    });
+    const body = await response.json().catch(() => ({}));
+    setSending(false);
+    if (!response.ok) {
+      setSendMessage(body?.error?.message || "The gallery transfer could not be saved");
+      return;
+    }
+    setSelectMode(false);
+    setSelectedVideoIds(new Set());
+    setSelectedImageIds(new Set());
+    setSendMessage("Watermarked media is waiting in your gallery. Open my gallery to approve the copy.");
+  };
 
   return (
     <div className="space-y-6">
@@ -88,6 +127,26 @@ export default function VideosPage() {
           </Button>
         </div>
       </div>
+
+      <GallerySendControls
+        selectMode={selectMode}
+        selectedCount={selectedCount}
+        sending={sending}
+        message={sendMessage}
+        onToggleSelect={() => {
+          setSelectMode((on) => !on);
+          setSendMessage(null);
+        }}
+        onSelectReady={() => {
+          setSelectedVideoIds(new Set(videos.filter(videoReadyForGallery).map((video) => video.id)));
+          setSelectedImageIds(new Set(images.filter(imageReadyForGallery).map((image) => image.id)));
+        }}
+        onClear={() => {
+          setSelectedVideoIds(new Set());
+          setSelectedImageIds(new Set());
+        }}
+        onSend={() => void sendToGallery()}
+      />
 
       <nav className="flex gap-2 border-b border-gray-200 dark:border-gray-700 pb-3">
         <button
@@ -122,6 +181,9 @@ export default function VideosPage() {
           onRefresh={refresh}
           onSilentRefresh={refreshSilently}
           onOpenUploadModal={handleOpenUploadModal}
+          selectMode={selectMode}
+          selectedIds={selectedVideoIds}
+          onSelectedChange={(id, selected) => toggleSelected("video", id, selected)}
         />
       ) : (
         <ImageGrid
@@ -130,6 +192,9 @@ export default function VideosPage() {
           error={imagesError}
           onRefresh={refreshImages}
           onOpenUploadModal={handleOpenUploadModal}
+          selectMode={selectMode}
+          selectedIds={selectedImageIds}
+          onSelectedChange={(id, selected) => toggleSelected("image", id, selected)}
           onDelete={async (id) => {
             await deleteImage(id);
             toast({title: "Image deleted", variant: "success"});

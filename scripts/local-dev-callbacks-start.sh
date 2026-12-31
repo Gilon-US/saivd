@@ -200,6 +200,8 @@ PUB_URL="${PUB_URL%/}"
 
 export NEXT_PUBLIC_APP_URL="$PUB_URL"
 export WATERMARK_CALLBACK_URL="${PUB_URL}/api/webhooks/watermark-complete"
+# Local viewer checks gallery passes against http://localhost:3000, not the ngrok callback URL.
+export DRM_PASS_ISSUER="http://localhost:${DEV_PORT}"
 # Dev-only safe pattern: disable React Strict Mode for this process to avoid duplicate-effect
 # behavior that can stall watermark verification in local callback E2E runs.
 export NEXT_DISABLE_STRICT_MODE=1

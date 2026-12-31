@@ -34,6 +34,9 @@ type ImageGridProps = {
   onSilentRefresh?: () => void;
   onOpenUploadModal: () => void;
   onDelete: (id: string) => Promise<void>;
+  selectMode?: boolean;
+  selectedIds?: ReadonlySet<string>;
+  onSelectedChange?: (id: string, selected: boolean) => void;
 };
 
 type LightboxVariant = "original" | "watermarked";
@@ -147,6 +150,9 @@ function ImagePairCard({
   onDeleteWatermarked,
   displayFilter,
   conversionRevision,
+  selectMode = false,
+  selected = false,
+  onSelectedChange,
 }: {
   image: ImageRecord;
   onDelete: (id: string) => Promise<void>;
@@ -156,6 +162,9 @@ function ImagePairCard({
   onDeleteWatermarked: (image: ImageRecord) => void;
   displayFilter?: string;
   conversionRevision?: string;
+  selectMode?: boolean;
+  selected?: boolean;
+  onSelectedChange?: (selected: boolean) => void;
 }) {
   const [lightbox, setLightbox] = useState<LightboxVariant | null>(null);
   const {
@@ -180,9 +189,20 @@ function ImagePairCard({
         <CardContent className="p-4">
           <div className="mb-3 flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
-              <h3 className="font-medium text-lg truncate max-w-[360px]" title={displayFileName(image.filename)}>
-                {displayFileName(image.filename)}
-              </h3>
+              <div className="flex items-center gap-2">
+                {selectMode ? (
+                  <input
+                    type="checkbox"
+                    checked={selected ?? false}
+                    disabled={!(image.status === "processed" && image.processed_url)}
+                    onChange={(e) => onSelectedChange?.(e.target.checked)}
+                    aria-label={`Select ${displayFileName(image.filename)}`}
+                  />
+                ) : null}
+                <h3 className="font-medium text-lg truncate max-w-[360px]" title={displayFileName(image.filename)}>
+                  {displayFileName(image.filename)}
+                </h3>
+              </div>
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Uploaded {new Date(image.created_at).toLocaleDateString()}
                 {image.file_size ? ` · ${formatFileSize(image.file_size)}` : ""}
@@ -404,7 +424,18 @@ function ImagePairCard({
   );
 }
 
-export function ImageGrid({images, isLoading, error, onRefresh, onSilentRefresh, onOpenUploadModal, onDelete}: ImageGridProps) {
+export function ImageGrid({
+  images,
+  isLoading,
+  error,
+  onRefresh,
+  onSilentRefresh,
+  onOpenUploadModal,
+  onDelete,
+  selectMode = false,
+  selectedIds,
+  onSelectedChange,
+}: ImageGridProps) {
   const {displayFilter, conversionRevision, reload: reloadDisplayPreferences} = useImageDisplayPreferences();
   const [shareDialog, setShareDialog] = useState<{isOpen: boolean; image: ImageRecord | null}>({
     isOpen: false,
@@ -475,6 +506,9 @@ export function ImageGrid({images, isLoading, error, onRefresh, onSilentRefresh,
             onDeleteWatermarked={handleDeleteWatermarkedClick}
             displayFilter={displayFilter}
             conversionRevision={conversionRevision}
+            selectMode={selectMode}
+            selected={selectedIds?.has(img.id) ?? false}
+            onSelectedChange={(next) => onSelectedChange?.(img.id, next)}
           />
         ))}
       </div>
