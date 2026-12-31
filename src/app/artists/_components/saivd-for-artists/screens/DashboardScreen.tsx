@@ -13,12 +13,8 @@ import { Mark } from "../Logo";
 import { BrokenOriginalPreviewFallback } from "../BrokenOriginalPreviewFallback";
 import { DashboardImageGrid, DashboardVideoGrid } from "../DashboardMediaGrid";
 import { LibraryToolbar } from "../LibraryToolbar";
-import { UploadModal } from "@/components/video/UploadModal";
 import { useVideos } from "@/hooks/useVideos";
 import { useImages, type ImageRecord } from "@/hooks/useImages";
-import type { MediaUploadResult } from "@/components/media/MediaUploader";
-import type { ImageBatchUploadResult } from "@/hooks/useImageUpload";
-import type { VideoBatchUploadResult } from "@/hooks/useVideoUpload";
 import { formatUploadDate } from "../dashMediaMeta";
 import {
   EMPTY_PANEL_FILTERS,
@@ -78,7 +74,6 @@ function imageWaitingForWatermark(
 export default function DashboardScreen() {
   const c = content.dashboard;
   const [tab, setTab] = useState<MediaTab>("videos");
-  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [panel, setPanel] = useState<PanelFilters>(EMPTY_PANEL_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -314,9 +309,6 @@ export default function DashboardScreen() {
     };
   }, [tab, refreshSilently, refreshImagesSilently]);
 
-  const openUpload = () => setIsUploadModalOpen(true);
-  const closeUpload = () => setIsUploadModalOpen(false);
-
   const clearPanelFilters = () => setPanel(EMPTY_PANEL_FILTERS);
 
   const clearAllFilters = () => {
@@ -324,27 +316,6 @@ export default function DashboardScreen() {
     setPanel(EMPTY_PANEL_FILTERS);
     setSort("newest");
     setFilterOpen(false);
-  };
-
-  const handleUploadComplete = (result: MediaUploadResult) => {
-    if (result.kind !== "video") return;
-    setTab("videos");
-    setVideoPage(1);
-    setTimeout(() => refresh(), 1000);
-  };
-
-  const handleVideoBatchComplete = (result: VideoBatchUploadResult) => {
-    if (result.succeeded.length === 0) return;
-    setTab("videos");
-    setVideoPage(1);
-    setTimeout(() => refresh(), 1000);
-  };
-
-  const handleImageBatchComplete = (result: ImageBatchUploadResult) => {
-    setTab("images");
-    setImagePage(1);
-    markImagesWatermarkPending(result.succeeded.map((row) => row.id));
-    setTimeout(() => refreshImagesSilently(), 800);
   };
 
   const mediaKey = `${tab}-${activeFiltered.length}-${tab === "videos" ? videosLoading : imagesLoading}-${query}-${sort}-${JSON.stringify(panel)}`;
@@ -503,7 +474,6 @@ export default function DashboardScreen() {
                   viewMode={viewMode}
                   onRefresh={refresh}
                   onSilentRefresh={refreshSilently}
-                  onOpenUploadModal={openUpload}
                 />
               ) : (
                 <DashboardImageGrid
@@ -516,22 +486,12 @@ export default function DashboardScreen() {
                   onRefresh={refreshImages}
                   onWatermarkRequested={markImagesWatermarkPending}
                   watermarkPendingIds={sessionWatermarkPendingIds}
-                  onOpenUploadModal={openUpload}
                 />
               )}
             </div>
           </BrokenOriginalPreviewFallback>
         </div>
       </section>
-
-      <UploadModal
-        isOpen={isUploadModalOpen}
-        onClose={closeUpload}
-        onUploadComplete={handleUploadComplete}
-        onImageBatchComplete={handleImageBatchComplete}
-        onVideoBatchComplete={handleVideoBatchComplete}
-        existingVideos={videos}
-      />
     </Shell>
   );
 }

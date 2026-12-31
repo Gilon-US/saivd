@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { VideoPlayer } from "@/components/video/VideoPlayer";
 import { WatermarkStartNotification } from "@/components/video/WatermarkStartNotification";
@@ -55,7 +56,6 @@ type DashboardVideoGridProps = {
   viewMode: LibraryViewMode;
   onRefresh: () => void;
   onSilentRefresh: () => void;
-  onOpenUploadModal: () => void;
 };
 
 export function DashboardVideoGrid({
@@ -67,7 +67,6 @@ export function DashboardVideoGrid({
   viewMode,
   onRefresh,
   onSilentRefresh,
-  onOpenUploadModal,
 }: DashboardVideoGridProps) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const {
@@ -120,10 +119,12 @@ export function DashboardVideoGrid({
     return (
       <div className={styles.dashEmpty}>
         <h2 className={styles.h2}>No videos yet</h2>
-        <p className={styles.p}>Upload your first video to get started.</p>
-        <Button onClick={onOpenUploadModal}>
-          <UploadIcon className="mr-2 h-4 w-4" />
-          Upload your first video
+        <p className={styles.p}>Bind your first video to get started.</p>
+        <Button asChild>
+          <Link href="/artists/upload">
+            <UploadIcon className="mr-2 h-4 w-4" />
+            Bind your first video
+          </Link>
         </Button>
       </div>
     );
@@ -229,7 +230,6 @@ type DashboardImageGridProps = {
   onWatermarkRequested?: (ids: string[]) => void;
   /** Session-local preparing ids for status chips. */
   watermarkPendingIds?: ReadonlySet<string>;
-  onOpenUploadModal: () => void;
 };
 
 export function DashboardImageGrid({
@@ -242,7 +242,6 @@ export function DashboardImageGrid({
   onRefresh,
   onWatermarkRequested,
   watermarkPendingIds,
-  onOpenUploadModal,
 }: DashboardImageGridProps) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [listViewerImage, setListViewerImage] = useState<ImageRecord | null>(null);
@@ -280,10 +279,12 @@ export function DashboardImageGrid({
     return (
       <div className={styles.dashEmpty}>
         <h2 className={styles.h2}>No images yet</h2>
-        <p className={styles.p}>Upload your first image to get started.</p>
-        <Button onClick={onOpenUploadModal}>
-          <UploadIcon className="mr-2 h-4 w-4" />
-          Upload an image
+        <p className={styles.p}>Bind your first image to get started.</p>
+        <Button asChild>
+          <Link href="/artists/upload">
+            <UploadIcon className="mr-2 h-4 w-4" />
+            Bind your first image
+          </Link>
         </Button>
       </div>
     );
