@@ -29,7 +29,7 @@ export function issueGalleryPass(input: {sub: string; name: string; plan: string
   if (!raw) throw new Error("DRM_PASS_PRIVATE_KEY is missing; no pass issued");
   const now = Math.floor(Date.now() / 1000);
   const claims: GalleryPassClaims = {
-    iss: requiredAddress("NEXT_PUBLIC_APP_URL"),
+    iss: (process.env.DRM_PASS_ISSUER || "").trim().replace(/\/$/, "") || requiredAddress("NEXT_PUBLIC_APP_URL"),
     aud: requiredAddress("NEXT_PUBLIC_SAIVD_VIEWER_URL"),
     sub: input.sub,
     name: input.name,

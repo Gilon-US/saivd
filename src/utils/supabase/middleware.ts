@@ -77,6 +77,7 @@ export async function updateSession(request: NextRequest) {
     !pathname.startsWith("/api/public/") && // Token-protected public endpoints (e.g. cross-app transfers)
     !pathname.startsWith("/api/presentation/") && // Time-bound presentation QR mint (rate-limited, no session)
     !pathname.startsWith("/api/webhooks/") && // Webhooks use HMAC/secret auth, no user session
+    !pathname.startsWith("/api/internal/") && // Server-to-server gallery transfer and billing
     !pathname.startsWith("/api/billing/plans"); // Public pricing table
 
   // Redirect if accessing protected route without authentication

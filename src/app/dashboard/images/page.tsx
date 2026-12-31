@@ -8,11 +8,37 @@ import {useImages} from "@/hooks/useImages";
 import {useToast} from "@/hooks/useToast";
 import {UploadIcon, RefreshCwIcon, XIcon} from "lucide-react";
 import type {ImageUploadResult, ImageBatchUploadResult} from "@/hooks/useImageUpload";
+import {GallerySendControls} from "@/components/gallery/GallerySendControls";
+import {imageReadyForGallery} from "@/lib/gallery-transfer-ready";
 
 export default function ImagesPage() {
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const {images, isLoading, error, refresh, refreshSilently, deleteImage} = useImages();
   const {toast} = useToast();
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedImageIds, setSelectedImageIds] = useState<Set<string>>(() => new Set());
+  const [sending, setSending] = useState(false);
+  const [sendMessage, setSendMessage] = useState<string | null>(null);
+
+  const sendToGallery = async () => {
+    setSending(true);
+    setSendMessage(null);
+    const response = await fetch("/api/gallery/transfers", {
+      method: "POST",
+      credentials: "include",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({video_ids: [], image_ids: [...selectedImageIds]}),
+    });
+    const body = await response.json().catch(() => ({}));
+    setSending(false);
+    if (!response.ok) {
+      setSendMessage(body?.error?.message || "The gallery transfer could not be saved");
+      return;
+    }
+    setSelectMode(false);
+    setSelectedImageIds(new Set());
+    setSendMessage("Watermarked media is waiting in your gallery. Open my gallery to approve the copy.");
+  };
 
   const handleUploadComplete = (_result: ImageUploadResult) => {
     // Single-file uploads still supported; batch flow uses onBatchComplete.
@@ -44,6 +70,20 @@ export default function ImagesPage() {
         </div>
       </div>
 
+      <GallerySendControls
+        selectMode={selectMode}
+        selectedCount={selectedImageIds.size}
+        sending={sending}
+        message={sendMessage}
+        onToggleSelect={() => {
+          setSelectMode((on) => !on);
+          setSendMessage(null);
+        }}
+        onSelectReady={() => setSelectedImageIds(new Set(images.filter(imageReadyForGallery).map((image) => image.id)))}
+        onClear={() => setSelectedImageIds(new Set())}
+        onSend={() => void sendToGallery()}
+      />
+
       {/* Inline upload panel */}
       {isUploadOpen && (
         <div className="border rounded-lg p-6 bg-white dark:bg-gray-800 shadow-sm">
@@ -66,6 +106,16 @@ export default function ImagesPage() {
         onDelete={async (id) => {
           await deleteImage(id);
           toast({title: "Image deleted", variant: "success"});
+        }}
+        selectMode={selectMode}
+        selectedIds={selectedImageIds}
+        onSelectedChange={(id, selected) => {
+          setSelectedImageIds((prev) => {
+            const next = new Set(prev);
+            if (selected) next.add(id);
+            else next.delete(id);
+            return next;
+          });
         }}
       />
     </div>

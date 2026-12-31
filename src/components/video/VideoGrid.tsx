@@ -61,9 +61,22 @@ type VideoGridProps = {
   onRefresh: () => void;
   onSilentRefresh: () => void;
   onOpenUploadModal: () => void;
+  selectMode?: boolean;
+  selectedIds?: ReadonlySet<string>;
+  onSelectedChange?: (id: string, selected: boolean) => void;
 };
 
-export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh, onOpenUploadModal}: VideoGridProps) {
+export function VideoGrid({
+  videos,
+  isLoading,
+  error,
+  onRefresh,
+  onSilentRefresh,
+  onOpenUploadModal,
+  selectMode = false,
+  selectedIds,
+  onSelectedChange,
+}: VideoGridProps) {
   const {
     pendingJobs,
     deleteDialog,
@@ -142,9 +155,20 @@ export function VideoGrid({videos, isLoading, error, onRefresh, onSilentRefresh,
             <CardContent className="p-4">
               <div className="mb-3 flex items-start justify-between">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-lg truncate max-w-[450px]" title={displayFileName(video.filename)}>
-                    {displayFileName(video.filename)}
-                  </h3>
+                  <div className="flex items-center gap-2">
+                    {selectMode ? (
+                      <input
+                        type="checkbox"
+                        checked={selectedIds?.has(video.id) ?? false}
+                        disabled={!(video.status === "processed" && video.processed_url)}
+                        onChange={(e) => onSelectedChange?.(video.id, e.target.checked)}
+                        aria-label={`Select ${displayFileName(video.filename)}`}
+                      />
+                    ) : null}
+                    <h3 className="font-medium text-lg truncate max-w-[450px]" title={displayFileName(video.filename)}>
+                      {displayFileName(video.filename)}
+                    </h3>
+                  </div>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
                     Uploaded {new Date(video.upload_date).toLocaleDateString()}
                   </p>
