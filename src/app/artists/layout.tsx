@@ -27,6 +27,8 @@ const FONTS =
 
 /** Viewer Library (same tab). Address is external; label only changes here. */
 const VIEWER_LIBRARY_URL = content.nav.libraryHref;
+/** Viewer Profile (same tab). Address is external; label only changes here. */
+const VIEWER_PROFILE_URL = content.nav.profileHref;
 /** Viewer Preferences, on the same origin as the Library nav link. */
 const VIEWER_PREFERENCES_URL = new URL("/artists/preferences", VIEWER_LIBRARY_URL).href;
 /** Viewer Pricing, on the same origin as the Library nav link. */
@@ -116,9 +118,9 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
           {c.library}
         </a>
       ) : null}
-      <Link href="/artists/profile" className={navLinkClass(pathname, "/artists/profile")}>
+      <a href={VIEWER_PROFILE_URL} className={styles.navLink}>
         {c.profile}
-      </Link>
+      </a>
       <Link href="/artists/discover" className={navLinkClass(pathname, "/artists/discover")}>
         {c.discover}
       </Link>
@@ -245,14 +247,14 @@ function ArtistsShell({children}: ArtistsLayoutProps) {
                       {c.library}
                     </a>
                   ) : null}
-                  <Link
-                    href="/artists/profile"
-                    className={navLinkClass(pathname, "/artists/profile")}
+                  <a
+                    href={VIEWER_PROFILE_URL}
+                    className={styles.navLink}
                     role="menuitem"
                     onClick={() => setMenuOpen(false)}
                   >
                     {c.profile}
-                  </Link>
+                  </a>
                   <Link
                     href="/artists/discover"
                     className={navLinkClass(pathname, "/artists/discover")}
